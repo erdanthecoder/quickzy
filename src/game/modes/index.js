@@ -52,6 +52,12 @@ export const MODES = [
     durations: [3, 5, 7, 10],
   },
   {
+    id: 'snowball', name: 'Snowball Fight', kind: 'arcade', isNew: true,
+    tagline: 'Answer for snowballs, build a snow fort and SPLAT your friends!',
+    bg: 'linear-gradient(160deg, #1b3f8f, #5aa7ff 50%, #e8f6ff)',
+    durations: [3, 5, 7, 10],
+  },
+  {
     id: 'grandprix', name: 'Grand Prix', kind: 'arcade', proOnly: true, isNew: true,
     tagline: 'A real motor race in 3D. Answer for fuel and boost, save your tyres, pit at the right time and win!',
     bg: 'linear-gradient(150deg, #0b0d14, #1d2433 45%, #e10600)',
@@ -167,6 +173,17 @@ export function modeArt(id) {
     for (const [x, y] of [[30, 36], [30, 64], [66, 36], [66, 64]]) add('rect', { x: x - 6, y: y - 4, width: 12, height: 8, rx: 3, fill: '#17133f' });
     add('circle', { cx: 50, cy: 50, r: 5, fill: '#ffd400' });
     add('path', { d: 'M86 50 h8', stroke: '#ffd400', 'stroke-width': 4, 'stroke-linecap': 'round' });
+  }
+  if (id === 'snowball') {
+    add('path', { d: 'M0 78 Q30 66 60 76 T100 72 V100 H0 Z', fill: '#fff' });
+    add('circle', { cx: 30, cy: 62, r: 14, fill: '#fff' });
+    add('circle', { cx: 30, cy: 40, r: 10, fill: '#fff' });
+    add('circle', { cx: 27, cy: 38, r: 1.6, fill: '#17133f' }); add('circle', { cx: 33, cy: 38, r: 1.6, fill: '#17133f' });
+    add('path', { d: 'M30 42 l7 2 -7 1 Z', fill: '#ff8a2a' });
+    add('path', { d: 'M20 49 h20', stroke: '#ff4772', 'stroke-width': 4, 'stroke-linecap': 'round' });
+    add('path', { d: 'M46 44 Q66 20 84 30', fill: 'none', stroke: '#fff', 'stroke-width': 3, 'stroke-dasharray': '3 5' });
+    add('circle', { cx: 84, cy: 30, r: 8, fill: '#fff', stroke: '#bfe3ff', 'stroke-width': 2 });
+    for (const [x, y] of [[60, 14], [12, 18], [76, 56]]) add('path', { d: `M${x - 4} ${y} h8 M${x} ${y - 4} v8`, stroke: '#fff', 'stroke-width': 2, 'stroke-linecap': 'round' });
   }
   if (id === 'candy') {
     add('rect', { x: 10, y: 66, width: 80, height: 10, rx: 5, fill: '#17133f' });

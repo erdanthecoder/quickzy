@@ -24,11 +24,11 @@ function testsWithoutTrial() {
 
 export const PLANS = {
   free: {
-    quizzes: 10, players: 40, modes: ['classic', 'robotrun', 'obby', 'train', 'skyrace', 'pizza'],
+    quizzes: 10, players: 40, modes: ['classic', 'robotrun', 'obby', 'train', 'skyrace', 'pizza', 'snowball'],
     minutes: [3, 5, 7, 10], reviewDays: 3,
   },
   pro: {
-    quizzes: 300, players: 100, modes: ['classic', 'lasertag', 'robotrun', 'obby', 'train', 'skyrace', 'treasure', 'candy', 'pizza', 'grandprix'],
+    quizzes: 300, players: 100, modes: ['classic', 'lasertag', 'robotrun', 'obby', 'train', 'skyrace', 'treasure', 'candy', 'pizza', 'grandprix', 'snowball'],
     minutes: [3, 5, 7, 10, 15, 20, 30], reviewDays: 0,
   },
 };
