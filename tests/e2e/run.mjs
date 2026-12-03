@@ -343,7 +343,7 @@ if (which === 'teams' || which === 'classic' || which === 'all') {
 }
 
 if (which === 'arcade' || which === 'all') {
-  for (const [mode, name] of (process.env.ONLY ? process.env.ONLY.split(',').map((m, i) => [m, process.env.ONLY_NAME.split(',')[i]]) : null) || [['lasertag', 'Laser Tag'], ['robotrun', 'Robot Run'], ['obby', 'Sky Climb'], ['train', 'Train Travel'], ['skyrace', 'Sky Race'], ['treasure', 'Treasure Hunt'], ['candy', 'Candy Factory'], ['pizza', 'Pizza Party'], ['grandprix', 'Grand Prix']]) {
+  for (const [mode, name] of (process.env.ONLY ? process.env.ONLY.split(',').map((m, i) => [m, process.env.ONLY_NAME.split(',')[i]]) : null) || [['lasertag', 'Laser Tag'], ['robotrun', 'Robot Run'], ['obby', 'Sky Climb'], ['train', 'Train Travel'], ['skyrace', 'Sky Race'], ['treasure', 'Treasure Hunt'], ['candy', 'Candy Factory'], ['pizza', 'Pizza Party'], ['grandprix', 'Grand Prix'], ['snowball', 'Snowball Fight']]) {
     say(`${mode}: open the lobby`);
     if (mode === 'skyrace') await host.evaluate(() => localStorage.setItem('quickzy.test.early', '1'));
     const pin = await openLobby(name, () => (mode === 'skyrace' ? host.waitForSelector('.set-row:has-text("Game length") .pill:has-text("3 min")') : host.click('.set-row:has-text("Game length") button:has-text("3 min")')));
@@ -429,6 +429,19 @@ if (which === 'arcade' || which === 'all') {
       await cara.waitForFunction(() => /[1-9]/.test(document.querySelector('.cf-rate').innerText), null, { timeout: 8000 })
         .catch(() => fail('candy: buying a machine did not raise the rate'));
       await cara.screenshot({ path: `${SHOTS}/candy.png` });
+    }
+    if (mode === 'snowball') {
+      say('snowball: build a wall and splat a rival');
+      await cara.waitForFunction(() => window.__quickzySnow && window.__quickzySnow.state().b >= 3, null, { timeout: 8000 })
+        .catch(() => fail('snowball: a right answer should give snowballs'));
+      await cara.click('.sb-build');
+      await cara.waitForSelector('.sb-target:not([disabled])', { timeout: 10000 }).catch(() => fail('snowball: Dev should be a target'));
+      await cara.click('.sb-target >> nth=0');
+      await cara.waitForFunction(() => /SPLAT/.test(document.querySelector('.flash-msg')?.innerText || ''), null, { timeout: 8000 })
+        .catch(() => fail('snowball: hitting a rival with no walls should SPLAT'));
+      await cara.waitForTimeout(500);
+      await cara.screenshot({ path: `${SHOTS}/snowball.png` });
+      await dev.screenshot({ path: `${SHOTS}/snowball-wide.png` });
     }
     if (mode === 'pizza') {
       say('pizza: get ingredients and serve a pizza');
