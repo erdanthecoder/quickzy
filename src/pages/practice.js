@@ -91,8 +91,8 @@ export default async function Practice({ params }) {
     fill(root, h('div', { class: 'page narrow stack', style: { gap: '16px' } },
       h('div', { class: 'card', style: { padding: 0, overflow: 'hidden' } }, c,
         h('div', { class: 'stack', style: { padding: '18px 20px 20px' } },
-          offline ? h('a', { class: 'app-back', href: homeHref }, icon('down', { size: 16 }), linked ? 'Back to Scientio' : 'All quizzes') : null,
-          linked ? h('span', { class: 'pill pill-ok', style: { alignSelf: 'flex-start' } }, icon('check', { size: 14 }), 'Made from your Scientio notes') : null,
+          offline ? h('a', { class: 'app-back', href: homeHref }, icon('down', { size: 16 }), linked ? 'Back to Éclair' : 'All quizzes') : null,
+          linked ? h('span', { class: 'pill pill-ok', style: { alignSelf: 'flex-start' } }, icon('check', { size: 14 }), 'Made from your Éclair notes') : null,
           h('h1', {}, quiz.title),
           offline ? h('p', { class: 'muted', style: { margin: 0 } }, quiz.description || (quiz.authorName ? `by ${quiz.authorName}` : '')) : authorLine(quiz, { size: 26 }),
           h('div', { class: 'row' },
@@ -401,7 +401,7 @@ export default async function Practice({ params }) {
     let claimed = [];
     try { claimed = JSON.parse(localStorage.getItem('quickzy.claimed') || '[]'); } catch { claimed = []; }
     const already = claimed.includes(claimKey);
-    if (linked) fill(reward, h('p', { class: 'muted small' }, 'Questions from Scientio. Your best score is saved on this device.'));
+    if (linked) fill(reward, h('p', { class: 'muted small' }, 'Questions from Éclair. Your best score is saved on this device.'));
     else if (offline) fill(reward, h('p', { class: 'muted small' }, 'Played in the Quickzy app. Your best score is saved on this device.'));
     else (already ? Promise.resolve(null) : claimGame(claimKey, { s: score, c: right, r: 1 }, 1)).then((r) => {
       if (r) { try { localStorage.setItem('quickzy.claimed', JSON.stringify([...claimed, claimKey].slice(-200))); } catch { /* ignore */ } }
@@ -427,7 +427,7 @@ export default async function Practice({ params }) {
         h('div', { class: 'row', style: { justifyContent: 'center' } },
           h('button', { class: 'btn btn-main', onclick: () => (mode === 'grandprix' ? grandPrix() : run()) }, icon('shuffle', { size: 18 }), mode === 'grandprix' ? 'Race again' : 'Play again'),
           h('button', { class: 'btn', onclick: () => intro() }, icon('list', { size: 18 }), 'Other modes'),
-          linked ? h('a', { class: 'btn', href: homeHref }, icon('down', { size: 18 }), 'Back to Scientio')
+          linked ? h('a', { class: 'btn', href: homeHref }, icon('down', { size: 18 }), 'Back to Éclair')
             : h('a', { class: 'btn', href: offline ? '/app' : '/discover' }, icon('compass', { size: 18 }), 'More quizzes'))),
       h('h2', {}, 'Review'),
       h('ol', { class: 'review' }, ...log.map((x) => h('li', { class: x.poll ? 'is-poll' : x.ok ? 'is-ok' : 'is-bad' },

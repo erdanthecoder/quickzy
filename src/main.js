@@ -24,6 +24,7 @@ route('/join/:pin', () => import('./pages/join.js'), { chrome: false });
 route('/play/:pin', () => import('./pages/play.js'), { chrome: false });
 route('/discover', () => import('./pages/discover.js'));
 route('/scientio', () => import('./pages/scientio.js'), { chrome: false });
+route('/eclair', () => import('./pages/scientio.js'), { chrome: false });
 route('/quiz/:id', () => import('./pages/quiz.js'));
 route('/practice/:id', () => import('./pages/practice.js'), { chrome: false });
 route('/app', () => import('./pages/app.js'), { chrome: false });
