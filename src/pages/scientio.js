@@ -1,6 +1,6 @@
-// scientio.js — play an Éclair (formerly Scientio) note or resource as a Quickzy game.
+// scientio.js — play an Tədqiqat (formerly Scientio) note or resource as a Quickzy game.
 //
-// Éclair (scientio.web.app) puts the questions in the address after "#",
+// Tədqiqat (scientio.web.app) puts the questions in the address after "#",
 // so nothing is uploaded and no account is needed. Every value is checked
 // here before the game sees it.
 
@@ -27,10 +27,10 @@ function shuffle(a) {
   return a;
 }
 
-/** Turns Éclair's questions and flashcards into a Quickzy quiz and its answer key. */
+/** Turns Tədqiqat's questions and flashcards into a Quickzy quiz and its answer key. */
 export function build(data) {
   if (!data || typeof data !== 'object') return null;
-  const title = str(data.t, 90) || 'Éclair revision';
+  const title = str(data.t, 90) || 'Tədqiqat revision';
   const questions = [];
   const key = [];
   const mcqs = Array.isArray(data.q) ? data.q.slice(0, 40) : [];
@@ -62,7 +62,7 @@ export function build(data) {
   }
   if (questions.length < 2) return null;
   return {
-    quiz: { id: `scientio-${str(data.i, 40).replace(/[^A-Za-z0-9-]/g, '') || 'notes'}`, title, description: str(data.s, 60) ? `From Éclair, ${str(data.s, 60)}` : 'From Éclair', questions, cover: 3, questionCount: questions.length },
+    quiz: { id: `scientio-${str(data.i, 40).replace(/[^A-Za-z0-9-]/g, '') || 'notes'}`, title, description: str(data.s, 60) ? `From Tədqiqat, ${str(data.s, 60)}` : 'From Tədqiqat', questions, cover: 3, questionCount: questions.length },
     key,
     back: typeof data.r === 'string' && BACK_OK.test(data.r) ? data.r : 'https://scientio.web.app/',
   };
@@ -71,11 +71,11 @@ export function build(data) {
 export default function ScientioGame(ctx) {
   const game = build(decode(location.hash));
   if (!game) {
-    pageTitle('Play from Éclair');
+    pageTitle('Play from Tədqiqat');
     return h('div', { class: 'page narrow' }, h('div', { class: 'card center stack', style: { justifyItems: 'center' } },
       h('h2', {}, 'Nothing to play yet'),
-      h('p', { class: 'muted' }, 'This link has no questions in it. In Éclair, open a note or a resource with at least two flashcards or questions and press Play in Quickzy.'),
-      h('a', { class: 'btn btn-main', href: 'https://scientio.web.app/' }, icon('play', { size: 18 }), 'Open Éclair')));
+      h('p', { class: 'muted' }, 'This link has no questions in it. In Tədqiqat, open a note or a resource with at least two flashcards or questions and press Play in Quickzy.'),
+      h('a', { class: 'btn btn-main', href: 'https://scientio.web.app/' }, icon('play', { size: 18 }), 'Open Tədqiqat')));
   }
   return Practice({ ...ctx, params: { ...(ctx && ctx.params), scientio: game } });
 }
