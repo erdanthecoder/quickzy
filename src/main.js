@@ -65,50 +65,56 @@ route('*', () => import('./pages/notfound.js'));
 
 const isOn = (path, href) => (href === '/' ? path === '/' : path.startsWith(href)) ? 'is-on' : '';
 
-/** The left sidebar on bigger screens: calm, short, and everything in reach. */
+/** The bar along the top of every page: the logo, where you can go, and you. */
 function sidebar(path) {
   const { user, profile } = { user: session.me(), profile: session.myProfile() };
   const signed = user && !user.isAnonymous;
-  const link = (href, label, ic, extra = '', tag = null) => h('a', { href, class: `side-link ${isOn(path, href)} ${extra}` }, icon(ic, { size: 20 }), h('span', {}, label), tag);
-  const tool = (label, ic, onclick, extra = '') => h('button', { class: `side-tool ${extra}`, type: 'button', title: label, 'aria-label': label, onclick }, icon(ic, { size: 18 }));
-  const music = tool('Music', session.prefs().music ? 'volume' : 'mute', (e) => {
-    const on = !session.prefs().music;
-    session.setPrefs({ music: on });
-    fill(e.currentTarget, icon(on ? 'volume' : 'mute', { size: 18 }));
+  const link = (href, label) => h('a', { href, class: `nav-link ${isOn(path, href)}` }, label);
+  const owner = user && user.uid === OWNER_UID;
+  // everything else lives in one small menu, so the bar stays calm
+  const more = h('div', { class: 'nav-menu', hidden: true, role: 'menu' });
+  const moreBtn = h('button', { class: 'nav-link nav-more', type: 'button', 'aria-haspopup': 'true', 'aria-expanded': 'false' }, 'More', icon('chevronDown', { size: 16 }));
+  const item = (href, label, ic, extra = null, cls = '') => h('a', { href, class: `nav-item ${cls} ${isOn(path, href)}`, role: 'menuitem' }, h('span', { class: 'nav-item-ic' }, ic), h('span', { class: 'grow' }, label), extra);
+  const musicItem = h('button', { class: 'nav-item', type: 'button', role: 'menuitem' });
+  const drawMusic = () => fill(musicItem, h('span', { class: 'nav-item-ic' }, icon(session.prefs().music ? 'volume' : 'mute', { size: 18 })), h('span', { class: 'grow' }, 'Music'), h('span', { class: 'nav-item-tag' }, session.prefs().music ? 'On' : 'Off'));
+  drawMusic();
+  musicItem.addEventListener('click', () => { session.setPrefs({ music: !session.prefs().music }); drawMusic(); });
+  fill(more,
+    signed ? item('/homework', 'Homework', icon('book', { size: 18 })) : null,
+    signed && (released14() || owner) ? item('/classes', 'Classes', icon('users', { size: 18 })) : null,
+    item('/channels', 'Channels', icon('users', { size: 18 })),
+    item('/teachers', 'For teachers', icon('star', { size: 18 })),
+    proOpen() ? item('/pro', 'Quickzy Pro', verifiedBadge(null, 'pro')) : null,
+    item('/app', 'Quickzy app', icon('download', { size: 18 })),
+    owner ? item('/owner', 'Owner panel', verifiedBadge(null, 'owner'), null, 'nav-owner') : null,
+    h('hr'),
+    musicItem,
+    item('/settings', 'Settings', icon('gear', { size: 18 })));
+  const close = () => { more.hidden = true; moreBtn.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', away); };
+  const away = (e) => { if (!more.contains(e.target) && e.target !== moreBtn && !moreBtn.contains(e.target)) close(); };
+  moreBtn.addEventListener('click', () => {
+    if (!more.hidden) { close(); return; }
+    more.hidden = false; moreBtn.setAttribute('aria-expanded', 'true');
+    setTimeout(() => document.addEventListener('pointerdown', away), 0);
   });
-  return h('aside', { class: 'sidebar', 'aria-label': 'Main' },
-    h('a', { class: 'logo side-logo', href: '/', 'aria-label': 'Quickzy home' }, logo(), wordmark(), h('span', { class: 'ver' }, VERSION)),
-    h('a', { class: 'btn btn-main side-join', href: '/join' }, icon('play', { size: 18 }), 'Join a game'),
-    h('nav', { class: 'side-nav' },
-      h('div', { class: 'side-group' },
-        h('small', {}, 'Play'),
-        link('/', 'Home', 'home'),
-        link('/discover', 'Discover', 'compass'),
-        link('/channels', 'Channels', 'users'),
-        link('/blooks', 'Blooks', 'star')),
-      signed ? h('div', { class: 'side-group' },
-        h('small', {}, 'Create'),
-        link('/new', 'Create', 'plus'),
-        link('/library', 'My quizzes', 'list'),
-        link('/homework', 'Homework', 'book'),
-        released14() || (user && user.uid === OWNER_UID) ? link('/classes', 'Classes', 'users', '', h('span', { class: 'side-new' }, 'NEW')) : null) : null,
-      h('div', { class: 'side-group' },
-        h('small', {}, 'Quickzy'),
-        proOpen() ? h('a', { href: '/pro', class: `side-link side-pro ${isOn(path, '/pro')}` }, verifiedBadge(null, 'pro'), h('span', {}, 'Quickzy Pro')) : null,
-        link('/app', 'Quickzy app', 'download'),
-        user && user.uid === OWNER_UID ? h('a', { href: '/owner', class: `side-link nav-owner ${isOn(path, '/owner')}` }, verifiedBadge(null, 'owner'), h('span', {}, 'Owner panel')) : null)),
-    h('div', { class: 'side-end' },
-      signed && profile
-        ? h('a', { class: 'side-card', href: `/u/${profile.username}`, 'aria-label': 'Your profile' },
-          blook(profile.blook),
-          h('div', { class: 'side-card-text' }, h('b', {}, profile.displayName),
-            h('small', {}, `Level ${levelOfXp(profile.xp || 0)} · `, h('span', { class: 'side-coins' }, `${profile.coins || 0}`), ' coins')),
-          streakChip(profile))
-        : signed ? null
-          : h('div', { class: 'side-auth' }, h('a', { class: 'btn btn-main btn-sm', href: '/signup' }, 'Sign up free'), h('a', { class: 'btn btn-dark btn-sm', href: '/login' }, 'Sign in')),
-      h('div', { class: 'side-tools' },
-        music,
-        h('a', { class: `side-tool ${isOn(path, '/settings')}`, href: '/settings', title: 'Settings', 'aria-label': 'Settings' }, icon('gear', { size: 18 })))));
+  more.addEventListener('click', (e) => { if (e.target.closest('a')) close(); });
+  return h('header', { class: 'qnav' },
+    h('div', { class: 'nav-in' },
+      h('a', { class: 'logo nav-logo', href: '/', 'aria-label': 'Quickzy home' }, logo(), wordmark()),
+      h('nav', { class: 'nav-links', 'aria-label': 'Main' },
+        link('/', 'Home'),
+        link('/discover', 'Discover'),
+        signed ? link('/library', 'My quizzes') : null,
+        link('/blooks', 'Blooks'),
+        h('div', { class: 'nav-more-wrap' }, moreBtn, more)),
+      h('div', { class: 'nav-end' },
+        signed ? h('a', { class: 'btn btn-sm nav-create', href: '/new' }, icon('plus', { size: 16 }), 'Create') : null,
+        h('a', { class: 'btn btn-main btn-sm nav-join', href: '/join' }, icon('play', { size: 15 }), 'Join a game'),
+        signed && profile
+          ? h('a', { class: 'nav-me', href: `/u/${profile.username}`, 'aria-label': 'Your profile', title: `${profile.displayName} · Level ${levelOfXp(profile.xp || 0)}` },
+            blook(profile.blook), h('span', { class: 'nav-coins' }, '\u{1FA99}', ` ${profile.coins || 0}`), streakChip(profile))
+          : signed ? null
+            : h('a', { class: 'btn btn-sm nav-signin', href: '/login' }, 'Sign in'))));
 }
 
 /** The daily streak flame, next to your name. */
@@ -117,21 +123,8 @@ function streakChip(profile) {
   return n > 0 ? h('span', { class: 'streak-chip', title: `${n}-day streak` }, '🔥', String(n)) : null;
 }
 
-/** The slim bar on phones (the sidebar is hidden there; the tab bar is at the bottom). */
-function topbar(path) {
-  const { user, profile } = { user: session.me(), profile: session.myProfile() };
-  const signed = user && !user.isAnonymous;
-  return h('header', { class: 'topbar' },
-    h('a', { class: 'logo', href: '/', 'aria-label': 'Quickzy home' }, logo(), wordmark()),
-    h('div', { class: 'topbar-end' },
-      h('a', { class: 'btn btn-main btn-sm', href: '/join' }, 'Join'),
-      h('a', { class: `btn btn-sm btn-dark top-gear ${isOn(path, '/settings')}`, href: '/settings', 'aria-label': 'Settings', title: 'Settings' }, icon('gear', { size: 18 })),
-      signed && profile
-        ? h('a', { class: 'top-chip', href: `/u/${profile.username}`, 'aria-label': 'Your profile' }, blook(profile.blook))
-        : signed ? null : h('a', { class: 'btn btn-dark btn-sm', href: '/login' }, 'Sign in'),
-    ),
-  );
-}
+/** (phones use the same top bar now) */
+function topbar() { return null; }
 
 function tabbar(path) {
   const signed = session.signedIn();
@@ -252,7 +245,7 @@ onRoute(async (match, mod, query, keep) => {
   // Settings → More settings → "Ask before leaving a game"
   inLiveGame = /^\/(play|lobby)\//.test(location.pathname);
   pageRoot = h('main', { id: 'page' }, loader());
-  app.classList.toggle('with-side', chrome);
+  app.classList.toggle('with-nav', chrome);
   fill(app, chrome ? sidebar(location.pathname) : null, chrome ? topbar(location.pathname) : null, chrome ? countBar : null, chrome ? eventBar : null, chrome ? banner : null, pageRoot, chrome ? tabbar(location.pathname) : null);
   window.scrollTo(0, 0);
 
@@ -330,11 +323,9 @@ async function boot() {
   session.onSession(() => {
     if (firstSession) { firstSession = false; return; }
     if (document.body.classList.contains('in-game')) return;
-    const bar = app.querySelector(':scope > .topbar');
     const tabs = app.querySelector(':scope > .tabbar');
-    const side = app.querySelector(':scope > .sidebar');
+    const side = app.querySelector(':scope > .qnav');
     if (side) side.replaceWith(sidebar(location.pathname));
-    if (bar) bar.replaceWith(topbar(location.pathname));
     if (tabs) tabs.replaceWith(tabbar(location.pathname));
     // a freshly signed-in account answers the sign-up questions first
     if (needsQuestions() && !document.body.classList.contains('in-game')) { navigate(`/welcome?next=${encodeURIComponent(location.pathname + location.search)}`, { replace: true }); return; }
