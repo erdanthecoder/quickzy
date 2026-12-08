@@ -396,3 +396,9 @@ h1, h2, h3 { overflow-wrap: anywhere; }
 .opt { min-width: 0; } .opt input { min-width: 0; }
 @media (max-width: 640px) { .opt-grid { grid-template-columns: minmax(0, 1fr); } }
 .in-game .btn-dark, .host-bar .btn-dark { --b: rgba(255, 255, 255, .12); --fg: #fff; }
+/* settings rows: on phones the control drops under its label */
+@media (max-width: 560px) {
+  .set-row:has(> .seg) { flex-wrap: wrap; }
+  .set-row:has(> .seg) > .grow { flex: 1 1 100%; }
+  .set-row > .seg { max-width: 100%; }
+}
