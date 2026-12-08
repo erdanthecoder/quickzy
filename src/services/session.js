@@ -240,6 +240,6 @@ export function setPrefs(patch) {
   const dark = next.theme === 'dark' || (next.theme === 'auto' && typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', dark ? '#0d0b24' : '#17133f');
+  if (meta) meta.setAttribute('content', dark ? '#0f0d17' : '#faf7f2');
   return next;
 }

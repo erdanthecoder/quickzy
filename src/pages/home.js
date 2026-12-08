@@ -11,7 +11,6 @@ import { signedIn } from '../services/session.js';
 import { popularQuizzes, quizzesBy, badgeOf } from '../services/quizzes.js';
 import { OFFICIAL_UID } from '../config.js';
 import { quizCard, cover, authorLine } from './parts.js';
-import { ornamentBand } from '../ui/ornament.js';
 
 export function joinBox() {
   const pin = h('input', {
@@ -71,12 +70,12 @@ export default async function Home() {
     const q = [...list].sort((a, b) => a.id.localeCompare(b.id))[day % list.length];
     const c = cover(q);
     c.classList.add('daily-cover');
-    fill(daily, h('section', { class: 'daily card' },
-      c,
-      h('div', { class: 'stack grow', style: { gap: '8px' } },
-        h('span', { class: 'pill pill-zing', style: { justifySelf: 'start' } }, icon('star', { size: 14 }), 'Quiz of the day'),
+    fill(daily, h('section', { class: 'hx-daily hx-reveal' },
+      h('div', { class: 'hx-daily-art' }, c),
+      h('div', { class: 'hx-daily-copy' },
+        h('span', { class: 'hx-kicker' }, h('i', { style: { background: 'var(--zing)' } }), 'Quiz of the day'),
         h('h2', {}, q.title),
-        h('p', { class: 'muted', style: { margin: 0 } }, q.description),
+        q.description ? h('p', {}, q.description) : null,
         authorLine(q, { size: 24 }),
         h('div', { class: 'row' },
           h('a', { class: 'btn btn-main', href: `/practice/${q.id}` }, icon('play', { size: 18 }), 'Play now'),
@@ -88,114 +87,162 @@ export default async function Home() {
     const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => {
       if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
     }), { threshold: 0.08 }) : null;
-    document.querySelectorAll('.reveal').forEach((el) => (io ? io.observe(el) : el.classList.add('is-in')));
+    document.querySelectorAll('.hx-reveal').forEach((el) => (io ? io.observe(el) : el.classList.add('is-in')));
   }, 0);
 
-  const rail = h('div', { class: 'hm-rail' },
-    ...MODES.map((m) => h('div', { class: 'mode-card', style: { background: m.bg } },
-      h('span', { class: 'mode-stage' }, h('span', { class: 'mode-spot' }), modeArt(m.id)),
-      h('span', { class: 'mode-text' }, h('h3', {}, m.name), h('p', {}, m.tagline)),
-      m.isNew ? h('span', { class: 'pro-tag is-new' }, 'NEW') : m.proOnly ? h('span', { class: 'pro-tag' }, 'PRO') : null)));
-  const nudge = (dir) => rail.scrollBy({ left: dir * Math.min(rail.clientWidth * 0.8, 600), behavior: 'smooth' });
+  const me = signedIn();
+  const newest = MODES.find((m) => m.isNew && m.id === 'snowball') || MODES.find((m) => m.isNew);
 
-  return h('div', { class: 'page hm' },
-    signedIn() ? meCard() : null,
-    h('section', { class: 'hm-hero' },
-      h('div', { class: 'hm-hero-copy' },
-        h('span', { class: 'hm-eyebrow' }, h('i'), 'Quiz games for classrooms and friends'),
-        h('h1', {}, 'Questions in.', h('br'), h('span', {}, 'Games out.')),
-        h('p', { class: 'hm-lede' }, 'Write a quiz and Quickzy turns it into a live game on the big screen: a race, a laser battle, a train journey across the mountains. Everyone plays on their own phone with a PIN.'),
-        h('div', { class: 'hm-cta' },
-          h('a', { class: 'btn btn-main btn-lg', href: signedIn() ? '/new' : '/signup' }, 'Create a quiz', icon('arrowRight', { size: 18 })),
-          h('a', { class: 'btn btn-lg hm-ghost', href: '/discover' }, 'Browse quizzes')),
-        pinStrip()),
-      liveDemo()),
+  return h('div', { class: 'page wide hx' },
+    me ? dashboard() : h('section', { class: 'hx-hero' },
+      floaters(),
+      newest ? h('a', { class: 'hx-news', href: '/discover' }, h('b', {}, 'New'), `${newest.name} is here`, icon('arrowRight', { size: 15 })) : null,
+      h('h1', { class: 'hx-title' }, 'Turn any quiz into a ', h('span', { class: 'hx-mark' }, 'game'), ' the whole room plays.'),
+      h('p', { class: 'hx-lede' }, 'Write your questions. Quickzy turns them into a race, a snowball fight or a Grand Prix on the big screen, and everyone joins from their phone with a PIN.'),
+      ticket(),
+      h('div', { class: 'hx-or' },
+        h('a', { class: 'btn btn-dark btn-lg', href: '/signup' }, 'Create a free quiz', icon('arrowRight', { size: 18 })),
+        h('a', { class: 'btn btn-lg', href: '/discover' }, 'Browse quizzes')),
+      h('ul', { class: 'hx-proof' },
+        h('li', {}, h('b', {}, String(MODES.length)), 'game modes'),
+        h('li', {}, h('b', {}, '40'), 'players free'),
+        h('li', {}, h('b', {}, '0'), 'ads, ever'))),
 
     daily,
-
-    h('section', { class: 'hm-steps reveal' },
-      h('h2', { class: 'hm-h2' }, 'One quiz, three minutes, a whole room playing.'),
-      h('ol', {},
-        ...[['Write it', 'Type your questions, add pictures and videos. It takes a few minutes.'],
-          ['Share the PIN', 'It goes up on the big screen. Phones join in seconds: no app, no account.'],
-          ['Play it as a game', 'Every right answer moves you on. The leaderboard does the rest.']]
-          .map(([t, d], i) => h('li', {}, h('b', {}, String(i + 1).padStart(2, '0')), h('h3', {}, t), h('p', {}, d))))),
-
-    h('section', { class: 'hm-modes reveal' },
-      h('div', { class: 'hm-modes-head' },
-        h('div', {}, h('h2', { class: 'hm-h2' }, `${MODES.length} ways to play`), h('p', { class: 'muted' }, 'Same quiz, a different game every time.')),
-        h('div', { class: 'row', style: { gap: '6px' } },
-          h('button', { class: 'hm-arrow', 'aria-label': 'Back', onclick: () => nudge(-1) }, icon('arrowRight', { size: 18 })),
-          h('button', { class: 'hm-arrow', 'aria-label': 'More', onclick: () => nudge(1) }, icon('arrowRight', { size: 18 })))),
-      rail),
-
-    h('section', { class: 'hm-bento reveal' },
-      h('a', { class: 'hm-tile hm-tile-app', href: '/app' },
-        h('small', {}, 'Quickzy app'), h('h3', {}, 'Plays offline.'), h('p', {}, 'Solo quizzes on the bus, on a plane, anywhere. For phones and Windows.'),
-        h('div', { class: 'hm-tile-phone' }, h('i'), h('i'), h('i'), h('i'))),
-      h('a', { class: 'hm-tile hm-tile-present', href: signedIn() || !proOpen() ? '/present' : '/pro' },
-        h('small', {}, 'Presentation+'), h('h3', {}, 'Slides that ask back.'), h('p', {}, 'Teach with slides, then drop a live question in the middle.'),
-        h('div', { class: 'hm-slide' }, h('b'), h('i'), h('i'), h('span'))),
-      h('a', { class: 'hm-tile hm-tile-blooks', href: '/blooks' },
-        h('small', {}, 'Blooks'), h('h3', {}, 'Collect them all.'), h('p', {}, 'Earn coins by playing, open packs, find the legendaries.'),
-        h('div', { class: 'hm-blook-row' }, ...['dragon', 'unicorn', 'fox', 'astronaut', 'cupcake'].map((id) => blook(id, 54)))),
-      h('a', { class: 'hm-tile hm-tile-safe', href: '/teachers' },
-        h('small', {}, 'For schools'), h('h3', {}, 'No ads. No chat. No accounts for kids.'), h('p', {}, 'Players only see names and scores, and hosts can remove anyone.'))),
-
     classSlot,
+
+    h('section', { class: 'hx-modes hx-reveal' },
+      h('header', { class: 'hx-head' },
+        h('span', { class: 'hx-kicker' }, h('i'), 'Game modes'),
+        h('h2', {}, 'One quiz. ', h('span', { class: 'hx-soft' }, `${MODES.length} ways to play it.`))),
+      h('div', { class: 'hx-mosaic' },
+        ...MODES.map((m, i) => h(me ? 'a' : 'div', { class: `hx-mode hx-mode-${i % 6}`, style: { '--bg': m.bg }, ...(me ? { href: '/library' } : {}) },
+          h('span', { class: 'hx-mode-art' }, modeArt(m.id)),
+          h('span', { class: 'hx-mode-tag' }, m.isNew ? 'New' : m.proOnly ? 'Pro' : m.kind === 'paced' ? 'Live' : 'Arcade'),
+          h('b', {}, m.name),
+          h('small', {}, m.tagline))))),
+
+    h('section', { class: 'hx-how hx-reveal' },
+      h('div', { class: 'hx-how-copy' },
+        h('span', { class: 'hx-kicker' }, h('i', { style: { background: 'var(--mint)' } }), 'How it works'),
+        h('h2', {}, 'From questions to cheering in three minutes.'),
+        h('ol', { class: 'hx-steps' },
+          ...[['Write it', 'Type questions, add pictures and videos, or import a list.'],
+            ['Share the PIN', 'It goes up on the big screen. Phones join in seconds: no app, no account.'],
+            ['Play it as a game', 'Every right answer powers you up. The leaderboard does the rest.']]
+            .map(([t, d], i) => h('li', {}, h('span', { class: 'hx-step-n' }, String(i + 1)), h('div', {}, h('b', {}, t), h('p', {}, d)))))),
+      h('div', { class: 'hx-how-demo' }, liveDemo())),
+
+    h('section', { class: 'hx-features hx-reveal' },
+      ...[
+        ['/app', 'download', '#16c39a', 'Plays offline', 'Solo quizzes on the bus or a plane. For phones and Windows.'],
+        [signedIn() || !proOpen() ? '/present' : '/pro', 'chart', '#ff5d5d', 'Slides that ask back', 'Teach with slides and drop a live question in the middle.'],
+        ['/blooks', 'star', '#ffc53d', 'Collect blooks', 'Earn coins by playing, open packs, find the legendaries.'],
+        ['/teachers', 'check', '#3d8bff', 'Safe for schools', 'No ads, no chat. Players only see names and scores.'],
+      ].map(([href, ic, col, t, d]) => h('a', { class: 'hx-feature', href, style: { '--c': col } },
+        h('span', { class: 'hx-feature-ic' }, icon(ic, { size: 22 })), h('b', {}, t), h('p', {}, d),
+        h('span', { class: 'hx-feature-go' }, icon('arrowRight', { size: 16 }))))),
 
     installSlot,
     inviteSlot,
 
-    h('div', { class: 'section-head' },
-      h('h2', { class: 'hm-h2' }, 'Popular right now'),
-      h('a', { href: '/discover', class: 'btn btn-sm' }, 'See all', icon('arrowRight', { size: 16 }))),
-    popular,
+    h('section', { class: 'hx-popular hx-reveal' },
+      h('header', { class: 'hx-head hx-head-row' },
+        h('div', {}, h('span', { class: 'hx-kicker' }, h('i', { style: { background: 'var(--coral)' } }), 'Popular'), h('h2', {}, 'What everyone is playing')),
+        h('a', { href: '/discover', class: 'btn btn-sm' }, 'See all', icon('arrowRight', { size: 16 }))),
+      popular),
 
-    h('footer', { class: 'site-foot' },
-      ornamentBand({ count: 9, height: 22 }),
-      h('div', { class: 'site-foot-row' },
-        h('b', {}, 'Quickzy'),
-        h('nav', {}, h('a', { href: '/discover' }, 'Discover'), h('a', { href: '/app' }, 'App'), h('a', { href: '/teachers' }, 'For teachers'), proOpen() ? h('a', { href: '/pro' }, 'Pro') : null,
-          h('a', { href: '/terms' }, 'Terms'), h('a', { href: '/privacy' }, 'Privacy'))),
+    me ? null : h('section', { class: 'hx-cta hx-reveal' },
+      h('h2', {}, 'Your next lesson could be a Grand Prix.'),
+      h('p', {}, 'Free forever for up to 40 players. No credit card.'),
+      h('div', { class: 'row', style: { justifyContent: 'center' } },
+        h('a', { class: 'btn btn-main btn-lg', href: '/signup' }, 'Get started free'),
+        h('a', { class: 'btn btn-lg hx-cta-ghost', href: '/join' }, 'I have a PIN'))),
+
+    h('footer', { class: 'site-foot hx-foot' },
+      h('div', { class: 'hx-foot-top' },
+        h('div', { class: 'hx-foot-brand' }, h('span', { class: 'logo-word' }, 'Quick', h('em', {}, 'zy')), h('p', {}, 'Quiz games for classrooms and friends.')),
+        h('nav', {},
+          h('div', {}, h('small', {}, 'Play'), h('a', { href: '/join' }, 'Join a game'), h('a', { href: '/discover' }, 'Discover'), h('a', { href: '/blooks' }, 'Blooks')),
+          h('div', {}, h('small', {}, 'Make'), h('a', { href: me ? '/new' : '/signup' }, 'Create a quiz'), h('a', { href: '/teachers' }, 'For teachers'), proOpen() ? h('a', { href: '/pro' }, 'Pro') : h('a', { href: '/channels' }, 'Channels')),
+          h('div', {}, h('small', {}, 'Quickzy'), h('a', { href: '/app' }, 'App'), h('a', { href: '/terms' }, 'Terms'), h('a', { href: '/privacy' }, 'Privacy')))),
       h('small', {}, `© ${new Date().getFullYear()} Quickzy. All rights reserved.`)),
   );
 }
 
-/** You, at the top of Home: your banner, blook, level, coins and streak. */
-function meCard() {
-  const slot = h('div', { class: 'me-card-slot' });
-  Promise.all([import('../services/session.js'), import('../services/progress.js'), import('../ui/banner.js'), import('../ui/badges.js'), import('../config.js')])
-    .then(async ([s, pr, bn, bd, cfg]) => {
+/** The PIN, front and centre: a wide ticket you type into. */
+function ticket() {
+  const pin = h('input', { class: 'hx-ticket-input', inputmode: 'numeric', autocomplete: 'off', maxlength: 6, placeholder: 'Enter PIN', 'aria-label': 'Game PIN' });
+  const submit = () => {
+    const v = pin.value.replace(/\D/g, '');
+    if (v.length !== 6) { pin.classList.add('is-bad'); pin.focus(); return; }
+    navigate(`/join/${v}`);
+  };
+  pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 6); pin.classList.remove('is-bad'); });
+  pin.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+  return h('div', { class: 'hx-ticket' },
+    h('label', { class: 'hx-ticket-label' }, h('small', {}, 'Got a game PIN?'), pin),
+    h('button', { class: 'hx-ticket-scan', title: 'Scan a QR code', 'aria-label': 'Scan a QR code', onclick: async () => { const p = await scanForPin(); if (p) navigate(`/join/${p}`); } }, icon('camera', { size: 20 })),
+    h('button', { class: 'btn btn-main btn-lg hx-ticket-go', onclick: submit }, 'Join', icon('arrowRight', { size: 18 })));
+}
+
+/** The four answer shapes and a few blooks, drifting around the headline. */
+function floaters() {
+  const kinds = ['tri', 'dia', 'circ', 'sq'];
+  return h('div', { class: 'hx-floaters', 'aria-hidden': 'true' },
+    ...kinds.map((k, i) => h('span', { class: `hx-float hx-float-${i} hm-ans-${i}` }, shape(k))),
+    ...['dragon', 'unicorn', 'astronaut'].map((b, i) => h('span', { class: `hx-float hx-fb hx-fb-${i}` }, blook(b, 64))));
+}
+
+/** Signed in: your desk. Who you are, then the things you came to do. */
+function dashboard() {
+  const slot = h('section', { class: 'hx-desk' },
+    h('div', { class: 'hx-desk-hello' }, h('small', {}, greet()), h('h1', {}, 'Ready to play?')),
+    deskTiles(null));
+  Promise.all([import('../services/session.js'), import('../services/progress.js'), import('../ui/badges.js'), import('../config.js')])
+    .then(async ([s, pr, bd, cfg]) => {
       const p = await s.whenProfile();
       if (!p) return;
       const uid = s.me().uid;
       const li = pr.levelInfo(p.xp || 0);
-      const owned = Object.keys(p.owned || {}).length;
       const kind = await badgeOf(uid).catch(() => cfg.BADGES[uid] || '');
       const streak = Number(p.streak) || 0;
-      const stat = (v, label, ic) => h('div', { class: 'me-stat' }, h('span', { class: 'me-stat-ic' }, ic), h('b', {}, v), h('small', {}, label));
-      fill(slot, h('section', { class: 'me-card' },
-        h('div', { class: 'me-banner' }, bn.profileBanner(p.banner, { owner: uid === cfg.OWNER_UID })),
-        h('div', { class: 'me-body' },
-          h('a', { class: 'me-blook', href: `/u/${p.username}`, 'aria-label': 'Your profile' }, blook(p.blook, 96)),
-          h('div', { class: 'me-who' },
+      fill(slot,
+        h('div', { class: 'hx-desk-hello' },
+          h('a', { class: 'hx-desk-blook', href: `/u/${p.username}`, 'aria-label': 'Your profile' }, blook(p.blook, 88)),
+          h('div', { class: 'grow' },
             h('small', {}, greet()),
-            h('h2', {}, p.displayName, kind ? bd.nameBadges(kind) : null),
-            h('span', { class: 'me-user' }, `@${p.username}`),
-            h('div', { class: 'me-level', title: `${li.into} / ${li.need} XP to level ${li.level + 1}` },
-              h('b', {}, `Level ${li.level}`), h('div', { class: 'me-level-bar' }, h('i', { style: { width: `${Math.round(li.frac * 100)}%` } })),
-              h('small', {}, li.need ? `${li.need - li.into} XP to go` : 'Max level'))),
-          h('div', { class: 'me-stats' },
-            stat(String(p.coins || 0), 'coins', '\u{1FA99}'),
-            stat(String(streak), streak === 1 ? 'day streak' : 'day streak', '\u{1F525}'),
-            stat(String(owned), 'blooks', '\u2B50')),
-          h('div', { class: 'me-actions' },
-            h('a', { class: 'btn btn-main', href: `/u/${p.username}` }, icon('user', { size: 16 }), 'My profile'),
-            h('a', { class: 'btn', href: '/blooks' }, icon('star', { size: 16 }), 'Open a box'),
-            h('a', { class: 'btn', href: '/settings#profile' }, icon('edit', { size: 16 }), 'Edit')))));
+            h('h1', {}, p.displayName, kind ? bd.nameBadges(kind) : null),
+            h('div', { class: 'hx-level', title: `${li.into} / ${li.need} XP to level ${li.level + 1}` },
+              h('b', {}, `Level ${li.level}`), h('span', { class: 'hx-level-bar' }, h('i', { style: { width: `${Math.round(li.frac * 100)}%` } })),
+              h('small', {}, li.need ? `${li.need - li.into} XP to level ${li.level + 1}` : 'Max level'))),
+          h('div', { class: 'hx-stats' },
+            h('a', { class: 'hx-stat', href: '/blooks' }, h('span', {}, '\u{1FA99}'), h('b', {}, String(p.coins || 0)), h('small', {}, 'coins')),
+            h('div', { class: 'hx-stat' }, h('span', {}, '\u{1F525}'), h('b', {}, String(streak)), h('small', {}, 'day streak')),
+            h('a', { class: 'hx-stat', href: '/blooks' }, h('span', {}, '⭐'), h('b', {}, String(Object.keys(p.owned || {}).length)), h('small', {}, 'blooks')))),
+        deskTiles(p));
     }).catch(() => {});
   return slot;
+}
+
+function deskTiles(p) {
+  return h('div', { class: 'hx-tiles' },
+    h('div', { class: 'hx-tile hx-tile-join' },
+      h('span', { class: 'hx-tile-ic' }, icon('play', { size: 22 })),
+      h('b', {}, 'Join a game'), h('p', {}, 'Type the PIN from the big screen.'),
+      ticket()),
+    h('a', { class: 'hx-tile hx-tile-make', href: '/new' },
+      h('span', { class: 'hx-tile-ic' }, icon('plus', { size: 22 })),
+      h('b', {}, 'Create a quiz'), h('p', {}, 'Questions, pictures, video. Then host it as any game.'),
+      h('span', { class: 'hx-tile-go' }, icon('arrowRight', { size: 18 }))),
+    h('a', { class: 'hx-tile hx-tile-lib', href: '/library' },
+      h('span', { class: 'hx-tile-ic' }, icon('list', { size: 22 })),
+      h('b', {}, 'My quizzes'), h('p', {}, 'Host, edit and see your game reports.'),
+      h('span', { class: 'hx-tile-go' }, icon('arrowRight', { size: 18 }))),
+    h('a', { class: 'hx-tile hx-tile-box', href: '/blooks' },
+      h('span', { class: 'hx-tile-ic' }, icon('star', { size: 22 })),
+      h('b', {}, 'Open a box'), h('p', {}, p ? `You have ${p.coins || 0} coins to spend.` : 'Spend your coins on new blooks.'),
+      h('span', { class: 'hx-tile-go' }, icon('arrowRight', { size: 18 }))));
 }
 const greet = () => { const hr = new Date().getHours(); return hr < 5 ? 'Up late?' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'; };
 
@@ -205,29 +252,12 @@ async function classesCard(c) {
   const [{ joinClassBox }, list] = await Promise.all([import('./classes.js'), c.myClasses()]);
   const teach = c.canTeach();
   const items = list.slice(0, 4).map((k) => h('a', { class: 'hm-class', href: `/class/${k.id}` }, h('b', {}, k.name), h('small', {}, c.teaches(k) ? `${(k.members || []).length} students · code ${k.code}` : k.ownerName)));
-  return h('section', { class: 'hm-classes reveal' },
+  return h('section', { class: 'hm-classes hx-reveal' },
     h('div', { class: 'hm-classes-head' },
       h('div', {}, h('span', { class: 'cl-ver' }, 'New in 1.4'), h('h2', { class: 'hm-h2' }, teach ? 'Your classroom' : 'Your classes')),
       h('a', { class: 'btn btn-sm', href: teach && !list.length ? '/classes?new=1' : '/classes' }, teach && !list.length ? 'Make a class' : 'All classes', icon('arrowRight', { size: 16 }))),
     items.length ? h('div', { class: 'hm-class-row' }, ...items) : h('p', { class: 'muted', style: { margin: 0 } }, teach ? 'Make a class and give your students its code.' : 'Got a class code from your teacher? Type it here.'),
     teach ? null : joinClassBox({ compact: true }));
-}
-
-/** "Got a PIN?" on one line, right under the headline. */
-function pinStrip() {
-  const pin = h('input', { class: 'hm-pin-input', inputmode: 'numeric', autocomplete: 'off', maxlength: 6, placeholder: 'Game PIN', 'aria-label': 'Game PIN' });
-  const submit = () => {
-    const v = pin.value.replace(/\D/g, '');
-    if (v.length !== 6) { pin.classList.add('is-bad'); pin.focus(); return; }
-    navigate(`/join/${v}`);
-  };
-  pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 6); pin.classList.remove('is-bad'); });
-  pin.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
-  return h('div', { class: 'hm-pin' },
-    h('span', {}, 'Got a PIN?'),
-    pin,
-    h('button', { class: 'hm-pin-go', onclick: submit, 'aria-label': 'Join' }, 'Join'),
-    h('button', { class: 'hm-pin-scan', title: 'Scan a QR code', 'aria-label': 'Scan a QR code', onclick: async () => { const p = await scanForPin(); if (p) navigate(`/join/${p}`); } }, icon('camera', { size: 18 })));
 }
 
 /* ------------------------------------------------- the live game in the hero */

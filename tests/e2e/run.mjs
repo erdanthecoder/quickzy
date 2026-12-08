@@ -515,6 +515,7 @@ if ((which === 'owner' || which === 'all') && !EMULATOR) {
   await own.screenshot({ path: `${SHOTS}/owner-badges.png` });
 
   say('owner: the Owner link and panel');
+  await own.click('.nav-more');
   await own.click('.nav-owner');
   await own.waitForSelector('.owner-stat b:not(:text("…"))');
   await own.waitForSelector('.owner-row:has-text("Space and Science")').catch(() => {});
@@ -590,7 +591,7 @@ if ((which === 'owner' || which === 'all') && !EMULATOR) {
 
   say('channels: follow a creator, see the count and the feed');
   await host.goto(`${BASE}/`);
-  const hostChannel = await host.locator('a.side-card').getAttribute('href');
+  const hostChannel = await host.locator('a.nav-me').getAttribute('href');
   await own.goto(`${BASE}${hostChannel}`);
   await own.waitForSelector('.pf .follow-btn:has-text("Follow")');
   const before = Number(await own.locator('.pf-counts b[data-n]').first().getAttribute('data-n'));

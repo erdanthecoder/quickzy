@@ -1,7 +1,7 @@
 // join.js — type or scan a PIN, pick a nickname and a blook, get in.
 
 import { isPro, PLANS } from '../services/plan.js';
-import { h, fill } from '../ui/dom.js';
+import { h, fill, svg } from '../ui/dom.js';
 import { icon, logo, wordmark } from '../ui/icons.js';
 import { blook, randomBlook, blookName, STARTERS } from '../ui/blooks.js';
 import { usableBlooks } from '../services/progress.js';
@@ -17,7 +17,11 @@ import { LIMITS } from '../config.js';
 import { sfx } from '../game/sound.js';
 import { pageTitle } from './parts.js';
 
-const shell = (...body) => h('div', { class: 'join-page pattern' },
+const SHAPES = ['M12 3 22 20H2Z', 'M12 2 22 12 12 22 2 12Z', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z', 'M3 3h18v18H3Z'];
+const shapes = () => h('div', { class: 'jx-shapes', 'aria-hidden': 'true' },
+  ...SHAPES.map((d, i) => { const s = svg('svg', { viewBox: '0 0 24 24' }, svg('path', { d, fill: 'currentColor' })); return h('span', { class: `jx-shape jx-shape-${i}` }, s); }));
+const shell = (...body) => h('div', { class: 'join-page jx' },
+  shapes(),
   h('a', { class: 'logo join-logo', href: '/' }, logo(), wordmark()),
   h('div', { class: 'join-card' }, ...body));
 
@@ -39,7 +43,7 @@ function pinStep() {
   pin.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
   go.addEventListener('click', submit);
   setTimeout(() => pin.focus(), 50);
-  return shell(pin, err, go,
+  return shell(h('div', { class: 'jx-head' }, h('h1', {}, 'Join a game'), h('p', {}, 'Type the 6-digit PIN from the big screen.')), pin, err, go,
     h('button', { class: 'btn btn-block', onclick: async () => { const p = await scanForPin(); if (p) navigate(`/join/${p}`); } }, icon('camera'), 'Scan a QR code'),
     h('p', { class: 'small center muted', style: { margin: 0 } }, 'The PIN is on the host’s screen.'));
 }
