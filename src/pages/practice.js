@@ -55,11 +55,14 @@ function said(q, c) {
 
 export default async function Practice({ params }) {
   // in the Quickzy app (/app/play/…) the quiz comes from this device, so it plays with no internet
-  const offline = Boolean(params.offline);
-  const saved = offline ? await getOffline(params.id) : null;
+  // from Scientio (/scientio#d=…): the questions and answers came in the link, nothing to load
+  const linked = params.scientio || null;
+  const offline = Boolean(params.offline) || Boolean(linked);
+  const saved = linked ? linked : params.offline ? await getOffline(params.id) : null;
   const quiz = offline ? saved && saved.quiz : await getQuiz(params.id).catch(() => null);
   if (!quiz) return NotFound();
   pageTitle(offline ? quiz.title : `Practise ${quiz.title}`);
+  const homeHref = linked ? linked.back : '/app';
 
   if (!offline && !signedIn()) {
     return h('div', { class: 'page narrow' }, h('div', { class: 'card center stack', style: { justifyItems: 'center' } },
@@ -88,7 +91,8 @@ export default async function Practice({ params }) {
     fill(root, h('div', { class: 'page narrow stack', style: { gap: '16px' } },
       h('div', { class: 'card', style: { padding: 0, overflow: 'hidden' } }, c,
         h('div', { class: 'stack', style: { padding: '18px 20px 20px' } },
-          offline ? h('a', { class: 'app-back', href: '/app' }, icon('down', { size: 16 }), 'All quizzes') : null,
+          offline ? h('a', { class: 'app-back', href: homeHref }, icon('down', { size: 16 }), linked ? 'Back to Tədqiqat' : 'All quizzes') : null,
+          linked ? h('span', { class: 'pill pill-ok', style: { alignSelf: 'flex-start' } }, icon('check', { size: 14 }), 'Made from your Tədqiqat notes') : null,
           h('h1', {}, quiz.title),
           offline ? h('p', { class: 'muted', style: { margin: 0 } }, quiz.description || (quiz.authorName ? `by ${quiz.authorName}` : '')) : authorLine(quiz, { size: 26 }),
           h('div', { class: 'row' },
@@ -397,7 +401,8 @@ export default async function Practice({ params }) {
     let claimed = [];
     try { claimed = JSON.parse(localStorage.getItem('quickzy.claimed') || '[]'); } catch { claimed = []; }
     const already = claimed.includes(claimKey);
-    if (offline) fill(reward, h('p', { class: 'muted small' }, 'Played in the Quickzy app. Your best score is saved on this device.'));
+    if (linked) fill(reward, h('p', { class: 'muted small' }, 'Questions from Tədqiqat. Your best score is saved on this device.'));
+    else if (offline) fill(reward, h('p', { class: 'muted small' }, 'Played in the Quickzy app. Your best score is saved on this device.'));
     else (already ? Promise.resolve(null) : claimGame(claimKey, { s: score, c: right, r: 1 }, 1)).then((r) => {
       if (r) { try { localStorage.setItem('quickzy.claimed', JSON.stringify([...claimed, claimKey].slice(-200))); } catch { /* ignore */ } }
       if (!r) { fill(reward, h('p', { class: 'muted small' }, 'Rewards for this quiz are collected once a day. Try another quiz to earn more.')); return; }
@@ -422,7 +427,8 @@ export default async function Practice({ params }) {
         h('div', { class: 'row', style: { justifyContent: 'center' } },
           h('button', { class: 'btn btn-main', onclick: () => (mode === 'grandprix' ? grandPrix() : run()) }, icon('shuffle', { size: 18 }), mode === 'grandprix' ? 'Race again' : 'Play again'),
           h('button', { class: 'btn', onclick: () => intro() }, icon('list', { size: 18 }), 'Other modes'),
-          h('a', { class: 'btn', href: offline ? '/app' : '/discover' }, icon('compass', { size: 18 }), 'More quizzes'))),
+          linked ? h('a', { class: 'btn', href: homeHref }, icon('down', { size: 18 }), 'Back to Tədqiqat')
+            : h('a', { class: 'btn', href: offline ? '/app' : '/discover' }, icon('compass', { size: 18 }), 'More quizzes'))),
       h('h2', {}, 'Review'),
       h('ol', { class: 'review' }, ...log.map((x) => h('li', { class: x.poll ? 'is-poll' : x.ok ? 'is-ok' : 'is-bad' },
         h('span', { class: 'mark' }, icon(x.poll ? 'chart' : x.ok ? 'check' : 'close', { size: 18, stroke: 3 })),
