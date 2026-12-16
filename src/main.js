@@ -242,7 +242,7 @@ onRoute(async (match, mod, query, keep) => {
     return;
   }
   document.body.classList.toggle('in-game', !chrome);
-  // Settings → More settings → "Ask before leaving a game"
+  // Settings → Sound & games → "Ask before leaving a game"
   inLiveGame = /^\/(play|lobby)\//.test(location.pathname);
   pageRoot = h('main', { id: 'page' }, loader());
   app.classList.toggle('with-nav', chrome);
