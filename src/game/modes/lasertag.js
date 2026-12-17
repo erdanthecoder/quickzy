@@ -8,6 +8,10 @@
 // Positions travel player → host → everyone. The host checks every tag
 // against its own copy of where everyone is, and counts the charges itself,
 // so a tampered browser cannot tag from across the map or fire forever.
+//
+// The ZONE: a glowing circle that moves to a new spot every 20 seconds.
+// Stand in it alone and it pays 10 points a second. Two or more inside and
+// it is CONTESTED: nobody scores until someone clears it with a tag.
 
 import { h } from '../../ui/dom.js';
 import { makeCanvas, loop, controls, particles, shaker, drawBlook, nameTag, hashString, lerp, rr } from '../arcade/engine.js';
@@ -54,6 +58,15 @@ const START_CHARGE = 6;
 const MOVE_DRAIN = 0.5;   // per second at full speed
 const IDLE_DRAIN = 0.08;  // per second, always
 const TAG_POINTS = 100;
+// the zone: where it goes, how big, how long it stays, what it pays
+export const ZONES = [[800, 300], [1180, 640], [420, 360], [1300, 220], [300, 820], [800, 700], [1460, 520], [140, 300]];
+export const ZONE_R = 120;
+export const ZONE_MS = 20000;
+export const ZONE_PTS = 10;          // a second, for whoever holds it alone
+/** Where the zone is at host time `now`, and when it moves on. */
+export const zoneAt = (now) => { const i = Math.floor(now / ZONE_MS); const [x, y] = ZONES[i % ZONES.length]; return { x, y, r: ZONE_R, until: (i + 1) * ZONE_MS }; };
+/** Who is in the zone: alive players inside the circle. */
+export const inZone = (z, list) => list.filter((q) => !q.dead && Math.hypot(q.x - z.x, q.y - z.y) <= z.r);
 
 export const WALLS = [
   [300, 190, 40, 260], [1260, 550, 40, 260],
@@ -192,6 +205,27 @@ function drawBeams(ctx, beams, now) {
   }
 }
 
+/** The zone on the floor: gold when free, green when yours, red when contested. */
+function drawZone(ctx, [x, y, r, until, holder, war], now, t, me) {
+  const c = war ? '#ff4772' : holder === me ? '#12c9a6' : holder ? '#ff8a2a' : '#ffcd1f';
+  ctx.save();
+  ctx.globalAlpha = 0.16 + Math.sin(t * 4) * 0.04;
+  ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.shadowColor = c; ctx.shadowBlur = 20;
+  ctx.strokeStyle = c; ctx.lineWidth = 5; ctx.setLineDash([18, 12]); ctx.lineDashOffset = -t * 40;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+  // how long until it moves: a ring that empties
+  const left = Math.max(0, Math.min(1, (until - now) / ZONE_MS));
+  ctx.lineWidth = 8; ctx.shadowBlur = 0; ctx.globalAlpha = 0.85;
+  ctx.beginPath(); ctx.arc(x, y, r + 12, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#fff'; ctx.font = '800 22px "Rubik", system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(war ? 'CONTESTED' : holder === me ? `+${ZONE_PTS}/s` : 'ZONE', x, y);
+  ctx.restore();
+}
+
 /* ================================================================== host */
 
 export function createHost({ live, P, players, dirty }) {
@@ -263,8 +297,21 @@ export function createHost({ live, P, players, dirty }) {
   };
 
   // the arena, as everyone sees it, about six times a second
+  let lastSnap = 0;
   const snapTimer = setInterval(() => {
     const now = live.now();
+    // the zone pays whoever holds it alone
+    const z = zoneAt(now);
+    const secs = lastSnap ? Math.min(1, (now - lastSnap) / 1000) : 0;
+    lastSnap = now;
+    const inside = inZone(z, [...pos].filter(([u]) => players.has(u)).map(([u, v]) => ({ u, x: v.x, y: v.y, dead: players.get(u).extra.deadUntil > now })));
+    let holder = '';
+    if (inside.length === 1) {
+      holder = inside[0].u;
+      const pl = players.get(holder); const e = pl.extra;
+      e.zAcc = (e.zAcc || 0) + ZONE_PTS * secs;
+      if (e.zAcc >= 1) { const n = Math.floor(e.zAcc); e.zAcc -= n; pl.score += n; e.zone = (e.zone || 0) + n; dirty.add(holder); }
+    }
     const p = {};
     for (const [uid, v] of pos) {
       const pl = players.get(uid);
@@ -277,7 +324,7 @@ export function createHost({ live, P, players, dirty }) {
     const d = {};
     for (const pl of players.values()) if (pl.extra.deadUntil > now) d[pl.uid] = pl.extra.deadUntil;
     const k = feed.filter((f) => now - f.at < 5000).map((f) => [f.a, f.b, f.at]);
-    live.set(P('snap'), { t: now, p, b, d, k }).catch(() => {});
+    live.set(P('snap'), { t: now, p, b, d, k, z: [z.x, z.y, z.r, z.until, holder, inside.length > 1 ? 1 : 0] }).catch(() => {});
   }, 160);
 
   return api;
@@ -327,6 +374,8 @@ export function mountPlayer(game) {
   let lastSentState = '';
   let killer = '';
   const seenFeed = new Set();
+  let zone = null;            // [x, y, r, until, holder, contested]
+  let zoneWas = '';
 
   game.grantText = (g) => `+${g} energy`;
   const meter = () => game.setMeter('Energy', charges / MAX_CHARGE, `${Math.floor(charges)}`);
@@ -336,6 +385,15 @@ export function mountPlayer(game) {
 
   unsubs.push(live.on(P('snap'), (s) => {
     if (!s) return;
+    if (s.z) {
+      zone = s.z;
+      const st = zone[4] === uid ? 'mine' : zone[5] ? 'war' : zone[4] ? 'theirs' : 'free';
+      if (st !== zoneWas) {
+        if (st === 'mine') { game.flash(`You hold the zone! +${ZONE_PTS} a second`, 'is-ok'); sfx('checkpoint'); }
+        else if (st === 'war' && zoneWas === 'mine') game.flash('Zone contested! Tag them out', 'is-bad');
+        zoneWas = st;
+      }
+    }
     const seen = new Set();
     for (const [u, [x, y, a, st]] of Object.entries(s.p || {})) {
       if (u === uid) continue;
@@ -471,6 +529,7 @@ export function mountPlayer(game) {
       arena.prune(keep);
       for (const b of beams) if (!b.shown) { b.shown = true; arena.addBeam(b.x1, b.y1, b.x2, b.y2, b.c); }
       arena.setPickups(taken.map((x) => x <= now));
+      arena.setZone(zone ? [...zone.slice(0, 6), zone[5] ? '#ff4772' : zone[4] === uid ? '#12c9a6' : zone[4] ? '#ff8a2a' : '#ffcd1f'] : null);
       arena.render(1 / 60, me);
       deadEl.hidden = !me.dead;
       if (me.dead) deadEl.innerHTML = `<b>${killer ? `Tagged by ${killer.replace(/[<>&]/g, '')}` : 'Tagged!'}</b><span>Back in ${Math.max(0, Math.ceil((deadUntil - now) / 1000))}</span>`;
@@ -486,6 +545,7 @@ export function mountPlayer(game) {
     ctx.translate(cam.ox, cam.oy);
     ctx.scale(cam.s, cam.s);
     drawArena(ctx, tSec);
+    if (zone) drawZone(ctx, zone, live.now(), tSec, uid);
     PICKUPS.forEach(([px, py, kind], i) => { if (taken[i] <= live.now()) drawPickup(ctx, px, py, kind, tSec); });
     if (live.now() < speedUntil || live.now() < rapidUntil) {
       ctx.strokeStyle = live.now() < rapidUntil ? '#ff8a2a' : '#12c9a6';
@@ -567,6 +627,7 @@ function mountScreen3D(el, { ref, live }, T, A) {
       }
     }
     arena.prune(keep);
+    { const zz = zoneAt(live.now()); arena.setZone([zz.x, zz.y, zz.r, zz.until, '', 0, '#ffcd1f']); }
     arena.render(dt, { x: W / 2, y: H / 2 });
   });
   return () => { stop(); arena.destroy(); holder.remove(); };
@@ -589,6 +650,8 @@ function mountScreen2D(el, { ref, live }) {
     const host = mh();
     if (host) {
       const now = live.now();
+      const zz = zoneAt(now);
+      drawZone(ctx, [zz.x, zz.y, zz.r, zz.until, '', 0], now, t, '');
       drawBeams(ctx, host.beams, now);
       for (const [uid, v] of host.pos) {
         const p = ref.players.get(uid);
