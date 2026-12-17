@@ -86,10 +86,12 @@ test('grand prix: fuel, boost, pits and laps', async () => {
   assert.ok(a.extra.m > 500 && a.score === Math.floor(a.extra.m));
   assert.ok(a.extra.fuel < gp.START_FUEL + gp.FUEL_PER_ANSWER);
   assert.ok(a.extra.tyre < 100);
-  // out of fuel: the car rolls to a stop
+  // out of fuel: the car limps on at a crawl, never faster than LIMP of racing speed
   for (let i = 0; i < 40; i++) { now += 1000; host.tick(now); }
   assert.equal(b.extra.fuel, 0);
-  assert.equal(b.extra.v, 0);
+  assert.ok(b.extra.v > 0 && b.extra.v <= gp.profileAt(b.extra.m) * gp.LIMP + 0.5);
+  const crawled = b.extra.m; now += 1000; host.tick(now);
+  assert.ok(b.extra.m > crawled);
   // a pit stop: stopped for a while, then new tyres of the kind chosen
   a.extra.fuel = 30;
   assert.equal(a.extra.cmp, 'm');
@@ -116,4 +118,33 @@ test('grand prix: soft tyres are faster but wear out sooner', async () => {
   const soft = run('s'); const hard = run('h');
   assert.ok(soft.m > hard.m);
   assert.ok(soft.tyre < hard.tyre);
+});
+
+test('grand prix: Overtake pays off and worn tyres fall off a cliff', async () => {
+  const gp = await import('../../src/game/modes/grandprix.js');
+  const run = (boosts) => {
+    const e = { m: 0, v: 0, fuel: 999, tyre: 100, cmp: 'm', ers: 0, boost: 0, pit: 0 };
+    for (let t = 0; t < 200; t += 0.05) { if (boosts && Math.abs((t % 25) - 10) < 0.025) e.boost = gp.BOOST_SECONDS; gp.step(e, 0.05); }
+    return e.m;
+  };
+  // over three minutes, using Overtake every 25 s still comes out ahead after the extra wear
+  assert.ok(run(true) > run(false) + 150);
+  // a gentle loss while the tyres wear, then a cliff under 30%
+  assert.ok(gp.tyrePace(100) === 1 && gp.tyrePace(50) > 0.98);
+  assert.ok(gp.tyrePace(30) - gp.tyrePace(10) > 0.1);
+});
+
+test('grand prix solo: computer drivers pit before the cliff and ease off when far ahead', async () => {
+  const gp = await import('../../src/game/modes/grandprix.js');
+  const solo = await import('../../src/game/solo-gp.js');
+  const acts = []; const grants = [];
+  const host = { act: (p, a) => acts.push(a), grant: (p, ok) => grants.push(ok) };
+  const p = { extra: { m: 100, v: 80, fuel: 20, tyre: 33, ers: 0, boost: 0, pit: 0 } };
+  const b = solo.newBot(solo.BOTS[0], () => 0.1);
+  for (let i = 0; i < 40; i++) solo.driveBot(host, p, b, 0.25, { rnd: () => 0.1 });
+  assert.ok(acts.some((a) => a.k === 'p' && gp.TYRES[a.c]));
+  // far ahead of you: answers come less often than when level
+  const count = (gap) => { grants.length = 0; const bb = solo.newBot(solo.BOTS[0], () => 0.5); for (let i = 0; i < 400; i++) solo.driveBot(host, { extra: { m: 0, v: 0, fuel: 0, tyre: 100, ers: 0, boost: 0, pit: 0 } }, bb, 0.25, { gap, rnd: () => 0.5 }); return grants.length; };
+  assert.ok(count(1200) < count(0));
+  assert.ok(count(-1200) > count(0));
 });
