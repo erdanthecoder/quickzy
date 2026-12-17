@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const { rollChest, createHost: treasureHost, steps, SIZE, DIGS } = await import('../../src/game/modes/treasure.js');
-const { createHost: candyHost, costOf, FIX_TAPS, RUSH, rushCash } = await import('../../src/game/modes/candy.js');
+const { createHost: candyHost, costOf, FIX_TAPS, RUSH, rushCash, CALM_MS } = await import('../../src/game/modes/candy.js');
 
 const setup = (make) => {
   const players = new Map(); const dirty = new Set();
@@ -55,7 +55,8 @@ test('treasure: chest outcomes are sane', () => {
 });
 
 test('candy: machines cost cash and make candy', () => {
-  const { host, add } = setup(candyHost);
+  // no random jams in this test
+  const { host, add } = setup((o) => candyHost({ ...o, rnd: () => 0.99 }));
   const p = add('p');
   host.act(p, { k: 'b', a: 0 });
   assert.equal(p.extra.rate, 0);
@@ -74,13 +75,14 @@ test('candy: a jammed machine makes nothing until it is fixed; a sugar rush pays
   const p = { uid: 'p', name: 'p', score: 0, extra: {} }; players.set('p', p); host.join(p);
   for (let i = 0; i < 3; i++) host.grant(p, true);
   host.act(p, { k: 'b', a: 0 });
-  host.tick(1000);
+  assert.equal(p.extra.calmUntil, CALM_MS, 'no jams at first');
+  host.tick(CALM_MS + 1000);
   assert.equal(p.extra.jam, 0, 'the lollipop press jammed');
-  const s0 = p.score; host.tick(2000);
+  const s0 = p.score; host.tick(CALM_MS + 2000);
   assert.equal(p.score, s0, 'a jammed factory makes nothing');
   for (let i = 0; i < FIX_TAPS; i++) host.act(p, { k: 'f' });
   assert.equal(p.extra.jam, -1, 'fixed');
-  host.tick(3000);
+  host.tick(CALM_MS + 3000);
   assert.ok(p.score > s0, 'making candy again');
   // a rush: only while it lasts, and only up to the cap
   host.act(p, { k: 'g' });
@@ -221,4 +223,14 @@ test('sky race: rings in a row make each burst faster, up to a cap the host stil
   assert.ok(ringSpeed(3) > ringSpeed(2) && ringSpeed(2) > ringSpeed(1));
   assert.equal(ringSpeed(50), RING.max);
   assert.ok(RING.max < 52, 'under the host speed limit');
+});
+
+const { hitsGate, courseChunk, GATE_LOW } = await import('../../src/game/modes/robotrun.js');
+test('robot run: laser gates can only be ducked under, and the course has them', () => {
+  assert.ok(hitsGate(0, false), 'standing tall hits the beam');
+  assert.ok(!hitsGate(0, true), 'ducking slides under');
+  assert.ok(hitsGate(2.5, false) && hitsGate(2.5, true), 'jumping does not clear it');
+  let gates = 0;
+  for (let i = 0; i < 60; i++) for (const o of courseChunk(1234, i)) if (o.kind === 'gate') { gates += 1; assert.equal(o.low, GATE_LOW); assert.ok(i > 2, 'not in the first chunks'); }
+  assert.ok(gates >= 5, `some gates on the course (${gates})`);
 });

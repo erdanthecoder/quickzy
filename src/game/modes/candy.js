@@ -25,6 +25,7 @@ const CANDY = ['🍭', '🍬', '🍫', '🍡', '🌈'];
 export const costOf = (i, owned) => Math.round(MACHINES[i][2] * 1.18 ** owned);
 export const cashFor = (rate) => 12 + Math.round(rate * 4);
 export const FIX_TAPS = 4;              // taps to clear a jam
+export const CALM_MS = 20000;           // no jams for this long after the first machine
 export const JAM_EVERY = 40;            // seconds, on average, between jams
 export const RUSH = { every: [28, 42], ms: 6000, max: 10 };
 /** Cash for one golden candy caught in a rush. */
@@ -69,6 +70,7 @@ export function createHost({ players, dirty, rnd = Math.random }) {
       if (a.k !== 'b' || !Number.isInteger(i) || !MACHINES[i]) return;
       const cost = costOf(i, e.m[i]);
       if (e.cash < cost) return;
+      if (!e.rate) e.calmUntil = now + CALM_MS;   // a calm start: no jam straight away
       e.cash -= cost; e.m[i] += 1; e.rate += MACHINES[i][3];
       send(p);
     },
@@ -81,7 +83,7 @@ export function createHost({ players, dirty, rnd = Math.random }) {
         if (!e.rate) continue;
         if (e.jam === undefined) Object.assign(e, { jam: -1, jamTaps: 0, rushAt: 0, rushUntil: 0, rushLeft: 0 });
         // a machine jams now and then (one at a time)
-        if (e.jam < 0 && rnd() < secs / JAM_EVERY) {
+        if (e.jam < 0 && t >= (e.calmUntil || 0) && rnd() < secs / JAM_EVERY) {
           const owned = e.m.map((n, i) => (n ? i : -1)).filter((i) => i >= 0);
           e.jam = owned[Math.floor(rnd() * owned.length)]; e.jamTaps = FIX_TAPS;
           send(p);

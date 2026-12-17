@@ -702,3 +702,6 @@ body.in-game { background: var(--night); color: #fff; overscroll-behavior: none;
 /* wide screens: top left of the cab window; phones: just above the dashboard */
 @media (min-width: 700px) { .tr-reg-wrap { left: 32px; top: 70px; bottom: auto; transform: none; } }
 @media (max-width: 699px) { .tr-reg-wrap { bottom: calc(178px + env(safe-area-inset-bottom)); } }
+
+/* ---- Robot Run: the Duck button sits on the left, under the left thumb (1.5) ---- */
+.touch-btn.is-right.is-low { right: auto; left: 22px; background: rgba(255, 46, 109, 0.9); color: #fff; }
