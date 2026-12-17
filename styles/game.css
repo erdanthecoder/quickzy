@@ -684,3 +684,4 @@ body.in-game { background: var(--night); color: #fff; overscroll-behavior: none;
 .pz-bake[data-bake='perfect'] .pz-take { animation: cf-pulse .3s ease-in-out infinite alternate; }
 .pz-serve.is-baking { background: #ffb21f; color: #3a1f12; }
 .pz-pie.is-burnt { filter: brightness(.4) sepia(1); } .pz-pie.is-raw { filter: saturate(.4); }
+.pz-root > .pz-bake { position: sticky; top: 56px; z-index: 4; }

@@ -158,7 +158,7 @@ export function mountPlayer(game) {
     h('div', { class: 'pz-top' },
       h('div', { class: 'pz-sign' }, h('img', { class: 'game-logo', src: '/assets/icon.svg', alt: '' }), h('span', {}, '\u{1F355}'), 'Pizza Party'),
       h('div', { class: 'pz-stat' }, h('small', {}, 'Pizzas served'), servedEl, comboEl)),
-    counter, ovenBox, answer,
+    ovenBox, counter, answer,
     h('div', { class: 'pz-pantry-wrap' }, h('small', {}, 'Your kitchen'), pantry),
     oven));
 
