@@ -7,21 +7,19 @@
     <meta name="description" content="Make a quiz, host it live, and play it as a game. Laser Tag, Robot Run, Spacecraft and Obby." />
     <meta name="theme-color" content="#faf7f2" />
     <link rel="icon" href="/assets/icon.svg" type="image/svg+xml" />
-    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/assets/icon-180.png" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Quickzy" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Onest:wght@400;500;600;700;800;900&family=Unbounded:wght@500;600;700;800&display=swap" />
+    <link rel="preload" href="/assets/fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+    <style>#boot-splash{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(900px 600px at 50% 36%,#3b23c9 0%,#1d1270 38%,#0c0830 75%,#07051c 100%)}</style>
     <link rel="stylesheet" href="/styles/app.css" />
     <link rel="stylesheet" href="/styles/game.css" />
     <link rel="stylesheet" href="/styles/theme.css" />
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app"><div id="boot-splash" aria-hidden="true"><img src="/assets/icon.svg" alt="" width="120" height="120" style="filter: drop-shadow(0 14px 30px rgba(0,0,0,.45))" /></div></div>
     <div id="toasts" aria-live="polite"></div>
     <noscript>Quickzy needs JavaScript turned on.</noscript>
     <script type="module" src="/src/main.js"></script>

@@ -79,6 +79,9 @@
             "showText": {
               ".validate": "newData.isBoolean()"
             },
+            "powers": {
+              ".validate": "newData.isBoolean()"
+            },
             "locked": {
               ".validate": "newData.isBoolean()"
             },

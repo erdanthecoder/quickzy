@@ -132,7 +132,7 @@ export function createRun(T, canvas, { tv = false } = {}) {
   /* runners: a little robot cart with the blook riding it */
   const runners = new Map();
   const labelTex = (text, bg, fg) => canvasTex(T, 512, 96, (g2, w) => {
-    g2.font = '900 44px Figtree, system-ui'; const tw = Math.min(w - 10, g2.measureText(text).width + 40);
+    g2.font = '900 44px Nunito, system-ui'; const tw = Math.min(w - 10, g2.measureText(text).width + 40);
     g2.fillStyle = bg; g2.beginPath(); g2.roundRect((w - tw) / 2, 14, tw, 68, 34); g2.fill();
     g2.fillStyle = fg; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(text, w / 2, 50);
   });
@@ -192,6 +192,14 @@ export function createRun(T, canvas, { tv = false } = {}) {
     if (o.kind === 'crate') {
       m = new T.Group();
       for (let k = 0; k < o.h; k++) { const b = new T.Mesh(new T.BoxGeometry(o.w * U, U * 0.98, o.w * U * 1.2), crateMat); b.position.y = U * (k + 0.5); b.castShadow = true; m.add(b); }
+    } else if (o.kind === 'gate') {
+      // two posts and a curtain of red laser beams, from just above the ground up
+      m = new T.Group();
+      const post = new T.MeshStandardMaterial({ color: 0x3a2a6a, metalness: 0.6, roughness: 0.4 });
+      for (const sx of [-1, 1]) { const p = new T.Mesh(new T.BoxGeometry(0.35, 3.6 * U, 0.35), post); p.position.set(sx * 1.6, 1.8 * U, 0); p.castShadow = true; m.add(p); }
+      const beam = new T.MeshBasicMaterial({ color: 0xff2e6d, transparent: true, opacity: 0.9 });
+      for (let yb = o.low; yb < 3.5; yb += 0.35) { const b = new T.Mesh(new T.BoxGeometry(3.2, 0.06 * U, 0.06 * U), beam); b.position.y = yb * U + 0.1; m.add(b); }
+      const h2 = new T.Sprite(new T.SpriteMaterial({ map: glow, color: 0xff2e6d, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false })); h2.scale.set(5, 3.6 * U, 1); h2.position.y = 2 * U; m.add(h2);
     } else if (o.kind === 'spike') {
       m = new T.Group();
       for (let k = 0; k < 3; k++) { const c = new T.Mesh(new T.ConeGeometry(0.45, 1.4, 8), spikeMat); c.position.set((k - 1) * 0.9, 0.7, 0); c.castShadow = true; m.add(c); }
@@ -255,7 +263,7 @@ export function createRun(T, canvas, { tv = false } = {}) {
         keep.add(o);
         const m = itemFor(o);
         const oz = -(o.x + (o.w || 0) / 2) * U;
-        if (o.kind === 'crate' || o.kind === 'spike') m.position.set(lane * LANE, 0, oz);
+        if (o.kind === 'crate' || o.kind === 'spike' || o.kind === 'gate') m.position.set(lane * LANE, 0, oz);
         else { m.position.set(lane * LANE, o.y * U + Math.sin(t * 3 + o.x) * 0.2, oz); m.rotation.y += dt * 3; }
         if (o.hit && o.kind === 'crate') m.rotation.z = Math.min(0.5, m.rotation.z + dt * 3);
       }

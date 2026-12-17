@@ -14,9 +14,10 @@ import { check } from './questions.js';
 import { sfx, playMusic, stopMusic } from './sound.js';
 import { confetti, celebrate } from '../ui/confetti.js';
 import { blook } from '../ui/blooks.js';
-import { createHost, mountPlayer, LAP, TYRES, fmtLap, lapsOf } from './modes/grandprix.js';
+import { createHost, mountPlayer, LAP, fmtLap } from './modes/grandprix.js';
 
 export const SOLO_LAPS = 3;
+export { BOTS };
 const LIMIT_MS = 8 * 60000;   // the race stops after eight minutes whatever happens
 
 // the computer drivers: [name, blook, how often they get it right, seconds between answers]
@@ -24,6 +25,35 @@ const BOTS = [
   ['Turbo Fox', 'fox', 0.82, 6.5], ['Zippy Panda', 'panda', 0.7, 7], ['Rocket Owl', 'owl', 0.62, 7.5],
   ['Dash Dragon', 'dragon', 0.75, 8], ['Nitro Cat', 'cat', 0.55, 8.5],
 ];
+
+/** A computer driver's mind, for one name from BOTS. */
+export const newBot = ([, , skill, every], rnd = Math.random) => ({ skill, every, next: 4 + rnd() * every });
+
+/**
+ * One moment of a computer driver: answer now and then, boost on the
+ * straights, pit when the tyres are worn (with tyres that suit the laps left).
+ * `gap` is how far (m) the driver is ahead of you: drivers far ahead take
+ * longer over their questions and drivers far behind hurry, so there is
+ * always someone near you to race. A strong player still wins.
+ */
+export function driveBot(host, p, b, dt, { gap = 0, laps = SOLO_LAPS, rnd = Math.random } = {}) {
+  const e = p.extra;
+  const lapsLeft = laps - e.m / LAP;
+  // how hard they push: 1 = as usual; ahead → slower answers, behind → quicker and sharper
+  const push = gap > 220 ? Math.max(0.42, 1 - (gap - 220) / 800) : gap < -220 ? Math.min(1.5, 1 + (-gap - 220) / 700) : 1;
+  b.next -= dt;
+  if (b.next <= 0) {
+    b.next = (b.every * (0.7 + rnd() * 0.6) + (e.fuel > 30 ? 6 : 0)) / push;
+    host.grant(p, rnd() < Math.min(0.95, b.skill * (push > 1 ? 1.12 : 1)));
+  }
+  // Overtake on a straight, at speed
+  if (e.ers > 0 && e.boost === 0 && e.pit === 0 && e.fuel > 2 && e.v > 72 && rnd() < 0.08 * push) host.act(p, { k: 'b' });
+  // box before the cliff, unless the finish is close enough to limp home
+  const worn = e.tyre < 34 + rnd() * 10;
+  if (worn && e.pit === 0 && e.fuel > 0 && lapsLeft > 0.35 && rnd() < 0.2) {
+    host.act(p, { k: 'p', c: lapsLeft > 1.6 ? (rnd() < 0.5 ? 'h' : 'm') : lapsLeft > 0.9 ? 'm' : 's' });
+  }
+}
 
 /** A little message bus with the same calls the cockpit uses online. */
 function bus() {
@@ -55,7 +85,7 @@ export function soloGrandPrix({ root, qs, key, name = 'You', blookId = 'dog' }) 
     const add = (uid, nm, bl) => { const p = { uid, name: nm, blook: bl, score: 0, correct: 0, extra: {} }; players.set(uid, p); return p; };
     // you start in the middle of the grid, like a real qualifying
     const order = ['b0', 'b1', 'me', 'b2', 'b3', 'b4'];
-    const bots = new Map(BOTS.map(([nm, bl, skill, every], i) => [`b${i}`, { skill, every, next: 4 + Math.random() * every }]));
+    const bots = new Map(BOTS.map((bot, i) => [`b${i}`, newBot(bot)]));
     for (const id of order) {
       if (id === 'me') add('me', name, blookId);
       else { const [nm, bl] = BOTS[Number(id.slice(1))]; add(id, nm, bl); }
@@ -129,13 +159,8 @@ export function soloGrandPrix({ root, qs, key, name = 'You', blookId = 'dog' }) 
       const now = Date.now();
       // the computer drivers: answer now and then, boost on the straights, pit when worn
       const dt = (now - lastBot) / 1000; lastBot = now;
-      for (const [id, b] of bots) {
-        const p = players.get(id); const e = p.extra;
-        b.next -= dt;
-        if (b.next <= 0) { b.next = b.every * (0.7 + Math.random() * 0.6) + (e.fuel > 30 ? 6 : 0); host.grant(p, Math.random() < b.skill); }
-        if (e.ers > 0 && e.boost === 0 && e.v > 60 && Math.random() < 0.02) host.act(p, { k: 'b' });
-        if (e.tyre < 32 && e.pit === 0 && lapsOf(e.m) < SOLO_LAPS && Math.random() < 0.05) host.act(p, { k: 'p', c: Object.keys(TYRES)[Math.floor(Math.random() * 3)] });
-      }
+      const myM = players.get('me').extra.m;
+      for (const [id, b] of bots) { const p = players.get(id); driveBot(host, p, b, dt, { gap: p.extra.m - myM }); }
       host.tick(now);
       push();
       const me = players.get('me').extra;

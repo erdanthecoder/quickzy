@@ -21,13 +21,7 @@ export const NEW_FRIEND_COINS = 100;
 export const INVITER_COINS = 150;
 const okId = (v) => typeof v === 'string' && /^[A-Za-z0-9]{10,40}$/.test(v);
 
-/** Remember who invited this visitor (from ?ref=…). */
-export function captureRef() {
-  try {
-    const ref = new URLSearchParams(location.search).get('ref');
-    if (okId(ref) && !localStorage.getItem(KEY)) localStorage.setItem(KEY, ref);
-  } catch { /* private mode */ }
-}
+// who invited this visitor (?ref=…) is saved by main.js the moment the page starts
 
 /** The link to share: the site, with you as the inviter when signed in. */
 export function inviteLink() {

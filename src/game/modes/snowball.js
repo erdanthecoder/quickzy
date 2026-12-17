@@ -2,6 +2,11 @@
 // fort, and throw at your rivals. A snowball knocks a wall off their fort;
 // with no walls left it's a SPLAT. Every fourth right answer in a row gives
 // a golden snowball that flies straight over any fort.
+//
+// Throwing takes aim: tap a rival and a marker swings across the aim bar;
+// tap again to let go. Outside the green it MISSES (the snowball is gone),
+// in the green it hits, and dead centre is a BULLSEYE: it knocks two walls
+// off at once, or splats for extra points. Golden snowballs never miss.
 // The host keeps every fort and snowball, so nothing can be faked.
 
 import { h, fill } from '../../ui/dom.js';
@@ -10,7 +15,13 @@ import { sfx } from '../sound.js';
 
 export const MAX_WALLS = 5;
 export const WALL_COST = 2;
-export const PTS = { wall: 3, knock: 6, splat: 25 };
+export const PTS = { wall: 3, knock: 6, splat: 25, bull: 10 };
+/** How long the aim marker takes to swing across and back (ms). */
+export const SWING = 1100;
+/** Where the marker is (0..1) after t ms of swinging: back and forth. */
+export const swingAt = (t) => { const k = (t % SWING) / SWING; return k < 0.5 ? k * 2 : 2 - k * 2; };
+/** How good a throw is from where the marker stopped: 0 miss, 1 hit, 2 bullseye. */
+export const aimOf = (x) => { const d = Math.abs(x - 0.5); return d <= 0.06 ? 2 : d <= 0.2 ? 1 : 0; };
 
 /* ================================================================== host */
 
@@ -52,14 +63,18 @@ export function createHost({ live, P, players, dirty }) {
         const golden = a.k === 'tg' && e.gold > 0;
         if (!golden && e.snow < 1) return;
         if (golden) e.gold -= 1; else e.snow -= 1;
+        // how well it was aimed (golden snowballs always fly true)
+        const q = golden ? 1 : [0, 1, 2].includes(a.q) ? a.q : 1;
+        if (!q) { send(p, { k: 'miss', who: o.name, u: o.uid }); return; }
         if (!golden && o.extra.walls > 0) {
-          o.extra.walls -= 1;
-          p.score += PTS.knock;
-          send(p, { k: 'knock', who: o.name, u: o.uid });
-          send(o, { k: 'knocked', who: p.name });
+          const n = Math.min(o.extra.walls, q === 2 ? 2 : 1);
+          o.extra.walls -= n;
+          p.score += PTS.knock * n;
+          send(p, { k: 'knock', who: o.name, u: o.uid, b: q === 2, w: n });
+          send(o, { k: 'knocked', who: p.name, w: n });
         } else {
-          p.score += PTS.splat; e.splats += 1;
-          send(p, { k: 'splat', who: o.name, u: o.uid, g: golden });
+          p.score += PTS.splat + (q === 2 ? PTS.bull : 0); e.splats += 1;
+          send(p, { k: 'splat', who: o.name, u: o.uid, g: golden, b: q === 2 });
           send(o, { k: 'splatted', who: p.name, g: golden });
           log(`${golden ? '🌟' : '❄️'} ${p.name} SPLATTED ${o.name}!`);
         }
@@ -118,36 +133,67 @@ export function mountPlayer(game) {
     const canThrow = s.b > 0 || (useGold && s.g > 0);
     hint.textContent = !s.b && !s.g ? 'Answer right to make snowballs!'
       : useGold ? 'A golden snowball flies over any fort. Who gets it?'
-        : 'Tap a rival to throw! No walls left = SPLAT 💥';
+        : 'Tap a rival to aim, tap again to throw. Hit the middle for a BULLSEYE 🎯';
+    if (aim) return;                                  // keep the swing steady while aiming
     const rivals = forts.filter((f) => f[0] !== uid);
     if (!rivals.length) { fill(targets, h('p', { class: 'sb-empty' }, 'Waiting for rivals…')); return; }
     fill(targets, ...rivals.map(([u, name, bl, w]) => {
       const b = h('button', { class: `sb-target${w ? '' : ' is-open'}`, disabled: !canThrow, 'data-u': u },
         blook(bl, 44), h('span', { class: 'sb-name' }, name), fortBlocks(w));
-      b.addEventListener('click', () => throwAt(b, u));
+      b.addEventListener('click', () => (aim ? letGo() : startAim(b, u)));
       return b;
     }));
   };
 
-  const throwAt = (el, u) => {
+  // aiming: the first tap on a rival starts the swing, the second lets go
+  let aim = null;
+  const aimBar = h('div', { class: 'sb-aim', hidden: true },
+    h('small', {}, 'Tap to throw!'),
+    h('div', { class: 'sb-aim-bar' }, h('span', { class: 'sb-aim-ok' }), h('span', { class: 'sb-aim-bull' }), h('i', { class: 'sb-aim-mark' })));
+  const mark = aimBar.querySelector('.sb-aim-mark');
+  const swing = () => {
+    if (!aim) return;
+    mark.style.left = `${swingAt(performance.now() - aim.t0) * 100}%`;
+    aim.raf = requestAnimationFrame(swing);
+  };
+  const startAim = (el, u) => {
+    const gold = useGold && s.g > 0;
+    if (!gold && s.b < 1) return;
+    if (gold) { throwAt(el, u, 1); return; }           // golden ones never miss
+    aim = { el, u, t0: performance.now() };
+    el.classList.add('is-aiming'); el.append(aimBar); aimBar.hidden = false;
+    sfx('pick'); swing();
+  };
+  const letGo = () => {
+    if (!aim) return;
+    const { el, u, t0, raf } = aim; aim = null;
+    cancelAnimationFrame(raf);
+    const q = aimOf(swingAt(performance.now() - t0));
+    aimBar.classList.remove('is-0', 'is-1', 'is-2'); aimBar.classList.add(`is-${q}`);
+    setTimeout(() => { aimBar.hidden = true; aimBar.classList.remove('is-0', 'is-1', 'is-2'); el.classList.remove('is-aiming'); }, 450);
+    throwAt(el, u, q);
+  };
+
+  const throwAt = (el, u, q = 1) => {
     const gold = useGold && s.g > 0;
     if (!gold && s.b < 1) return;
     if (gold) { s.g -= 1; useGold = false; } else s.b -= 1;
-    game.sendAct({ k: gold ? 'tg' : 't', h: u });
+    game.sendAct({ k: gold ? 'tg' : 't', h: u, q: gold ? 1 : q });
     sfx('shoot');
     // the snowball flies from the bottom of the screen to the target
     const r = el.getBoundingClientRect(); const box = root.getBoundingClientRect();
     const ball = h('i', { class: `sb-ball${gold ? ' is-gold' : ''}` });
     root.append(ball);
     const x0 = box.width / 2; const y0 = box.height - 40;
-    const x1 = r.left - box.left + r.width / 2; const y1 = r.top - box.top + r.height / 2;
+    // a miss sails past, high and wide
+    const x1 = r.left - box.left + r.width / 2 + (q ? 0 : (Math.random() < 0.5 ? -1 : 1) * r.width * 0.9); const y1 = r.top - box.top + r.height / 2 - (q ? 0 : 50);
     const mid = Math.min(y0, y1) - 90;
     const anim = ball.animate([
       { transform: `translate(${x0}px, ${y0}px) scale(1.4)` },
       { transform: `translate(${(x0 + x1) / 2}px, ${mid}px) scale(1.1)`, offset: 0.5 },
       { transform: `translate(${x1}px, ${y1}px) scale(.8)` },
     ], { duration: 420, easing: 'ease-in' });
-    anim.onfinish = () => { ball.remove(); el.classList.remove('is-hit'); void el.offsetWidth; el.classList.add('is-hit'); };
+    anim.onfinish = () => { ball.remove(); if (!q) return; el.classList.remove('is-hit'); void el.offsetWidth; el.classList.add('is-hit'); };
     draw();
   };
 
@@ -169,9 +215,10 @@ export function mountPlayer(game) {
     const ev = m && m.ev;
     if (ev && ev.n !== lastEv) {
       lastEv = ev.n;
-      if (ev.k === 'splat') { game.flash(`${ev.g ? '🌟 GOLDEN ' : ''}SPLAT! You got ${ev.who}! +${PTS.splat}`, 'is-ok'); sfx('boom'); }
-      if (ev.k === 'knock') { game.flash(`Knocked a wall off ${ev.who}'s fort! +${PTS.knock}`, 'is-ok'); sfx('bump'); }
-      if (ev.k === 'knocked') { game.flash(`${ev.who} hit your fort!`, 'is-bad'); sfx('bump'); }
+      if (ev.k === 'splat') { game.flash(`${ev.b ? '🎯 BULLSEYE ' : ev.g ? '🌟 GOLDEN ' : ''}SPLAT! You got ${ev.who}! +${PTS.splat + (ev.b ? PTS.bull : 0)}`, 'is-ok'); sfx('boom'); }
+      if (ev.k === 'knock') { game.flash(ev.w > 1 ? `🎯 BULLSEYE! Two walls off ${ev.who}'s fort! +${PTS.knock * ev.w}` : `Knocked a wall off ${ev.who}'s fort! +${PTS.knock}`, 'is-ok'); sfx('bump'); }
+      if (ev.k === 'miss') { game.flash(`Missed ${ev.who}! Stop the marker in the green.`, 'is-bad'); sfx('wrong'); }
+      if (ev.k === 'knocked') { game.flash(ev.w > 1 ? `${ev.who} knocked TWO walls off your fort!` : `${ev.who} hit your fort!`, 'is-bad'); sfx('bump'); }
       if (ev.k === 'splatted') {
         game.flash(`${ev.who} SPLATTED you! Build a wall!`, 'is-bad'); sfx('tagged');
         splatEl.classList.remove('is-on'); void splatEl.offsetWidth; splatEl.classList.add('is-on');
@@ -186,8 +233,8 @@ export function mountPlayer(game) {
     draw();
   });
   draw();
-  if (navigator.webdriver) window.__quickzySnow = { state: () => ({ ...s }) };
-  return () => { offMe(); offSnap(); delete window.__quickzySnow; };
+  if (navigator.webdriver) window.__quickzySnow = { state: () => ({ ...s }), aiming: () => Boolean(aim) };
+  return () => { if (aim) cancelAnimationFrame(aim.raf); offMe(); offSnap(); delete window.__quickzySnow; };
 }
 
 /* =========================================================== big screen */

@@ -39,7 +39,7 @@ export function blookPicker(current, onPick) {
 }
 
 function section(title, ...rows) {
-  const ic = { 'Account type': 'users', Profile: 'user', Account: 'key', 'Account & password': 'key', 'Display & games': 'eye', 'Your data': 'download', About: 'info', Security: 'shield', 'Quickzy Pro': 'star', 'More settings': 'gear', 'Sound & screen': 'volume', 'Trusted quiz maker': 'check', 'Your badge': 'shield', 'Your badges': 'shield' }[title] || 'gear';
+  const ic = { 'Account type': 'users', Profile: 'user', 'Account & password': 'key', 'Delete account': 'trash', Appearance: 'eye', 'Sound & games': 'volume', 'Your data': 'download', About: 'info', Security: 'shield', 'Quickzy Pro': 'star', 'Trusted quiz maker': 'check', 'Your badge': 'shield', 'Your badges': 'shield' }[title] || 'gear';
   const id = `set-${title.toLowerCase().replace(/[^a-z]+/g, '-')}`;
   return h('section', { class: 'card stack set-card', id },
     h('h2', { class: 'set-title' }, h('span', { class: 'set-ic' }, icon(ic, { size: 18 })), title), ...rows);
@@ -66,23 +66,45 @@ function hero() {
 
 const slug = (label) => `set-${label.toLowerCase().replace(/[^a-z]+/g, '-')}`;
 
+/** Old addresses (from before every setting had its own tab) and where they live now. */
+const MOVED = { more: 'account', 'more/account': 'account', 'more/type': 'account/account-type', 'more/display': 'appearance', 'more/data': 'data', 'more/about': 'about' };
+
 /**
  * The settings menu: one pane at a time, so nothing is a long scroll.
+ * Tabs are grouped (your account, this device, Quickzy) and every pane says
+ * in one line what it holds and where it is saved.
  * The pane is kept in the address (#security), so Back and links work.
  * Typing in the search box shows every matching setting from every pane.
  */
 function settingsShell(panes) {
   const ids = panes.map((p) => p.key);
-  const pick = () => { const k = location.hash.slice(1).split('/')[0]; return ids.includes(k) ? k : ids[0]; };
-  const sub = () => location.hash.slice(1).split('/')[1] || '';
+  const hash = () => {
+    const raw = location.hash.slice(1);
+    const moved = MOVED[raw] || (raw.startsWith('more/') ? MOVED.more : '');
+    if (moved) { history.replaceState(history.state, '', `#${moved}`); return moved; }
+    return raw;
+  };
+  const pick = () => { const k = hash().split('/')[0]; return ids.includes(k) ? k : ids[0]; };
+  const sub = () => hash().split('/')[1] || '';
   let on = pick();
-  const tabs = panes.map((p) => h('a', {
+  const tab = (p) => h('a', {
     href: `#${p.key}`, class: 'set-tab', 'data-for': p.key,
     onclick: (e) => { e.preventDefault(); history.replaceState(history.state, '', `#${p.key}`); show(p.key); },
-  }, icon(p.icon, { size: 17 }), h('span', {}, p.label)));
+  }, icon(p.icon, { size: 17 }), h('span', {}, p.label));
+  const tabs = panes.map(tab);
+  const groups = [];
+  panes.forEach((p, i) => {
+    if (p.group && (i === 0 || panes[i - 1].group !== p.group)) groups.push(h('small', { class: 'set-group' }, p.group));
+    groups.push(tabs[i]);
+  });
   const search = h('input', { class: 'input set-search', type: 'search', placeholder: 'Search settings', 'aria-label': 'Search settings' });
   const none = h('p', { class: 'muted set-none', hidden: true }, 'No setting matches that.');
-  const bodies = panes.map((p) => h('div', { class: 'set-pane stack', 'data-pane': p.key, style: { gap: '18px' } }, ...p.body));
+  const bodies = panes.map((p) => h('div', { class: 'set-pane stack', 'data-pane': p.key, style: { gap: '18px' } },
+    p.intro ? h('div', { class: 'set-intro' },
+      h('h2', {}, p.label),
+      h('p', {}, p.intro),
+      p.local ? h('span', { class: 'set-where' }, icon('info', { size: 13 }), 'Saved on this device only') : null) : null,
+    ...p.body));
   const show = (key, part = '') => {
     on = key;
     search.value = '';
@@ -90,7 +112,9 @@ function settingsShell(panes) {
     const pane = panes.find((p) => p.key === key);
     if (pane && pane.open) pane.open(part);
     tabs.forEach((t) => t.classList.toggle('is-on', t.dataset.for === key));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const target = part && document.getElementById(`set-${part}`);
+    if (target) setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const filter = () => {
     const q = search.value.trim().toLowerCase();
@@ -119,7 +143,7 @@ function settingsShell(panes) {
   window.addEventListener('hashchange', onHash);
   show(on, sub());
   return h('div', { class: 'set-layout' },
-    h('nav', { class: 'set-nav', 'aria-label': 'Settings sections' }, search, ...tabs),
+    h('nav', { class: 'set-nav', 'aria-label': 'Settings sections' }, search, ...groups),
     h('div', { class: 'set-main' }, none, ...bodies));
 }
 
@@ -314,8 +338,13 @@ function accountSection() {
     verifyRow,
     row('Signed in with', [hasGoogle && 'Google', hasPassword && 'email and password'].filter(Boolean).join(' and ') || 'email', null),
     passRow,
-    row('Sign out', 'Sign out on this device.', out),
-    row('Delete account', 'Removes your profile, quizzes and reports for good.', h('button', { class: 'btn btn-sm btn-bad', onclick: deleteAccount }, icon('trash', { size: 16 }), 'Delete')));
+    row('Sign out', 'Sign out on this device.', out));
+}
+
+function deleteSection() {
+  return section('Delete account',
+    row('Delete your account', 'Removes your profile, every quiz you made and all your game reports for good. This cannot be undone.',
+      h('button', { class: 'btn btn-sm btn-bad', onclick: deleteAccount }, icon('trash', { size: 16 }), 'Delete')));
 }
 
 function changePassword() {
@@ -407,7 +436,7 @@ function proveItsYou(why) {
 /** Turn on 2-step verification: scan the QR code, type a code to prove it works. */
 async function turnOnTwoStep(redraw) {
   const u = session.me();
-  if (!u.emailVerified) { toast('Confirm your email address first (More settings → Account & password).', 'bad'); return; }
+  if (!u.emailVerified) { toast('Confirm your email address first (Settings → Account).', 'bad'); return; }
   let setup;
   try { setup = await net.auth.mfa.start(); } catch (err) {
     if (err.code !== 'auth/requires-recent-login') { toast(explain(err), 'bad'); return; }
@@ -571,7 +600,7 @@ function proSection() {
   return section('Quickzy Pro', box);
 }
 
-/* --------------------------------------------------------- More settings */
+/* ------------------------------------------------- your data and about */
 
 /** Everything in your account, as a file you can keep. */
 async function downloadMyData() {
@@ -590,8 +619,22 @@ async function downloadMyData() {
   toast('Your data was downloaded', 'ok');
 }
 
-function moreSection() {
-  const p = session.prefs();
+function dataSection() {
+  const dl = h('button', { class: 'btn btn-sm' }, icon('download', { size: 16 }), 'Download');
+  dl.addEventListener('click', busy(dl, downloadMyData));
+  const clear = h('button', { class: 'btn btn-sm btn-ghost', onclick: async () => {
+    if (!(await confirm({ title: 'Clear this device?', text: 'Removes offline quizzes, best scores and settings saved on this device. Your account is not touched.', yes: 'Clear', danger: true }))) return;
+    try { ['quickzy.offline', 'quickzy.best', 'quickzy.prefs', 'quickzy.claimed'].forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ }
+    toast('This device was cleared'); setTimeout(() => location.reload(), 600);
+  } }, 'Clear');
+  const copyLink = h('button', { class: 'btn btn-sm', onclick: () => import('../services/invite.js').then((m) => navigator.clipboard.writeText(m.inviteLink())).then(() => toast('Invite link copied', 'ok')).catch(() => {}) }, icon('copy', { size: 16 }), 'Copy link');
+  return section('Your data',
+    row('Invite link', 'Your personal link. Friends who join with it give you coins.', copyLink),
+    row('Download your data', 'Your profile, quizzes and game reports in one file.', dl),
+    row('Clear this device', 'Offline quizzes, best scores and settings saved in this browser. Your account is not touched.', clear));
+}
+
+function aboutSection() {
   const update = h('button', { class: 'btn btn-sm' }, icon('download', { size: 16 }), 'Check for updates');
   update.addEventListener('click', busy(update, async () => {
     try {
@@ -601,28 +644,10 @@ function moreSection() {
       setTimeout(() => location.reload(), 600);
     } catch { location.reload(); }
   }));
-  const dl = h('button', { class: 'btn btn-sm' }, icon('download', { size: 16 }), 'Download');
-  dl.addEventListener('click', busy(dl, downloadMyData));
-  const clear = h('button', { class: 'btn btn-sm btn-ghost', onclick: async () => {
-    if (!(await confirm({ title: 'Clear this device?', text: 'Removes offline quizzes, best scores and settings saved on this device. Your account is not touched.', yes: 'Clear', danger: true }))) return;
-    try { ['quickzy.offline', 'quickzy.best', 'quickzy.prefs', 'quickzy.claimed'].forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ }
-    toast('This device was cleared'); setTimeout(() => location.reload(), 600);
-  } }, 'Clear');
-  const copyLink = h('button', { class: 'btn btn-sm', onclick: () => import('../services/invite.js').then((m) => navigator.clipboard.writeText(m.inviteLink())).then(() => toast('Invite link copied', 'ok')).catch(() => {}) }, icon('copy', { size: 16 }), 'Copy link');
-  return [
-    ['display', 'Display & games', 'eye', 'Text size, lite games, loading tips', section('Display & games',
-      row('Text size', 'Make words bigger across Quickzy.', segmented([['normal', 'Normal'], ['large', 'Large'], ['larger', 'Larger']], p.textSize || 'normal', (v) => session.setPrefs({ textSize: v }))),
-      row('Lite games', 'Use the simpler 2D look in Laser Tag, Robot Run and Train Travel. Better on old or slow devices.', toggle(Boolean(p.lite), (v) => session.setPrefs({ lite: v }))),
-      row('Loading tips', 'Show a "Did you know?" tip while Quickzy loads.', toggle(p.tips !== false, (v) => session.setPrefs({ tips: v }))),
-      row('Ask before leaving a game', 'Stops you leaving a live game by accident.', toggle(p.confirmLeave !== false, (v) => session.setPrefs({ confirmLeave: v }))))],
-    ['data', 'Your data', 'download', 'Invite link, download your data, clear this device', section('Your data',
-      row('Invite link', 'Your personal link. Friends who join with it give you coins.', copyLink),
-      row('Download your data', 'Your profile, quizzes and game reports in one file.', dl),
-      row('Clear this device', 'Offline quizzes, best scores and settings saved in this browser.', clear))],
-    ['about', 'About', 'info', `Quickzy ${VERSION}, updates, legal`, section('About',
-      row(`Quickzy ${VERSION}`, h('span', {}, 'Get the newest version straight away. ', h('a', { href: ARCHIVE_URL, target: '_blank', rel: 'noopener' }, "See what's new")), update),
-      row('Legal', h('span', {}, h('a', { href: '/terms' }, 'Terms of use'), ' · ', h('a', { href: '/privacy' }, 'Privacy notice')), null))],
-  ];
+  return section('About',
+    row(`Quickzy ${VERSION}`, h('span', {}, 'Get the newest version straight away. ', h('a', { href: ARCHIVE_URL, target: '_blank', rel: 'noopener' }, "See what's new")), update),
+    installRow(),
+    row('Legal', h('span', {}, h('a', { href: '/terms' }, 'Terms of use'), ' · ', h('a', { href: '/privacy' }, 'Privacy notice')), null));
 }
 
 /** Account type: from the sign-up questions. Grown-ups switch between personal
@@ -635,7 +660,7 @@ function accountTypeSection() {
   if (use === 'kid' || session.me().uid === OWNER_UID) {
     fill(box, row('Your account', use === 'kid' ? 'Blooks, boxes, games and classes. Ask your teacher for a class code.' : 'You can do everything, including classes.', h('span', { class: 'pill' }, label)));
   } else if (!use) {
-    fill(box, row('Your account', 'Answer a few quick questions to set up Quickzy for you.', h('a', { class: 'btn btn-sm btn-main', href: '/welcome?next=/settings%23more/type' }, 'Start')));
+    fill(box, row('Your account', 'Answer a few quick questions to set up Quickzy for you.', h('a', { class: 'btn btn-sm btn-main', href: '/welcome?next=/settings%23account/account-type' }, 'Start')));
   } else {
     const school = input({ value: p.school || '', maxlength: 80, placeholder: 'Your school' });
     const saveSchool = h('button', { class: 'btn btn-sm' }, 'Save');
@@ -653,48 +678,34 @@ function accountTypeSection() {
   return section('Account type', box);
 }
 
-/** More settings: a list of buttons; each one opens its own page, with Back. */
-function morePane(parts) {
-  const views = parts.map(([key, label, , , card]) => h('div', { class: 'set-view stack', 'data-view': key, hidden: true },
-    h('button', { class: 'set-back', type: 'button', onclick: () => go('') }, icon('arrowLeft', { size: 16 }), 'More settings'),
-    card));
-  const menu = h('div', { class: 'card set-menu' },
-    h('h2', { class: 'set-title' }, h('span', { class: 'set-ic' }, icon('gear', { size: 18 })), 'More settings'),
-    ...parts.map(([key, label, ic, text]) => h('button', { class: 'set-link', type: 'button', onclick: () => go(key) },
-      h('span', { class: 'set-link-ic' }, icon(ic, { size: 18 })),
-      h('span', { class: 'grow' }, h('b', {}, label), h('small', {}, text)),
-      icon('arrowRight', { size: 18 }))));
-  const open = (key) => {
-    const known = parts.some(([k]) => k === key);
-    menu.hidden = known;
-    views.forEach((v) => { v.hidden = v.dataset.view !== key; });
-  };
-  const go = (key) => {
-    history.replaceState(history.state, '', key ? `#more/${key}` : '#more');
-    open(key);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-  return { key: 'more', label: 'More settings', icon: 'gear', body: [menu, ...views], open };
-}
-
-function deviceSection() {
+/** How Quickzy looks. Kept in this browser, not in the account. */
+function appearanceSection() {
   const p = session.prefs();
   const intro = h('button', { class: 'btn btn-sm', onclick: () => import('../ui/cutscene.js').then((m) => m.playIntro()) }, icon('play', { size: 16 }), 'Play');
-  return section('Sound & screen',
-    row('Quickzy intro', 'Watch the intro cutscene again.', intro),
+  return section('Appearance',
+    row('Theme', 'Light, dark, or the same as your device.', segmented([['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']], p.theme || 'light', (v) => session.setPrefs({ theme: v }))),
+    row('Text size', 'Make words bigger across Quickzy.', segmented([['normal', 'Normal'], ['large', 'Large'], ['larger', 'Larger']], p.textSize || 'normal', (v) => session.setPrefs({ textSize: v }))),
+    row('Animations', 'Turn off for calmer screens with less movement.', toggle(p.motion, (v) => session.setPrefs({ motion: v }))),
+    row('Loading tips', 'Show a "Did you know?" tip while Quickzy loads.', toggle(p.tips !== false, (v) => session.setPrefs({ tips: v }))),
+    row('Quickzy intro', 'Watch the intro cutscene again.', intro));
+}
+
+/** Sounds and how games behave. Kept in this browser, not in the account. */
+function soundSection() {
+  const p = session.prefs();
+  return section('Sound & games',
     row('Sound effects', 'Clicks, chimes and game sounds.', toggle(p.sound, (v) => { session.setPrefs({ sound: v }); if (v) sfx('pick'); })),
     row('Music', 'Background music in the lobby and in games.', toggle(p.music, (v) => session.setPrefs({ music: v }))),
-    row('Animations', 'Turn off for calmer screens with less movement.', toggle(p.motion, (v) => session.setPrefs({ motion: v }))),
     row('Vibration', 'A little buzz on your phone for right and wrong answers.', toggle(p.vibrate !== false, (v) => { session.setPrefs({ vibrate: v }); if (v && navigator.vibrate) navigator.vibrate(40); })),
-    row('Theme', 'Light, dark, or the same as your device.', segmented([['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']], p.theme || 'light', (v) => session.setPrefs({ theme: v }))),
-    installRow());
+    row('Lite games', 'Use the simpler 2D look in Laser Tag, Robot Run and Train Travel. Better on old or slow devices.', toggle(Boolean(p.lite), (v) => session.setPrefs({ lite: v }))),
+    row('Ask before leaving a game', 'Stops you leaving a live game by accident.', toggle(p.confirmLeave !== false, (v) => session.setPrefs({ confirmLeave: v }))));
 }
 
 function installRow() {
   const r = h('div');
   import('../ui/install.js').then((m) => {
-    const draw = () => fill(r, m.installed() ? row('Quickzy app', 'You are using the Quickzy app. Nice!', h('span', { class: 'pill pill-ok' }, icon('check', { size: 14 }), 'Installed'))
-      : m.canInstall() ? row('Quickzy app', 'Play quizzes anywhere, even with no internet.', h('a', { class: 'btn btn-sm btn-main', href: '/app' }, icon('download', { size: 16 }), 'Get it')) : null);
+    const draw = () => fill(r, m.inDesktopApp() ? row('Quickzy for Windows', 'You are using the Windows app. It plays offline too.', h('span', { class: 'pill pill-ok' }, icon('check', { size: 14 }), 'Installed'))
+      : m.canInstall() ? row('Quickzy for Windows', 'Live games online; quizzes, games and Languages with no internet.', h('a', { class: 'btn btn-sm btn-main', href: '/app' }, icon('download', { size: 16 }), 'Get it')) : null);
     draw(); m.onInstallChange(draw);
   }).catch(() => {});
   return r;
@@ -711,7 +722,8 @@ export default async function Settings({ query }) {
           h('p', { style: { margin: 0, opacity: 0.85 } }, 'Sign in to keep your coins, blooks and quizzes.'),
           h('div', { class: 'row' }, h('a', { class: 'btn btn-main', href: '/login' }, 'Sign in'), h('a', { class: 'btn', href: '/signup' }, 'Create account'),
             h('a', { class: 'btn btn-ghost set-ghost', href: '/reset' }, 'Forgot password?')))),
-      deviceSection());
+      appearanceSection(),
+      soundSection());
   }
   await session.whenProfile();
   await myPlan();
@@ -727,13 +739,15 @@ export default async function Settings({ query }) {
     h('a', { class: 'btn btn-main', href: '/create' }, icon('plus'), 'Make a quiz')) : null;
   const signedUp = !session.me().isAnonymous;
   const panes = [
-    { key: 'profile', label: 'Profile', icon: 'user', body: [profileSection(), verifiedSection()] },
-    signedUp && { key: 'security', label: 'Security', icon: 'shield', body: [securitySection()] },
-    signedUp && { key: 'pro', label: 'Quickzy Pro', icon: 'star', body: [proSection()] },
-    { key: 'sound', label: 'Sound & screen', icon: 'volume', body: [deviceSection()] },
-    morePane([['account', 'Account & password', 'key', 'Email, password, sign out, delete account', accountSection()],
-      ...(released14() || session.me().uid === OWNER_UID ? [['type', 'Account type', 'users', 'For me, for teaching, or under 18; your school', accountTypeSection()]] : []),
-      ...moreSection()]),
+    { group: 'Your account', key: 'profile', label: 'Profile', icon: 'user', intro: 'How other people see you: your name, username, blook, bio and banner.', body: [profileSection(), verifiedSection()] },
+    { group: 'Your account', key: 'account', label: 'Account', icon: 'key', intro: 'Your email, password and account type. Sign out or delete your account.',
+      body: [...(released14() || session.me().uid === OWNER_UID ? [accountTypeSection()] : []), accountSection(), deleteSection()] },
+    signedUp && { group: 'Your account', key: 'security', label: 'Security', icon: 'shield', intro: '2-step verification, passkeys and signed-in devices.', body: [securitySection()] },
+    signedUp && { group: 'Your account', key: 'pro', label: 'Quickzy Pro', icon: 'star', intro: 'Your plan and what it lets you do.', body: [proSection()] },
+    { group: 'This device', key: 'appearance', label: 'Appearance', icon: 'eye', local: true, intro: 'Theme, text size and animations.', body: [appearanceSection()] },
+    { group: 'This device', key: 'sound', label: 'Sound & games', icon: 'volume', local: true, intro: 'Sounds, music, vibration and how games behave.', body: [soundSection()] },
+    { group: 'Quickzy', key: 'data', label: 'Your data', icon: 'download', intro: 'Your invite link, a copy of everything in your account, or a clean start on this device.', body: [dataSection()] },
+    { group: 'Quickzy', key: 'about', label: 'About', icon: 'info', intro: 'Version, updates, the Quickzy app and the legal bits.', body: [aboutSection()] },
   ].filter(Boolean);
   return h('div', { class: 'page set-page' },
     h('div', { class: 'set-titlebar' }, h('h1', {}, 'Settings')),

@@ -287,6 +287,15 @@ if (which === 'classic' || which === 'all') {
     });
     if (q === 0) await host.screenshot({ path: `${SHOTS}/question.png` });
     if (q === 0) await ana.screenshot({ path: `${SHOTS}/player-question.png` });
+    if (q === 0) {
+      say('classic: power-ups: 50/50 hides two wrong answers, Double scores twice');
+      await ana.click('.pow-btn.is-half');
+      await ana.waitForFunction(() => document.querySelectorAll('.pad-btn.is-gone').length === 2, null, { timeout: 8000 });
+      if (await ana.locator('.pad-btn.is-gone:has-text("Jupiter")').count()) fail('50/50 hid the right answer');
+      await ana.click('.pow-btn.is-x2');
+      await ana.screenshot({ path: `${SHOTS}/player-powers.png` });
+    }
+    if (q === 1 && (await ana.locator('.pow-btn.is-half:not([disabled])').count())) fail('50/50 can be used only once');
     await answer(ana, true);
     await answer(ben, false);
     await host.waitForSelector('.reveal-sum', { timeout: 15000 });
@@ -295,6 +304,7 @@ if (which === 'classic' || which === 'all') {
     const isPoll = q === 6;
     if (!isPoll && v !== 'Correct') fail(`Ana should be right, saw "${v}"`);
     if (!isPoll && (await ben.locator('.verdict h2').innerText()) !== 'Not quite') fail('Ben should be wrong');
+    if (q === 0 && !(await ana.locator('.pow-pill.is-x2').count())) fail('Double points should show on Ana\'s verdict');
     if (q === 0) { await host.screenshot({ path: `${SHOTS}/reveal.png` }); await ana.screenshot({ path: `${SHOTS}/player-right.png` }); await ben.screenshot({ path: `${SHOTS}/player-wrong.png` }); }
     await host.click('.host-foot button.btn-main');
     await host.waitForSelector('.board');
@@ -411,15 +421,19 @@ if (which === 'arcade' || which === 'all') {
       say('train: the coal burns and the train travels');
       await cara.waitForFunction(() => Number(document.querySelectorAll('.hud-cell')[2].innerText.replace(/\D/g, '')) >= 1000, null, { timeout: 15000 })
         .catch(() => fail('train: should have travelled 1 km'));
+      say('train: FULL steam on the regulator');
+      await cara.click('.tr-reg-btn.is-full');
+      await cara.waitForSelector('.tr-reg-btn.is-full.is-on');
       await dev.waitForTimeout(1500);
       await cara.screenshot({ path: `${SHOTS}/train.png` });
       await dev.screenshot({ path: `${SHOTS}/train-wide.png` });
     }
     if (mode === 'treasure') {
-      say('treasure: open a chest');
+      say('treasure: dig a hole on the island');
       await cara.evaluate(() => window.__quickzyTreasure.give());
-      await cara.click('.th-chest >> nth=1');
-      await cara.waitForSelector('.th-prize, .th-pick:not([hidden])', { timeout: 10000 });
+      await cara.click('.th-tile:not(.is-dug) >> nth=7');
+      await cara.waitForFunction(() => document.querySelector('.th-tile.is-dug, .th-jackpot, .th-pick:not([hidden])'), null, { timeout: 10000 })
+        .catch(() => fail('treasure: digging showed nothing'));
       await cara.screenshot({ path: `${SHOTS}/treasure-chest.png` });
     }
     if (mode === 'candy') {
@@ -436,7 +450,14 @@ if (which === 'arcade' || which === 'all') {
         .catch(() => fail('snowball: a right answer should give snowballs'));
       await cara.click('.sb-build');
       await cara.waitForSelector('.sb-target:not([disabled])', { timeout: 10000 }).catch(() => fail('snowball: Dev should be a target'));
+      // tap to aim, then let go when the marker is in the middle
       await cara.click('.sb-target >> nth=0');
+      await cara.waitForFunction(() => {
+        const m = document.querySelector('.sb-aim-mark');
+        if (!m || Math.abs(parseFloat(m.style.left) - 50) > 4) return false;
+        document.querySelector('.sb-target').click();
+        return true;
+      }, null, { timeout: 5000, polling: 'raf' });
       await cara.waitForFunction(() => /SPLAT/.test(document.querySelector('.flash-msg')?.innerText || ''), null, { timeout: 8000 })
         .catch(() => fail('snowball: hitting a rival with no walls should SPLAT'));
       await cara.waitForTimeout(500);
@@ -449,6 +470,11 @@ if (which === 'arcade' || which === 'all') {
       for (let i = 0; i < 6 && !(await cara.locator('.pz-serve.is-ready').count()); i++) { await ask(cara); await cara.waitForTimeout(1300); }
       await cara.waitForSelector('.pz-serve.is-ready', { timeout: 8000 }).catch(() => fail('pizza: no order became ready to serve'));
       await cara.click('.pz-serve.is-ready >> nth=0');
+      // into the oven: take it out when it is perfect
+      await cara.waitForFunction(() => document.querySelector('.pz-bake')?.dataset.bake === 'perfect', null, { timeout: 12000 })
+        .catch(() => fail('pizza: the oven never got to perfect'));
+      await cara.screenshot({ path: `${SHOTS}/pizza-oven.png` });
+      await cara.click('.pz-take');
       await cara.waitForFunction(() => Number(document.querySelector('.pz-stat b').innerText) >= 1, null, { timeout: 8000 })
         .catch(() => fail('pizza: serving did not count'));
       await cara.waitForTimeout(400);
@@ -661,7 +687,7 @@ if (which === 'invite' || which === 'all') {
   const pal = await newPage('pal', { width: 390, height: 800 });
   await pal.goto(`${BASE}/?ref=${inviter}`);
   await pal.goto(`${BASE}/signup`);
-  await pal.fill('input[type=email]', 'pal@example.com');
+  await pal.fill('input[type=email]', `pal${Date.now()}@example.com`);
   const ppw = pal.locator('input[type=password]');
   await ppw.nth(0).fill('Friendly-Pass-7');
   await ppw.nth(1).fill('Friendly-Pass-7');
@@ -938,7 +964,7 @@ if (which === 'account' || which === 'all') {
   await host.waitForSelector('text=is now your blook');
 
   say('change password, sign out, sign back in');
-  await host.goto(`${BASE}/settings#more/account`);
+  await host.goto(`${BASE}/settings#account`);
   await host.click('#set-account-password button:has-text("Change")');
   const pws = host.locator('.modal input[type=password]');
   await pws.nth(0).fill('Correct-Horse-9');
@@ -971,8 +997,7 @@ if (which === 'account' || which === 'all') {
   await host.click('.modal button:has-text("Turn on")');
   await host.waitForSelector('text=2-step verification is on');
   await host.waitForSelector('#set-security .pill:has-text("On")');
-  await host.click('.set-tab[data-for="more"]');
-  await host.click('.set-link:has-text("Account & password")');
+  await host.click('.set-tab[data-for="account"]');
   await host.click('#set-account-password button:has-text("Sign out")');
   await host.waitForURL(`${BASE}/`);
   await host.goto(`${BASE}/login`);
@@ -994,8 +1019,8 @@ if (which === 'account' || which === 'all') {
 
   say('delete the account and everything in it');
   const key2 = key;
-  await host.goto(`${BASE}/settings#more/account`);
-  await host.click('#set-account-password button:has-text("Delete")');
+  await host.goto(`${BASE}/settings#account`);
+  await host.click('#set-delete-account button:has-text("Delete")');
   await host.locator('.modal input[type=password]').fill('Battery-Staple-42');
   await host.locator('.modal input[placeholder="DELETE"]').fill('DELETE');
   await host.click('.modal button:has-text("Delete everything")');

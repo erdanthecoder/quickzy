@@ -1,8 +1,9 @@
-// app.js — the Quickzy app: play solo, anywhere, even with no internet.
+// app.js — Quickzy for Windows: its home screen.
 //
-// Pick a quiz (the Quickzy library ships inside the app; every quiz you have
-// played online is kept too), pick one game mode, play. Install it from here
-// and it opens like any other app on your phone or computer.
+// Online: live games, hosting, making quizzes, Discover (the whole website).
+// Offline: those need the internet, so they are locked; quizzes (the Quickzy
+// library ships inside the app, and every quiz you have played is kept),
+// every solo game mode and Languages of the World still play.
 
 import { h, fill } from '../ui/dom.js';
 import { icon, logo, wordmark } from '../ui/icons.js';
@@ -23,21 +24,37 @@ export default async function QuickzyApp() {
   let text = '';
 
   const status = h('span', { class: 'app-status' });
+  // the copy inside the Windows app sends online things to the live site
+  const site = location.protocol === 'quickzy:' ? 'https://quickzy.web.app' : '';
+  const online = h('section', { class: 'app-online' });
+  const ONLINE = [
+    ['/join', 'play', 'Join a live game', 'Type the PIN from the big screen.', '#6b4cff'],
+    ['/discover', 'compass', 'Host a game', 'Pick a quiz and play it with your class.', '#ff4772'],
+    ['/create', 'plus', 'Make a quiz', 'Write questions, add pictures, share it.', '#12c9a6'],
+    ['/blooks', 'star', 'Your blooks', 'Open boxes and collect characters.', '#ff8a2a'],
+  ];
   const drawStatus = () => {
     const on = navigator.onLine;
     status.classList.toggle('is-off', !on);
-    fill(status, h('i'), on ? 'Online' : 'Offline — still works');
+    fill(status, h('i'), on ? 'Online' : 'Offline');
+    online.classList.toggle('is-off', !on);
+    fill(online,
+      h('div', { class: 'app-sec-head' },
+        h('h2', {}, 'Online'),
+        h('span', { class: 'app-sec-note' }, on ? 'Live games and everything on Quickzy.' : 'You are offline. These come back when you connect.')),
+      h('div', { class: 'app-online-grid' }, ...ONLINE.map(([href, ic, name, text, col]) => on
+        ? h('a', { class: 'app-on-card', href: site + href, style: { '--c': col }, onclick: site ? null : (e) => { e.preventDefault(); sfx('pick'); navigate(href); } },
+          h('span', { class: 'app-on-ic' }, icon(ic, { size: 22 })), h('b', {}, name), h('small', {}, text))
+        : h('div', { class: 'app-on-card is-locked', style: { '--c': col }, 'aria-disabled': 'true' },
+          h('span', { class: 'app-on-ic' }, icon(ic, { size: 22 })), h('b', {}, name), h('small', {}, 'Needs the internet')))));
   };
   addEventListener('online', drawStatus); addEventListener('offline', drawStatus);
   drawStatus();
 
-  const installBtn = h('button', { class: 'app-install', type: 'button', hidden: true, onclick: () => import('../ui/install.js').then((m) => m.install()) }, icon('download', { size: 18 }), 'Install app');
-  import('../ui/install.js').then((m) => { const d = () => { installBtn.hidden = !m.canInstall(); }; d(); m.onInstallChange(d); }).catch(() => {});
-
   // Windows computers can download the real desktop app (it isn't shown inside that app)
   const onWindows = /Windows/i.test(navigator.userAgent) && !/Electron/i.test(navigator.userAgent);
   const winBtn = onWindows ? h('a', { class: 'app-win', href: '/download/Quickzy-Windows.zip', download: 'Quickzy-Windows.zip', title: 'Open the zip, run Quickzy-Setup. If Windows says it protected your PC, choose More info, then Run anyway.' },
-    h('span', { 'aria-hidden': 'true', innerHTML: '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M3 5.5 10.5 4.5v7H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>' }), 'Download for Windows') : null;
+    h('span', { 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M3 5.5 10.5 4.5v7H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>' }), 'Download for Windows') : null;
 
   const tabs = h('div', { class: 'app-tabs', role: 'tablist' });
   const grid = h('div', { class: 'app-grid' });
@@ -83,20 +100,24 @@ export default async function QuickzyApp() {
         status,
         h('div', { class: 'grow' }),
         winBtn,
-        installBtn,
-        h('a', { class: 'app-site', href: '/' }, mainHost(), icon('up', { size: 14 }))),
+        h('a', { class: 'app-site', href: site + '/' }, mainHost(), icon('up', { size: 14 }))),
       h('section', { class: 'app-hero' },
         h('div', { class: 'app-hero-text' },
-          h('h1', {}, 'Play a quiz anywhere.'),
-          h('p', {}, 'On the bus, on a plane, with no Wi-Fi. Pick a quiz, choose how you want to play, and go.'),
+          h('h1', {}, 'Play online or offline.'),
+          h('p', {}, 'With internet, join live games and make quizzes. With no internet, quizzes, six game modes and Languages of the World still play.'),
           modes),
         h('div', { class: 'app-hero-art', 'aria-hidden': 'true' },
           h('div', { class: 'app-phone' }, h('div', { class: 'app-phone-screen' }, h('span', { class: 'app-phone-logo' }, logo()), h('i'), h('i'), h('i'), h('i'))))),
+      online,
+      h('div', { class: 'app-sec-head' }, h('h2', {}, 'Play offline'), h('span', { class: 'app-sec-note' }, 'Works with or without internet. Pick a quiz, then choose a game.')),
+      h('a', { class: 'app-lang', href: '/app/languages', onclick: (e) => { e.preventDefault(); sfx('pick'); navigate('/app/languages'); } },
+        h('span', { class: 'app-lang-globe', 'aria-hidden': 'true' }, icon('globe', { size: 30 })),
+        h('span', { class: 'grow' }, h('small', {}, 'New · 16 levels'), h('b', {}, 'Languages of the World'), h('span', {}, 'Match, flip, spell and sort your way around the world. Works with no internet.')),
+        h('span', { class: 'app-lang-go' }, 'Play', icon('arrowRight', { size: 16 }))),
       h('div', { class: 'app-tools' }, tabs, search),
       grid,
       h('footer', { class: 'app-foot' },
-        h('span', {}, 'Live games, making quizzes and your blooks need the internet.'),
-        h('a', { href: '/join' }, 'Join a live game'))),
+        h('span', {}, 'Live games, making quizzes and your blooks need the internet.'))),
     destroy() { removeEventListener('online', drawStatus); removeEventListener('offline', drawStatus); },
   };
 }

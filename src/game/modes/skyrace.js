@@ -8,6 +8,10 @@
 // Each player has 10 boosts. The game ends at the time limit, or as soon
 // as everyone has used all 10.
 //
+// Gold rings float in the sky: steer through them for a burst of speed.
+// Fly through rings in a row and each burst is faster (a chain); miss one
+// and the chain starts again.
+//
 // Points: 1 per metre flown, 100 per boost.
 
 import { makeCanvas, loop, controls, particles, shaker, drawBlook, nameTag, rr, lerp, hashString } from '../arcade/engine.js';
@@ -24,6 +28,9 @@ const BOOST_TIME = 4;              // seconds
 const JET_SPEED = 14.5;            // the jets are a little faster than a cruise
 const START_GAP = 160;             // metres between you and the jets
 const MAX_RATE = 52;               // m/s the host will believe
+export const RING = { time: 1.8, base: 24, perChain: 3, max: 40 };   // a ring's speed burst
+/** Speed from a ring burst with `chain` rings in a row. */
+export const ringSpeed = (chain) => Math.min(RING.max, RING.base + Math.max(0, chain - 1) * RING.perChain);
 
 export const pointsFor = (d, boosts) => Math.floor(d) + boosts * 100;
 
@@ -171,6 +178,8 @@ export function mountPlayer(game) {
   let jetSpeed = JET_SPEED;
   const missiles = [];
   let fireIn = 3;
+  const rings = [];
+  let ringIn = 1.5; let chain = 0; let ringLeft = 0; let bestChain = 0;
   let t = 0;
   let lastProg = 0;
   let asking = false;
@@ -239,7 +248,35 @@ export function mountPlayer(game) {
 
     const boosting = me.boostLeft > 0;
     me.boostLeft = Math.max(0, me.boostLeft - dt);
-    me.speed = lerp(me.speed, boosting ? BOOST_SPEED : CRUISE, boosting ? 0.2 : 0.04);
+    ringLeft = Math.max(0, ringLeft - dt);
+    me.speed = lerp(me.speed, boosting ? BOOST_SPEED : ringLeft > 0 ? ringSpeed(chain) : CRUISE, boosting || ringLeft > 0 ? 0.2 : 0.04);
+    // gold rings: one at a time, or a wave of three to thread
+    ringIn -= dt;
+    if (ringIn <= 0) {
+      const y0 = 0.2 + Math.random() * 0.6;
+      const wave = Math.random() < 0.35;
+      for (let k = 0; k < (wave ? 3 : 1); k++) rings.push({ x: 1.1 + k * 0.16, y: Math.max(0.15, Math.min(0.83, y0 + (wave ? (k - 1) * 0.12 * (Math.random() < 0.5 ? 1 : -1) : 0))) });
+      ringIn = wave ? 3.6 : 2.2 + Math.random() * 1.2;
+    }
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const r = rings[i];
+      const was = r.x;
+      r.x -= dt * (0.18 + me.speed / 110);
+      if (was >= px() && r.x < px()) {
+        if (Math.abs(r.y - me.y) < 0.075) {
+          chain += 1; bestChain = Math.max(bestChain, chain); ringLeft = RING.time;
+          sfx(chain >= 3 ? 'checkpoint' : 'coin');
+          fx.burst(geo.w * px(), geo.h * me.y, { n: 14, color: '#ffd23f', speed: 160 });
+          if (chain >= 3) game.flash(`Ring chain ×${chain}!`, 'is-ok');
+          rings.splice(i, 1);
+          continue;
+        }
+        if (chain >= 3) game.flash('Chain broken!', 'is-bad');
+        chain = 0;
+        r.missed = true;
+      }
+      if (r.x < -0.1) rings.splice(i, 1);
+    }
     jetSpeed += dt * 0.012;
     me.d += me.speed * dt;
     gap = Math.max(0, Math.min(320, gap + (me.speed - jetSpeed) * dt));
@@ -300,6 +337,18 @@ export function mountPlayer(game) {
     // the jets, behind: closer when the gap is small
     const jx = Math.max(40 * s, w * px() - (gap / START_GAP) * w * 0.3 - 70 * s);
     for (let k = 0; k < 2; k++) drawJet(ctx, jx - k * 40 * s, hh * (me.y + (k ? 0.1 : -0.06)) + Math.sin(t * 3 + k) * 6, s * 0.9, t);
+    // gold rings
+    for (const r of rings) {
+      const x = r.x * w; const y = r.y * hh; const rh = hh * 0.075; const rw = rh * 0.45;
+      ctx.save();
+      ctx.globalAlpha = r.missed ? 0.35 : 1;
+      ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = r.missed ? 0 : 14;
+      ctx.lineWidth = Math.max(4, rh * 0.18); ctx.strokeStyle = '#ffcd1f';
+      ctx.beginPath(); ctx.ellipse(x, y, rw, rh, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = Math.max(1.5, rh * 0.05); ctx.strokeStyle = '#fff7c2'; ctx.shadowBlur = 0;
+      ctx.beginPath(); ctx.ellipse(x - 1, y, rw * 0.92, rh * 0.92, 0, Math.PI * 0.6, Math.PI * 1.4); ctx.stroke();
+      ctx.restore();
+    }
     // missiles
     for (const m of missiles) {
       const x = m.x * w; const y = m.y * hh;
@@ -317,17 +366,18 @@ export function mountPlayer(game) {
     ctx.restore();
     fx.draw(ctx);
     ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.font = '400 26px "Bricolage Grotesque", system-ui';
+    ctx.font = '800 26px "Rubik", system-ui';
     ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 6;
     ctx.fillText(`${Math.floor(me.d)} m`, 14, 10);
-    ctx.font = '800 14px Figtree, system-ui';
+    ctx.font = '800 14px Nunito, system-ui';
     ctx.fillText(`Boosts: ${used}/${BOOSTS}`, 14, 42);
+    if (chain >= 2) { ctx.fillStyle = '#ffd23f'; ctx.fillText(`Rings ×${chain}`, 14, 62); }
     ctx.shadowBlur = 0;
   });
 
   const key = (e) => { if (e.code === 'Space' || e.key === 'b' || e.key === 'B') { e.preventDefault(); boost(); } };
   window.addEventListener('keydown', key);
-  if (navigator.webdriver) window.__quickzySky = { state: () => ({ d: me.d, gap, charge, ready, used }), give: () => { ready += 1; drawBar(); } };
+  if (navigator.webdriver) window.__quickzySky = { state: () => ({ d: me.d, gap, charge, ready, used, chain, bestChain, rings: rings.length }), give: () => { ready += 1; drawBar(); } };
   return () => { stop(); ctl.destroy(); view.destroy(); unsubs.forEach((u) => u()); window.removeEventListener('keydown', key); delete window.__quickzySky; };
 }
 

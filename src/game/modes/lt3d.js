@@ -122,7 +122,7 @@ export function createArena(T, canvas, { W, H, walls, spawns, pickups, tv = fals
   /* players */
   const players = new Map();
   const labelTex = (text, bg, fg) => canvasTex(T, 512, 96, (g2, w) => {
-    g2.font = '900 44px Figtree, system-ui'; const tw = Math.min(w - 10, g2.measureText(text).width + 40);
+    g2.font = '900 44px Nunito, system-ui'; const tw = Math.min(w - 10, g2.measureText(text).width + 40);
     g2.fillStyle = bg; g2.beginPath(); g2.roundRect((w - tw) / 2, 14, tw, 68, 34); g2.fill();
     g2.fillStyle = fg; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(text, w / 2, 50);
   });
@@ -213,8 +213,28 @@ export function createArena(T, canvas, { W, H, walls, spawns, pickups, tv = fals
   const ray = new T.Raycaster(); const ndc = new T.Vector2(); const hit = new T.Vector3();
   const camPos = new T.Vector3(); let camInit = false; let t = 0;
 
+  // the zone: a glowing disc and ring on the floor
+  const zoneMat = new T.MeshBasicMaterial({ color: 0xffcd1f, transparent: true, opacity: 0.18, depthWrite: false });
+  const zoneDisc = new T.Mesh(new T.CircleGeometry(1, 48), zoneMat);
+  zoneDisc.rotation.x = -Math.PI / 2; zoneDisc.position.y = 0.03; zoneDisc.visible = false; scene.add(zoneDisc);
+  const ringMat = new T.MeshBasicMaterial({ color: 0xffcd1f, transparent: true, opacity: 0.9 });
+  const zoneRing = new T.Mesh(new T.RingGeometry(0.94, 1, 64), ringMat);
+  zoneRing.rotation.x = -Math.PI / 2; zoneRing.position.y = 0.05; zoneRing.visible = false; scene.add(zoneRing);
+  const zoneGlow = new T.Sprite(new T.SpriteMaterial({ map: glow, color: 0xffcd1f, transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false }));
+  zoneGlow.visible = false; scene.add(zoneGlow);
+  function setZone(z) {
+    const on = Boolean(z);
+    zoneDisc.visible = zoneRing.visible = zoneGlow.visible = on;
+    if (!on) return;
+    const [x, y, r, , , , colour] = z;
+    for (const m of [zoneDisc, zoneRing]) { m.position.x = x * S; m.position.z = y * S; m.scale.setScalar(r * S); }
+    zoneGlow.position.set(x * S, 1.2, y * S); zoneGlow.scale.set(r * S * 2.4, 2.4, 1);
+    zoneMat.color.set(colour); ringMat.color.set(colour); zoneGlow.material.color.set(colour);
+    zoneMat.opacity = 0.14 + Math.sin(performance.now() / 250) * 0.05;
+  }
+
   return {
-    setPlayer, prune, addBeam, burst,
+    setPlayer, prune, addBeam, burst, setZone,
     setPickups(visible) { gems.forEach((g, i) => { g.visible = visible[i]; }); },
     /** Screen point -> arena point, for aiming with the mouse or a tap. */
     toArena(px, py) {

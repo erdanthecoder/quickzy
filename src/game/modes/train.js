@@ -4,6 +4,12 @@
 // every 3 seconds, and every coal burned carries you 500 m. Run out and the
 // train coasts to a stop. The farthest train wins.
 //
+// The regulator decides how hard you drive:
+//   ECO   slow, but every coal carries you farthest (600 m)
+//   RUN   the normal speed (500 m a coal)
+//   FULL  fastest, but hungry (450 m a coal)
+// Lots of coal? Go FULL. Running low while you answer? ECO keeps you rolling.
+//
 // The host keeps the coal and the distance (nobody can fake them); players
 // see the line ahead from their cab, with the nearest rivals on the tracks
 // beside them. The big screen is a camera car following the leader.
@@ -19,7 +25,14 @@ export const COAL_PER_ANSWER = 2;
 export const BURN_SECONDS = 3;
 export const METRES_PER_COAL = 500;
 export const START_COAL = 2;
-const SPEED = METRES_PER_COAL / BURN_SECONDS;      // m/s while the fire burns
+const SPEED = METRES_PER_COAL / BURN_SECONDS;      // m/s while the fire burns (RUN)
+/** The regulator: seconds a coal lasts and how fast you go, for each setting. */
+export const REG = {
+  eco: { secs: 4.5, speed: SPEED * 0.8, label: 'ECO' },      // 600 m a coal
+  run: { secs: BURN_SECONDS, speed: SPEED, label: 'RUN' },   // 500 m a coal
+  full: { secs: 2, speed: SPEED * 1.35, label: 'FULL' },     // 450 m a coal
+};
+export const metresPerCoal = (r) => Math.round(REG[r].secs * REG[r].speed);
 const UNIT = 5;                                    // metres in one world unit
 export const km = (m) => `${(m / 1000).toFixed(1)} km`;
 
@@ -28,14 +41,22 @@ export const km = (m) => `${(m / 1000).toFixed(1)} km`;
 export function createHost({ live, P, players, dirty }) {
   const send = (p) => {
     const e = p.extra;
-    p.meExtra = { ...(p.meExtra || {}), tr: { c: e.coal, f: Math.round(e.fire * 100) / 100, m: Math.floor(e.m) } };
+    p.meExtra = { ...(p.meExtra || {}), tr: { c: e.coal, f: Math.round(e.fire * 100) / 100, m: Math.floor(e.m), r: e.reg || 'run' } };
     dirty.add(p.uid);
   };
   let last = 0;
   return {
     // the score is the distance, nothing else
     answerPoints: false,
-    join(p) { if (p.extra.m === undefined) { Object.assign(p.extra, { coal: START_COAL, fire: 0, m: 0, summary: '0.0 km' }); send(p); } },
+    join(p) { if (p.extra.m === undefined) { Object.assign(p.extra, { coal: START_COAL, fire: 0, m: 0, reg: 'run', summary: '0.0 km' }); send(p); } },
+    act(p, a) {
+      if (a.k !== 'r' || !REG[a.a] || p.extra.m === undefined) return;
+      // the fire left in the box is rescaled to the new setting
+      const was = REG[p.extra.reg || 'run'];
+      p.extra.fire = (p.extra.fire / was.secs) * REG[a.a].secs;
+      p.extra.reg = a.a;
+      send(p);
+    },
     grant(p, ok) {
       if (!ok) return 0;
       p.extra.coal += COAL_PER_ANSWER;
@@ -60,18 +81,47 @@ export function createHost({ live, P, players, dirty }) {
   };
 }
 
-/** Burn coal for `secs` seconds: a coal lasts BURN_SECONDS and carries METRES_PER_COAL. */
+/** Burn coal for `secs` seconds at the regulator's setting (RUN: a coal lasts 3 s and carries 500 m). */
 export function burn(e, secs) {
+  const r = REG[e.reg] || REG.run;
   let left = secs;
   while (left > 1e-9) {
     if (e.fire <= 0) {
       if (e.coal <= 0) { e.fire = 0; return; }
-      e.coal -= 1; e.fire = BURN_SECONDS;
+      e.coal -= 1; e.fire = r.secs;
     }
     const use = Math.min(e.fire, left);
     e.fire -= use; left -= use;
-    e.m += use * SPEED;
+    e.m += use * r.speed;
   }
+}
+
+/** The regulator lever in the cab: ECO, RUN, FULL (keys 1, 2, 3). */
+function regulator(game, get, set) {
+  const btns = Object.entries(REG).map(([id, r]) => {
+    const b = h('button', { type: 'button', class: `tr-reg-btn is-${id}`, 'data-r': id },
+      h('b', {}, r.label), h('small', {}, `${metresPerCoal(id)} m a coal`));
+    b.addEventListener('click', () => pick(id));
+    return b;
+  });
+  const el = h('div', { class: 'tr-reg', role: 'radiogroup', 'aria-label': 'Regulator' }, h('span', { class: 'tr-reg-name' }, 'Regulator'), ...btns);
+  const draw = () => btns.forEach((b) => { const on = b.dataset.r === get(); b.classList.toggle('is-on', on); b.setAttribute('aria-checked', String(on)); });
+  function pick(id) { if (id === get()) return; set(id); game.sendAct({ k: 'r', a: id }); sfx(id === 'full' ? 'whistle' : 'pick'); draw(); }
+  const keys = (e) => {
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    const id = { Digit1: 'eco', Digit2: 'run', Digit3: 'full' }[e.code];
+    if (id) pick(id);
+  };
+  window.addEventListener('keydown', keys);
+  // a nudge when the setting does not fit the coal you have
+  let hinted = 0;
+  const advise = (coal, t) => {
+    if (t < hinted) return;
+    if (coal >= 8 && get() !== 'full') { hinted = t + 25; game.flash(`${coal} coal in the tender: go FULL steam!`, 'is-ok'); }
+    else if (coal <= 1 && get() === 'full') { hinted = t + 25; game.flash('Running low: ECO goes farther on each coal', 'is-bad'); }
+  };
+  draw();
+  return { el, draw, advise, destroy: () => window.removeEventListener('keydown', keys) };
 }
 
 /* ============================================================== drawing */
@@ -203,8 +253,10 @@ function mountPlayer2D(game) {
 
   const names = new Map();
   let race = {};
-  let coal = START_COAL; let fire = 0; let serverM = 0; let myM = 0;
+  let coal = START_COAL; let fire = 0; let serverM = 0; let myM = 0; let reg = 'run';
   let yaw = 0; let lean = 0; let t = 0; let travel = 0;
+  const lever = regulator(game, () => reg, (r) => { fire = (fire / REG[reg].secs) * REG[r].secs; reg = r; });
+  stage.append(h('div', { class: 'tr-reg-wrap' }, lever.el));
   let lastSide = new Map();
   const lanes = new Map();            // uid -> lane (-2…2, not 0)
   let outWarned = 0;
@@ -217,6 +269,7 @@ function mountPlayer2D(game) {
   unsubs.push(live.on(P(`me/${uid}`), (m) => {
     if (!m || !m.tr) return;
     coal = m.tr.c; fire = m.tr.f; serverM = m.tr.m;
+    if (m.tr.r && m.tr.r !== reg) { reg = m.tr.r; lever.draw(); }
   }));
   unsubs.push(live.on(P('race'), (r) => {
     race = r || {};
@@ -263,11 +316,12 @@ function mountPlayer2D(game) {
     lean = lerp(lean, Math.max(0, -ctl.y), 0.08);
     // run the fire here too, so the train moves smoothly between updates
     const was = myM;
-    const e = { coal, fire, m: myM };
+    const e = { coal, fire, m: myM, reg };
     burn(e, dt);
     coal = e.coal; fire = e.fire; myM = e.m;
     myM += (serverM - myM) * Math.min(1, dt * 1.5);
     if (Math.abs(serverM - myM) > METRES_PER_COAL * 1.5) myM = serverM;
+    lever.advise(coal, t);
     const v = Math.max(0, myM - was) / dt;
     travel += (v / UNIT) * dt * 0.35;
     if (!burning() && t > outWarned) { outWarned = t + 5; game.flash('Out of coal! Answer to keep moving', 'is-bad'); }
@@ -458,7 +512,7 @@ function mountPlayer2D(game) {
       for (let k = 0; k <= 10; k++) { const a = Math.PI * 0.8 + (k / 10) * Math.PI * 1.4; ctx.beginPath(); ctx.moveTo(gx + Math.cos(a) * gr * 0.78, gy + Math.sin(a) * gr * 0.78); ctx.lineTo(gx + Math.cos(a) * gr * 0.92, gy + Math.sin(a) * gr * 0.92); ctx.stroke(); }
       const a = Math.PI * 0.8 + Math.max(0, Math.min(1, frac)) * Math.PI * 1.4 + (moving ? Math.sin(t * 20) * 0.02 : 0);
       ctx.strokeStyle = '#c0161e'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + Math.cos(a) * gr * 0.8, gy + Math.sin(a) * gr * 0.8); ctx.stroke();
-      ctx.fillStyle = '#3a2a1a'; ctx.font = `800 ${Math.max(8, gr * 0.22)}px Figtree, system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#3a2a1a'; ctx.font = `800 ${Math.max(8, gr * 0.22)}px Nunito, system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(label, gx, gy + gr * 0.45);
     };
     const gr = Math.min(dashH * 0.32, w * 0.06);
@@ -472,7 +526,7 @@ function mountPlayer2D(game) {
       ctx.fillStyle = k % 3 ? '#151515' : '#2b2b2b'; ctx.beginPath(); ctx.ellipse(hx + 8, hy - 6, 9, 7, k, 0, Math.PI * 2); ctx.fill();
     }
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#f4ecd8';
-    ctx.font = `800 ${Math.max(12, Math.min(18, w * 0.022))}px Figtree, system-ui`;
+    ctx.font = `800 ${Math.max(12, Math.min(18, w * 0.022))}px Nunito, system-ui`;
     ctx.fillText(`Coal × ${coal}`, cx0, hh - Math.min(64, dashH * 0.7));
     // brass distance plate on the right
     const pw = Math.min(220, w * 0.26); const phh = Math.min(70, dashH * 0.7);
@@ -481,9 +535,9 @@ function mountPlayer2D(game) {
     ctx.fillStyle = pg; rr(ctx, plx, ply, pw, phh, 8); ctx.fill();
     ctx.strokeStyle = '#6a5016'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#2a1d0a'; ctx.textAlign = 'center';
-    ctx.font = `400 ${Math.round(phh * 0.5)}px "Bricolage Grotesque", system-ui`;
+    ctx.font = `800 ${Math.round(phh * 0.5)}px "Rubik", system-ui`;
     ctx.fillText(km(myM), plx + pw / 2, ply + phh * 0.62);
-    ctx.font = `800 ${Math.round(phh * 0.17)}px Figtree, system-ui`;
+    ctx.font = `800 ${Math.round(phh * 0.17)}px Nunito, system-ui`;
     ctx.fillText(moving ? 'FULL STEAM' : 'STOPPED · NEED COAL', plx + pw / 2, ply + phh * 0.88);
     // who is just ahead and just behind
     let ahead = null; let behind = null;
@@ -492,7 +546,7 @@ function mountPlayer2D(game) {
       if (d > myM && (!ahead || d < ahead[1])) ahead = [u, d];
       if (d <= myM && (!behind || d > behind[1])) behind = [u, d];
     }
-    ctx.font = '800 13px Figtree, system-ui'; ctx.textAlign = 'right';
+    ctx.font = '800 13px Nunito, system-ui'; ctx.textAlign = 'right';
     if (ahead) nameTag(ctx, `▲ ${names.get(ahead[0])?.name || '?'} ${km(ahead[1] - myM)} ahead`, w - side - 90, winTop + 18, { size: 12, bg: 'rgba(232,17,45,.85)' });
     if (behind) nameTag(ctx, `▼ ${names.get(behind[0])?.name || '?'} ${km(myM - behind[1])} behind`, w - side - 90, winTop + 42, { size: 12, bg: 'rgba(18,201,166,.9)' });
     if (!moving) {
@@ -501,7 +555,7 @@ function mountPlayer2D(game) {
     }
   });
 
-  return () => { stop(); ctl.destroy(); view.destroy(); unsubs.forEach((u) => u()); window.removeEventListener('keydown', keys); };
+  return () => { stop(); ctl.destroy(); lever.destroy(); view.destroy(); unsubs.forEach((u) => u()); window.removeEventListener('keydown', keys); };
 }
 
 /* =========================================================== big screen */
@@ -566,18 +620,18 @@ function mountScreen2D(el, { ref }) {
     const vg = ctx.createRadialGradient(w / 2, hh / 2, Math.min(w, hh) * 0.3, w / 2, hh / 2, Math.max(w, hh) * 0.75);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)');
     ctx.fillStyle = vg; ctx.fillRect(0, 0, w, hh);
-    ctx.font = '800 15px Figtree, system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.font = '800 15px Nunito, system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     if (Math.floor(t * 1.6) % 2 === 0) { ctx.fillStyle = '#ff2a2a'; ctx.beginPath(); ctx.arc(26, hh * 0.03, 6, 0, Math.PI * 2); ctx.fill(); }
     ctx.fillStyle = '#fff';
     ctx.fillText(leader ? `REC  ·  CAM 1  ·  FOLLOWING THE LEADER: ${leader.name.toUpperCase()}  ·  ${km(lead)}` : 'REC  ·  CAM 1  ·  WAITING AT THE STATION', 40, hh * 0.03);
     // the standings, top right
     const bw = Math.min(300, w * 0.28); const bx = w - bw - 18; let by = hh * 0.08;
     ctx.fillStyle = 'rgba(15,12,40,.72)'; rr(ctx, bx, by, bw, 34 + list.length * 34, 12); ctx.fill();
-    ctx.fillStyle = '#ffcd1f'; ctx.font = '400 18px "Bricolage Grotesque", system-ui'; ctx.fillText('Farthest trains', bx + 14, by + 18);
+    ctx.fillStyle = '#ffcd1f'; ctx.font = '800 18px "Rubik", system-ui'; ctx.fillText('Farthest trains', bx + 14, by + 18);
     by += 34;
     list.forEach((p, i) => {
       drawBlook(ctx, p.blook, bx + 26, by + 16, 24);
-      ctx.fillStyle = '#fff'; ctx.font = '800 14px Figtree, system-ui'; ctx.textAlign = 'left';
+      ctx.fillStyle = '#fff'; ctx.font = '800 14px Nunito, system-ui'; ctx.textAlign = 'left';
       ctx.fillText(`${i + 1}. ${p.name}`.slice(0, 18), bx + 46, by + 16);
       ctx.textAlign = 'right'; ctx.fillStyle = i === 0 ? '#ffcd1f' : '#cfd3ff';
       ctx.fillText(km(p.extra.m ?? p.score), bx + bw - 14, by + 16);
@@ -639,12 +693,14 @@ function mountPlayer3D(game, holder, W, T) {
 
   const names = new Map();
   let race = {};
-  let coal = START_COAL; let fire = 0; let serverM = 0; let myM = 0;
+  let coal = START_COAL; let fire = 0; let serverM = 0; let myM = 0; let reg = 'run';
   let yaw = 0; let pitch = 0; let lean = 0; let t = 0; let view = 'cab';
+  const lever = regulator(game, () => reg, (r) => { fire = (fire / REG[reg].secs) * REG[r].secs; reg = r; });
+  holder.append(h('div', { class: 'tr-reg-wrap' }, lever.el));
   const lastSide = new Map(); const lanes = new Map(); let outWarned = 0;
   const unsubs = [];
   unsubs.push(live.on(P('players'), (val) => { for (const [u, p] of Object.entries(val || {})) names.set(u, p); preloadBlooks([...names.values()].map((p) => p.blook)); }));
-  unsubs.push(live.on(P(`me/${uid}`), (m) => { if (m && m.tr) { coal = m.tr.c; fire = m.tr.f; serverM = m.tr.m; } }));
+  unsubs.push(live.on(P(`me/${uid}`), (m) => { if (m && m.tr) { coal = m.tr.c; fire = m.tr.f; serverM = m.tr.m; if (m.tr.r && m.tr.r !== reg) { reg = m.tr.r; lever.draw(); } } }));
   unsubs.push(live.on(P('race'), (r) => {
     race = r || {};
     for (const [u, d] of Object.entries(race)) {
@@ -686,9 +742,10 @@ function mountPlayer3D(game, holder, W, T) {
     yaw = lerp(yaw, ctl.x * 1.15 + (ctl.y > 0.3 ? Math.PI * 0.92 * Math.sign(ctl.x || 1) : 0), 0.07);
     lean = lerp(lean, Math.max(0, -ctl.y), 0.07);
     pitch = lerp(pitch, 0, 0.1);
-    const e = { coal, fire, m: myM }; burn(e, dt); coal = e.coal; fire = e.fire; myM = e.m;
+    const e = { coal, fire, m: myM, reg }; burn(e, dt); coal = e.coal; fire = e.fire; myM = e.m;
     myM += (serverM - myM) * Math.min(1, dt * 1.5);
     if (Math.abs(serverM - myM) > METRES_PER_COAL * 1.5) myM = serverM;
+    lever.advise(coal, t);
     if (!burning() && t > outWarned) { outWarned = t + 5; game.flash('Out of coal! Answer to keep moving', 'is-bad'); }
     game.setMeter('Coal', Math.min(1, (coal + fire / BURN_SECONDS) / 10), `${coal}`);
   }, () => {
@@ -720,13 +777,13 @@ function mountPlayer3D(game, holder, W, T) {
     world.cam.position.copy(camPos); world.cam.lookAt(look);
     world.render(1 / 60, g.position);
     // the dashboard
-    const text = `${coal}|${Math.floor(myM / 100)}|${moving}`;
+    const text = `${coal}|${Math.floor(myM / 100)}|${moving}|${reg}`;
     if (text !== shownText) {
       shownText = text;
       coalEl.textContent = String(coal);
       fill(lumps, ...Array.from({ length: Math.min(12, coal) }, (_, i) => h('i', { style: { animationDelay: `${i * 40}ms` } })));
       kmEl.textContent = km(myM);
-      stateEl.textContent = moving ? 'FULL STEAM' : 'STOPPED · NEED COAL';
+      stateEl.textContent = moving ? (reg === 'full' ? 'FULL STEAM' : reg === 'eco' ? 'ECO · SAVING COAL' : 'RUNNING') : 'STOPPED · NEED COAL';
       outEl.hidden = moving;
     }
     gauge.style.setProperty('--a', `${-120 + Math.min(1, fire / BURN_SECONDS * 0.55 + (coal > 0 ? 0.4 : 0)) * 240 + (moving ? Math.sin(t * 20) * 2 : 0)}deg`);
@@ -740,7 +797,7 @@ function mountPlayer3D(game, holder, W, T) {
     if (ahead) aheadEl.textContent = `▲ ${names.get(ahead[0])?.name || '?'} · ${km(ahead[1] - myM)} ahead`;
     if (behind) behindEl.textContent = `▼ ${names.get(behind[0])?.name || '?'} · ${km(myM - behind[1])} behind`;
   });
-  return () => { stop(); ctl.destroy(); world.destroy(); unsubs.forEach((u) => u()); window.removeEventListener('keydown', keys); };
+  return () => { stop(); ctl.destroy(); lever.destroy(); world.destroy(); unsubs.forEach((u) => u()); window.removeEventListener('keydown', keys); };
 }
 
 const BODY3 = [0x8a1f1f, 0x1f4e8a, 0x1f7a4a, 0x6b3fa0, 0xa0601f, 0x2a2a2e, 0x8a1f6b, 0x1f7a7a];

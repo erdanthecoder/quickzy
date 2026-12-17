@@ -9,7 +9,7 @@ import { explain } from '../net/index.js';
 import { getQuiz, getKey, hostProblems } from '../services/quizzes.js';
 import { join } from '../game/questions.js';
 import { createGame } from '../services/games.js';
-import { MODES, modeOf, modeArt, comingSoon } from '../game/modes/index.js';
+import { MODES, modeOf, modeScene, comingSoon } from '../game/modes/index.js';
 import { isOwner } from '../services/site.js';
 import { pageTitle, cover } from './parts.js';
 
@@ -39,6 +39,7 @@ export default async function HostSetup({ params }) {
     lateJoin: saved.lateJoin !== false,
     randomNames: Boolean(saved.randomNames),
     showText: saved.showText !== false,
+    powers: saved.powers !== false,
     teams: [0, 2, 3, 4].includes(saved.teams) ? saved.teams : 0,
   };
 
@@ -55,7 +56,7 @@ export default async function HostSetup({ params }) {
         if (locked) { toast(proOpen() ? `${m.name} is for Pro members. Go Pro to host every game.` : `${m.name} is for Pro members. ${PRO_COMING}`, 'bad'); if (proOpen()) navigate('/pro'); return; }
         s.mode = m.id; drawModes(); drawOptions();
       },
-    }, h('span', { class: 'mode-stage' }, h('span', { class: 'mode-spot' }), modeArt(m.id)), h('span', { class: 'mode-text' }, h('b', {}, m.name), h('small', {}, m.tagline)),
+    }, h('span', { class: 'mode-stage' }, modeScene(m.id)), h('span', { class: 'mode-text' }, h('b', {}, m.name), h('small', {}, m.tagline)),
     m.id === s.mode ? h('span', { class: 'mode-check' }, icon('check', { size: 16, stroke: 3.4 })) : null, soon ? h('span', { class: 'pro-tag is-soon' }, icon('clock', { size: 12 }), 'SOON') : locked ? h('span', { class: 'pro-tag' }, icon('lock', { size: 12 }), 'PRO') : m.proOnly ? h('span', { class: 'pro-tag' }, icon('star', { size: 12 }), 'PRO') : m.isNew ? h('span', { class: 'pro-tag is-new' }, 'NEW') : null);
   }));
 
@@ -75,6 +76,10 @@ export default async function HostSetup({ params }) {
         : m.kind === 'arcade'
         ? opt('Game length', 'The game ends for everyone when the time runs out.',
           segmented(plan.minutes.map((d) => [d, `${d} min`]), s.minutes, (v) => { s.minutes = v; }))
+        : null,
+      m.kind === 'paced'
+        ? opt('Power-ups', s.powers ? 'Every player gets three, once each: Double points, 50/50 (two wrong answers vanish) and Streak shield.' : 'No power-ups: every question is played straight.',
+          toggle(s.powers, (v) => { s.powers = v; drawOptions(); }))
         : null,
       opt('Shuffle questions', m.kind === 'arcade' ? 'Arcade games always give each player their own order.' : 'Ask the questions in a random order.',
         m.kind === 'arcade' ? h('span', { class: 'pill' }, 'Always') : toggle(s.shuffle, (v) => { s.shuffle = v; })),
@@ -99,6 +104,7 @@ export default async function HostSetup({ params }) {
           speed: s.speed, minutes: m.fixedMinutes || (m.kind === 'arcade' ? s.minutes : 0), shuffle: m.kind === 'arcade' ? true : s.shuffle,
           lateJoin: s.lateJoin, randomNames: s.randomNames, showText: s.showText, locked: false,
           ...(s.teams ? { teams: s.teams } : {}),
+          ...(m.kind === 'paced' && !s.powers ? { powers: false } : {}),
         },
       });
       navigate(`/lobby/${pin}`);

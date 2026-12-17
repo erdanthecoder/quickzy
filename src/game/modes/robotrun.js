@@ -22,6 +22,12 @@ const BASE = 8;                   // m/s
 const MAX_RATE = 17;              // m/s the host will believe, boosts included
 const DRAIN = 4.2;                // battery per second
 const CHUNK = 28;                 // metres of course per generated chunk
+export const GATE_LOW = 0.6;      // a laser gate's beam starts this high (m)
+export const BOT_TALL = 1;        // the robot's height, standing (m)
+export const BOT_DUCK = 0.45;     // and ducking
+/** Does the robot hit this laser gate? Only if its top reaches the beam. */
+export const hitsGate = (y, ducking, o = { low: GATE_LOW }) => y + (ducking ? BOT_DUCK : BOT_TALL) > o.low;
+export { chunk as courseChunk };
 
 /** Obstacles and bolts for one chunk of the course. Same for everyone. */
 function chunk(seed, i) {
@@ -31,7 +37,14 @@ function chunk(seed, i) {
   const n = 1 + Math.floor(r() * (i > 6 ? 3 : 2));
   let at = i * CHUNK + 4 + r() * 4;
   for (let k = 0; k < n && at < (i + 1) * CHUNK - 3; k++) {
-    const kind = r() < 0.6 ? 'crate' : 'spike';
+    // laser gates (duck under them) from chunk 3 on
+    const roll = r();
+    if (i > 2 && roll < 0.24) {
+      out.push({ kind: 'gate', x: at, w: 1.2, low: GATE_LOW });
+      at += 8 + r() * 8;
+      continue;
+    }
+    const kind = roll < 0.65 ? 'crate' : 'spike';
     const tall = kind === 'crate' && i > 4 && r() < 0.35 ? 2 : 1;
     out.push({ kind, x: at, w: kind === 'crate' ? 1 : 1.4, h: tall });
     if (r() < 0.5) out.push({ kind: 'bolt', x: at + (r() < 0.5 ? 0 : 3), y: tall + 1.6 + r() * 1.6, got: false });
@@ -108,7 +121,7 @@ function drawSky(ctx, w, h, off) {
 export function mountPlayer(game) {
   const { stage, uid, live, P, meta } = game;
   const view = makeCanvas(stage);
-  const ctl = controls(stage, { buttons: [{ id: 'action', label: 'Jump', className: 'is-right' }], hint: [['Space', 'jump (or click)']] });
+  const ctl = controls(stage, { buttons: [{ id: 'action', label: 'Jump', className: 'is-right' }, { id: 'duck', label: 'Duck', className: 'is-right is-low' }], hint: [['Space', 'jump (or click)'], ['↓ S', 'duck under lasers']] });
   // the 3D street, when this device can show it
   let run3d = null; let gone = false;
   const holder = h('div', { class: 'rr3' });
@@ -134,7 +147,8 @@ export function mountPlayer(game) {
   unsubs.push(live.on(P('players'), (v) => { for (const [u, p] of Object.entries(v || {})) names.set(u, p); preloadBlooks([...names.values()].map((p) => p.blook)); }));
   unsubs.push(live.on(P('race'), (v) => { race = v || {}; }));
 
-  const bot = { d: 0, y: 0, vy: 0, jumps: 0, stumble: 0, boost: 0, battery: 100, squash: 1, onGround: true, shield: false, magnet: 0 };
+  const bot = { d: 0, y: 0, vy: 0, jumps: 0, stumble: 0, boost: 0, battery: 100, squash: 1, onGround: true, shield: false, magnet: 0, duck: false };
+  let gateHinted = false;
   let lastProg = 0;
   let asked = false;
   game.grantText = (g) => `+${g}% battery${g >= 60 ? ' and a boost' : ''}`;
@@ -185,13 +199,16 @@ export function mountPlayer(game) {
         sfx('jump');
       }
     }
+    // duck: hold down (in the air it drops you fast)
+    bot.duck = ctl.held('down') || ctl.held('duck');
+    if (bot.duck && !bot.onGround) bot.vy = Math.min(bot.vy, -20);
     bot.vy -= 42 * dt;
     bot.y += bot.vy * dt;
     if (bot.y <= 0) {
       if (!bot.onGround) { bot.squash = 1.3; sfx('land'); }
       bot.y = 0; bot.vy = 0; bot.onGround = true; bot.jumps = 0;
     }
-    bot.squash = lerp(bot.squash, 1, 0.2);
+    bot.squash = lerp(bot.squash, bot.duck && bot.onGround ? 0.5 : 1, 0.3);
     bot.magnet = Math.max(0, bot.magnet - dt);
 
     // the robot is about 0.8 m wide and 1 m tall
@@ -216,8 +233,10 @@ export function mountPlayer(game) {
       }
       if (o.hit) continue;
       const overlapX = bot.d + 0.4 > o.x && bot.d - 0.4 < o.x + o.w;
+      // the first laser gate: a reminder just before it
+      if (o.kind === 'gate' && !gateHinted && o.x - bot.d < 9 && o.x - bot.d > 0) { gateHinted = true; game.flash('Laser gate! Hold ↓ or Duck to slide under', 'is-ok'); }
       const tall = o.kind === 'spike' ? 0.7 : o.h;
-      if (overlapX && bot.y < tall - 0.05) {
+      if (overlapX && (o.kind === 'gate' ? hitsGate(bot.y, bot.duck) : bot.y < tall - 0.05)) {
         o.hit = true;
         if (bot.shield) {
           bot.shield = false;
@@ -231,7 +250,8 @@ export function mountPlayer(game) {
         shake.kick(10);
         sfx('bump');
         if (navigator.vibrate) navigator.vibrate(60);
-        fx.burst(view.w * 0.28, groundY() - 20, { n: 16, color: o.kind === 'spike' ? '#ffffff' : '#c07a3a', speed: 240, gravity: 600 });
+        fx.burst(view.w * 0.28, groundY() - 20, { n: 16, color: o.kind === 'gate' ? '#ff2e6d' : o.kind === 'spike' ? '#ffffff' : '#c07a3a', speed: 240, gravity: 600 });
+        if (o.kind === 'gate') game.flash('Zapped! Duck under the lasers', 'is-bad');
       }
     }
     fx.update(dt);
@@ -272,7 +292,7 @@ export function mountPlayer(game) {
     ctx.fillStyle = '#ffcd1f';
     ctx.fillRect(0, gy, w, 4);
     // distance marks every 50 m
-    ctx.font = '800 13px Figtree, system-ui'; ctx.textAlign = 'center';
+    ctx.font = '800 13px Nunito, system-ui'; ctx.textAlign = 'center';
     for (let m = Math.floor((bot.d - 10) / 50) * 50; m < bot.d + w / PX; m += 50) {
       if (m <= 0) continue;
       const x = botX + (m - bot.d) * PX;
@@ -290,6 +310,18 @@ export function mountPlayer(game) {
           ctx.strokeStyle = '#7a4a1a'; ctx.lineWidth = 3; ctx.stroke();
           ctx.beginPath(); ctx.moveTo(x + 6, y + 6); ctx.lineTo(x + PX - 6, y + PX - 8); ctx.moveTo(x + PX - 6, y + 6); ctx.lineTo(x + 6, y + PX - 8); ctx.stroke();
         }
+      } else if (o.kind === 'gate') {
+        const top = gy - 3.6 * PX; const beamY = gy - o.low * PX;
+        ctx.fillStyle = '#3a2a6a';
+        rr(ctx, x - 4, top, 10, gy - top, 4); ctx.fill();
+        rr(ctx, x + o.w * PX - 6, top, 10, gy - top, 4); ctx.fill();
+        ctx.fillStyle = '#ff2e6d';
+        ctx.save(); ctx.shadowColor = '#ff2e6d'; ctx.shadowBlur = 16;
+        const flick = o.hit ? 0.3 : 0.75 + Math.sin(tSec * 30 + o.x) * 0.25;
+        ctx.globalAlpha = flick;
+        for (let yb = beamY - 4; yb > top + 6; yb -= 14) ctx.fillRect(x + 2, yb - 3, o.w * PX - 4, 4);
+        ctx.restore();
+        ctx.fillStyle = '#ffcd1f'; ctx.fillRect(x - 6, beamY + 2, o.w * PX + 12, 3);
       } else if (o.kind === 'spike') {
         ctx.fillStyle = '#e8ecff';
         const n = 3;
@@ -352,7 +384,7 @@ export function mountPlayer(game) {
     ctx.restore();
     // distance in big type
     ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.font = '400 30px "Bricolage Grotesque", system-ui';
+    ctx.font = '800 30px "Rubik", system-ui';
     ctx.fillText(`${Math.floor(bot.d)} m`, 16, 12);
   });
 
@@ -422,10 +454,10 @@ function mountScreen2D(el, { ref }) {
       const x = lerp(shown.get(p.uid) ?? left, target, 0.08);
       shown.set(p.uid, x);
       ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.font = `800 ${Math.min(16, lane * 0.3)}px Figtree, system-ui`;
+      ctx.font = `800 ${Math.min(16, lane * 0.3)}px Nunito, system-ui`;
       ctx.fillText(`${i + 1}. ${p.name}`, 12, y + lane / 2 - 2);
       drawBlook(ctx, p.blook, x, y + lane / 2 - 4 + Math.sin(t * 14 + i) * 2, lane * 0.75);
-      ctx.font = `800 ${Math.min(13, lane * 0.26)}px Figtree, system-ui`;
+      ctx.font = `800 ${Math.min(13, lane * 0.26)}px Nunito, system-ui`;
       ctx.textAlign = 'left';
       ctx.fillText(`${Math.floor(p.extra.d || 0)} m`, Math.min(x + lane * 0.45, w - 60), y + lane / 2 - 2);
     });

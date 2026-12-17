@@ -6,6 +6,9 @@ import { OWNER_UID } from './config.js';
 import { site, EVENTS } from './services/site.js';
 import { blook } from './ui/blooks.js';
 import { loader, bootStep } from './ui/loader.js';
+import { inDesktopApp as inDesktop, onWindows } from './ui/install.js';
+// the Quickzy app is for Windows only: no app links on phones or other computers
+const windowsLink = () => inDesktop() || onWindows();
 import { connect, net } from './net/index.js';
 import * as session from './services/session.js';
 import { levelOf as levelOfXp } from './services/progress.js';
@@ -28,6 +31,8 @@ route('/tedqiqat', () => import('./pages/scientio.js'), { chrome: false });
 route('/quiz/:id', () => import('./pages/quiz.js'));
 route('/practice/:id', () => import('./pages/practice.js'), { chrome: false });
 route('/app', () => import('./pages/app.js'), { chrome: false });
+route('/app/languages', () => import('./pages/languages.js'), { chrome: false });
+route('/languages', () => import('./pages/languages.js'), { chrome: false });
 route('/app/play/:id', () => import('./pages/practice.js').then((m) => ({ default: (ctx) => m.default({ ...ctx, params: { ...ctx.params, offline: true } }) })), { chrome: false });
 route('/new', () => import('./pages/create.js'), { auth: true });
 route('/create', () => import('./pages/editor.js'), { auth: true });
@@ -85,7 +90,7 @@ function sidebar(path) {
     item('/channels', 'Channels', icon('users', { size: 18 })),
     item('/teachers', 'For teachers', icon('star', { size: 18 })),
     proOpen() ? item('/pro', 'Quickzy Pro', verifiedBadge(null, 'pro')) : null,
-    item('/app', 'Quickzy app', icon('download', { size: 18 })),
+    windowsLink() ? item('/app', inDesktop() ? 'Play offline' : 'Windows app', icon('download', { size: 18 })) : null,
     owner ? item('/owner', 'Owner panel', verifiedBadge(null, 'owner'), null, 'nav-owner') : null,
     h('hr'),
     musicItem,
@@ -242,7 +247,7 @@ onRoute(async (match, mod, query, keep) => {
     return;
   }
   document.body.classList.toggle('in-game', !chrome);
-  // Settings → More settings → "Ask before leaving a game"
+  // Settings → Sound & games → "Ask before leaving a game"
   inLiveGame = /^\/(play|lobby)\//.test(location.pathname);
   pageRoot = h('main', { id: 'page' }, loader());
   app.classList.toggle('with-nav', chrome);
@@ -267,8 +272,15 @@ onRoute(async (match, mod, query, keep) => {
 
 async function boot() {
   session.setPrefs({});
-  import('./services/invite.js').then((m) => m.captureRef()).catch(() => {});
+  // remember who invited this visitor right away: someone who taps "Sign up"
+  // before the rest of the page has loaded must still get their gift
+  try {
+    const ref = new URLSearchParams(location.search).get('ref');
+    if (ref && /^[A-Za-z0-9]{10,40}$/.test(ref) && !localStorage.getItem('quickzy.ref')) localStorage.setItem('quickzy.ref', ref);
+  } catch { /* private mode */ }
   import('./ui/install.js').then((m) => m.setupInstall()).catch(() => {});
+  // the Quickzy app is not for phones: send them to the website instead
+  if ((location.pathname === '/app' || location.pathname === '/app/') && !windowsLink() && !navigator.webdriver) history.replaceState(null, '', '/');
   fill(app, loader({ full: true }));
   // the Quickzy app (/app) plays with no internet: it never waits long for the servers
   const appOnly = location.pathname === '/app' || location.pathname.startsWith('/app/');
@@ -280,9 +292,9 @@ async function boot() {
       console.error(err);
       fill(app, h('div', { class: 'page narrow' }, h('div', { class: 'card center stack', style: { marginTop: '12vh' } },
         h('h2', {}, navigator.onLine ? 'Quickzy could not connect' : 'You are offline'),
-        h('p', { class: 'muted' }, navigator.onLine ? 'The game servers did not answer. Check your connection — if you are on a school network, it may be blocking them.' : 'You can still play quizzes on your own in the Quickzy app.'),
+        h('p', { class: 'muted' }, navigator.onLine ? 'The game servers did not answer. Check your connection — if you are on a school network, it may be blocking them.' : windowsLink() ? 'You can still play quizzes, games and Languages of the World offline.' : 'Connect to the internet and try again.'),
         h('div', { class: 'row', style: { justifyContent: 'center' } },
-          h('a', { class: 'btn btn-main', href: '/app', onclick: (e) => { e.preventDefault(); location.href = '/app'; } }, 'Play offline'),
+          windowsLink() ? h('a', { class: 'btn btn-main', href: '/app', onclick: (e) => { e.preventDefault(); location.href = '/app'; } }, 'Play offline') : null,
           h('button', { class: 'btn', onclick: () => location.reload() }, 'Try again')))));
       return;
     }

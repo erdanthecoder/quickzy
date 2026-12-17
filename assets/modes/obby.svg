@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0f33"/><stop offset=".3" stop-color="#3a2380"/><stop offset=".6" stop-color="#8a8cc8"/><stop offset=".85" stop-color="#8fdcff"/><stop offset="1" stop-color="#bfeaff"/></linearGradient>
+    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7be36b"/><stop offset="1" stop-color="#3fa84a"/></linearGradient>
+    <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6a45"/><stop offset="1" stop-color="#4f3020"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#e0a21a"/></linearGradient>
+    <linearGradient id="pink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8fb0"/><stop offset="1" stop-color="#d63a6a"/></linearGradient>
+    <radialGradient id="cloud" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dfe8ff"/></radialGradient>
+    <radialGradient id="ball" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff2a8"/><stop offset=".5" stop-color="#ffb21f"/><stop offset="1" stop-color="#c26a00"/></radialGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="4"/></filter>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="400" height="250" fill="url(#sky)"/>
+  <g fill="#fff"><circle cx="40" cy="20" r="1.2"/><circle cx="110" cy="34" r=".9"/><circle cx="190" cy="12" r="1.1"/><circle cx="280" cy="26" r=".9"/><circle cx="350" cy="14" r="1.2"/><circle cx="380" cy="44" r=".8"/></g>
+  <!-- summit flag -->
+  <path d="M318 26 V58" stroke="#fff" stroke-width="2.5"/><path d="M318 26 L342 33 L318 40Z" fill="#ff4772"/>
+  <g filter="url(#glow)"><circle cx="318" cy="24" r="3" fill="#ffe680"/></g>
+  <!-- clouds -->
+  <g opacity=".9"><ellipse cx="70" cy="200" rx="70" ry="22" fill="url(#cloud)"/><ellipse cx="110" cy="190" rx="40" ry="20" fill="url(#cloud)"/>
+  <ellipse cx="340" cy="214" rx="80" ry="24" fill="url(#cloud)"/><ellipse cx="300" cy="202" rx="40" ry="18" fill="url(#cloud)"/>
+  <ellipse cx="200" cy="236" rx="120" ry="20" fill="url(#cloud)"/></g>
+  <!-- floating islands, rising to the right -->
+  <g>
+    <path d="M40 160 h80 l-12 18 l-22 22 l-14 -12 l-20 -10Z" fill="url(#rock)"/>
+    <rect x="38" y="152" width="84" height="12" rx="6" fill="url(#grass)"/>
+    <path d="M150 124 h66 l-10 16 l-20 18 l-12 -10 l-16 -8Z" fill="url(#rock)"/>
+    <rect x="148" y="117" width="70" height="11" rx="5.5" fill="url(#gold)"/>
+    <path d="M240 92 h58 l-8 14 l-18 16 l-10 -9 l-14 -7Z" fill="url(#rock)"/>
+    <rect x="238" y="85" width="62" height="10" rx="5" fill="url(#pink)"/>
+    <path d="M300 58 h40 l-6 10 l-12 10 l-8 -6 l-8 -5Z" fill="url(#rock)"/>
+    <rect x="298" y="53" width="44" height="8" rx="4" fill="url(#grass)"/>
+  </g>
+  <!-- jump arc + player -->
+  <path d="M100 150 Q140 70 180 112" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 6" opacity=".85"/>
+  <ellipse cx="182" cy="119" rx="12" ry="3" fill="#000" opacity=".25" filter="url(#soft)"/>
+  <circle cx="160" cy="90" r="15" fill="url(#ball)"/>
+  <circle cx="155" cy="88" r="2.4" fill="#17133f"/><circle cx="166" cy="88" r="2.4" fill="#17133f"/>
+  <path d="M155 96 q5 4 10 0" stroke="#17133f" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M152 80 q4 -3 9 -3" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+  <!-- coins -->
+  <g filter="url(#glow)"><circle cx="270" cy="72" r="5" fill="#ffe680"/><circle cx="208" cy="100" r="5" fill="#ffe680"/><circle cx="84" cy="138" r="5" fill="#ffe680"/></g>
+</svg>

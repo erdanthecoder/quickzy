@@ -73,6 +73,46 @@ export default async function Play({ params }) {
   }
   const teamBadge = (t) => h('div', { class: 'team-badge', style: { background: t.colour } }, blook(t.blook, 44), h('div', {}, h('small', {}, 'Your team'), h('b', {}, t.name)));
 
+  // Classic power-ups: three, once each a game (the host checks them)
+  const POWER_LIST = [
+    { a: 1, code: 'x2', name: 'Double', tip: 'Double points: a right answer scores twice', glyph: '×2' },
+    { a: 2, code: 'half', name: '50/50', tip: '50/50: two wrong answers vanish', glyph: '½' },
+    { a: 3, code: 'shield', name: 'Shield', tip: 'Streak shield: a wrong answer keeps your streak', glyph: '\u{1F6E1}\uFE0F' },
+  ];
+  let pad = null;
+  let padFor = -1;
+  const pendingPow = new Set();
+  const usedPow = () => new Set([...String((mineScore && mineScore.pu) || '').split(',').filter(Boolean), ...pendingPow]);
+  function powerBar(q, qn) {
+    if (meta.settings.powers === false || q.type === 'poll' || q.type === 'fact') return null;
+    const bar = h('div', { class: 'pow-bar', role: 'group', 'aria-label': 'Power-ups' });
+    const draw = () => fill(bar, ...POWER_LIST.map((pw) => {
+      const can = pw.code !== 'half' || (q.type === 'mc' && q.options && q.options.length >= 3);
+      const isUsed = usedPow().has(pw.code);
+      const on = isUsed && pendingPow.has(`${pw.code}@${qn}`);
+      return h('button', {
+        type: 'button', class: `pow-btn is-${pw.code}${on ? ' is-on' : ''}`, disabled: isUsed || !can, title: pw.tip, 'aria-label': pw.tip, 'data-pow': pw.code,
+        onclick: () => {
+          if (answeredFor === qn || usedPow().has(pw.code)) return;
+          pendingPow.add(pw.code); pendingPow.add(`${pw.code}@${qn}`);
+          live.push(P('act'), { u: uid, k: 'pw', a: pw.a, t: live.TIMESTAMP }).catch(() => {});
+          sfx('checkpoint');
+          if (navigator.vibrate) navigator.vibrate(20);
+          draw();
+        },
+      }, h('span', { class: 'pow-glyph' }, pw.glyph), h('small', {}, on ? 'On!' : isUsed ? 'Used' : pw.name));
+    }));
+    draw();
+    return bar;
+  }
+  /** Hide the 50/50's two wrong answers once the host has picked them. */
+  function applyHalf() {
+    const ph = mineScore && mineScore.ph;
+    if (!pad || !Array.isArray(ph) || ph[0] !== padFor) return;
+    const btns = pad.querySelectorAll('.pad-btn');
+    ph.slice(1).forEach((i) => { const b = btns[i]; if (b && !b.classList.contains('is-gone')) { b.classList.add('is-gone'); b.disabled = true; } });
+  }
+
   const screen = (cls, ...kids) => fill(body, h('div', { class: `play-screen ${cls}` }, ...kids));
 
   function lobby() {
@@ -117,7 +157,7 @@ export default async function Play({ params }) {
       const q = cur.q;
       const qi = cur.i;
       const qn = cur.n;
-      const pad = answerPad(q, {
+      pad = answerPad(q, {
         showText: meta.settings.showText !== false,
         onSubmit: (choice) => {
           answeredFor = qn;
@@ -127,7 +167,9 @@ export default async function Play({ params }) {
           waiting();
         },
       });
-      screen('is-answer', h('div', { class: 'row spread play-top' }, h('span', {}, n), left), h('h2', { class: 'q-text-play' }, q.text), picture(q.img, { cls: 'q-pic-small' }), pad);
+      padFor = qn;
+      screen('is-answer', h('div', { class: 'row spread play-top' }, h('span', {}, n), left), h('h2', { class: 'q-text-play' }, q.text), picture(q.img, { cls: 'q-pic-small' }), powerBar(q, qn), pad);
+      applyHalf();
       return;
     }
     if (cur.phase === 'reveal') {
@@ -142,6 +184,8 @@ export default async function Play({ params }) {
       const moved = r.pr ? r.pr - r.r : 0;
       screen(`is-verdict ${r.poll ? 'is-poll' : r.ok ? 'is-ok' : 'is-bad'}`, v,
         r.ok && r.ms ? h('p', { class: 'answer-time' }, `Answered in ${(r.ms / 1000).toFixed(1)} s`) : null,
+        r.x2 ? h('span', { class: 'pill pow-pill is-x2' }, '×2 Double points!') : null,
+        r.sv ? h('span', { class: 'pill pow-pill is-shield' }, '\u{1F6E1}\uFE0F Shield kept your streak') : null,
         h('p', { class: 'rank-line' }, `You’re in ${ordinal(r.r)} place`),
         moved > 0 ? h('span', { class: 'pill pill-zing rank-move' }, `Up ${moved} place${moved === 1 ? '' : 's'}`) : null,
         moved < 0 ? h('span', { class: 'pill rank-move is-down' }, `Down ${-moved}`) : null);
@@ -288,6 +332,7 @@ export default async function Play({ params }) {
     if (!m) return;
     mineScore = m;
     foot.querySelector('.foot-score').textContent = Number(m.s || 0).toLocaleString();
+    applyHalf();
     if (meta && meta.status === 'play') render();
   }));
   unsubs.push(live.on(P('final'), (f) => { if (f) { final = f; render(); } }));

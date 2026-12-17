@@ -3,13 +3,16 @@
 // The cars drive themselves at racing speed: flat out on the straights,
 // braking hard for the corners. Your job is the strategy:
 //   - Fuel: every right answer puts 10 seconds of fuel in. Run dry and the
-//     car rolls to a stop.
+//     car limps on at a crawl (about a third of racing speed) until you
+//     answer again: you never stop completely, but every rival flies past.
 //   - ERS (⚡): every right answer charges one boost (up to 3). Press
 //     Overtake for 5 seconds of extra power. It wears the tyres faster.
-//   - Tyres wear out lap by lap and the car gets slower. Box for fresh tyres
-//     (5 seconds in the pits) at the right moment.
+//   - Tyres wear out lap by lap. Worn tyres lose a little speed, and once
+//     they are nearly gone (under 30%) they fall off a cliff: the car gets
+//     much slower. Box for fresh tyres (5 seconds in the pits) before that.
 //   - Tyres come in three kinds: Soft (fastest, wears out quickest), Medium
-//     and Hard (slowest, lasts longest). Choose at every pit stop.
+//     and Hard (slowest, lasts longest). Choose at every pit stop. Over a
+//     race each can win: Softs need an extra stop, Hards save one.
 //   - Slipstream: right behind a rival you go a little faster. A full fuel
 //     tank is heavier, so a little slower.
 //   - The race starts on the five red lights going out.
@@ -35,9 +38,13 @@ const VTOP = 92;                     // m/s (331 km/h)
 const ALAT = 38;                     // grip in the corners, m/s² (almost 4 g)
 const BRAKE = 42;                    // m/s²
 const STEP = 4;                      // metres between track samples
-const WEAR = 100 / 11000;            // tyre % per metre: a set lasts about 2.5 laps
+const WEAR = 100 / 11000;            // tyre % per metre (Medium): a set lasts about 2.5 laps
 export const TRACK_WIDTH = 14;
 export const START_HOLD = 3500;      // ms of red lights before the race starts
+export const LIMP = 0.32;            // out of fuel: crawl on at this share of racing speed
+const CLIFF = 30;                    // tyre % where worn tyres fall off a cliff
+const BOOST_POWER = 1.12;            // Overtake: this much more speed…
+const BOOST_WEAR = 1.25;             // …for a little extra tyre wear
 
 // the three tyres: grip (speed) against wear
 export const TYRES = {
@@ -45,6 +52,11 @@ export const TYRES = {
   m: { name: 'Medium', grip: 0.975, wear: 1, colour: '#ffd400' },
   h: { name: 'Hard', grip: 0.95, wear: 0.6, colour: '#f2f2f2' },
 };
+/** How much speed tyres this worn still give: a gentle loss, then a cliff near the end. */
+export function tyrePace(tyre) {
+  const worn = 1 - 0.035 * (1 - tyre / 100);
+  return tyre >= CLIFF ? worn : worn - 0.22 * ((CLIFF - tyre) / CLIFF) ** 1.4;
+}
 const tyreOf = (c) => TYRES[c] || TYRES.m;
 
 /* ============================================================ the circuit */
@@ -152,18 +164,21 @@ export function step(e, dt, slip = false) {
   const ty = tyreOf(e.cmp);
   const boosting = e.boost > 0;
   if (boosting) e.boost = Math.max(0, e.boost - dt);
-  let target = 0;
+  // grip from the tyres (their kind and how worn), a heavy tank is a bit slower
+  let target = profileAt(e.m + e.v * 0.15) * ty.grip * tyrePace(e.tyre) * (1 - (e.fuel / MAX_FUEL) * 0.025)
+    * (slip ? 1.04 : 1);
   if (e.fuel > 0) {
-    // grip from the tyres (their kind and how worn), a heavy tank is a bit slower
-    target = profileAt(e.m + e.v * 0.15) * ty.grip * (0.82 + 0.18 * e.tyre / 100) * (1 - (e.fuel / MAX_FUEL) * 0.025)
-      * (boosting ? 1.12 : 1) * (slip ? 1.04 : 1);
+    if (boosting) target *= BOOST_POWER;
     e.fuel = Math.max(0, e.fuel - dt);
+  } else {
+    // out of fuel: limp on slowly, so nobody is left standing still
+    target = Math.min(target, profileAt(e.m) * LIMP);
   }
   if (e.v < target) e.v = Math.min(target, e.v + accelAt(e.v) * (boosting ? 1.4 : 1) * dt);
-  else e.v = Math.max(target, e.v - (target === 0 ? 7 : BRAKE) * dt);
+  else e.v = Math.max(target, e.v - (e.fuel > 0 ? BRAKE : 9) * dt);
   const ds = e.v * dt;
   e.m += ds;
-  e.tyre = Math.max(0, e.tyre - ds * WEAR * ty.wear * (boosting ? 1.8 : 1));
+  e.tyre = Math.max(0, e.tyre - ds * WEAR * ty.wear * (boosting ? BOOST_WEAR : 1));
 }
 
 /** Is there a car 4–45 m ahead (to draft behind)? */
@@ -316,7 +331,7 @@ function mountDriver(game, holder, draw) {
   let lastEv = 0;
   let t = 0;
   let radioUntil = 0;
-  let warnFuel = 0; let warnTyre = 0;
+  let warnFuel = 0; let warnTyre = 0; let warnHint = 8; let tyreHinted = false;
   const lastSide = new Map();
   const shownRivals = new Map();
   const unsubs = [];
@@ -412,9 +427,16 @@ function mountDriver(game, holder, draw) {
     }
     for (const u of [...shownRivals.keys()]) if (!race[u]) shownRivals.delete(u);
     // warnings on the radio
-    if (car.fuel <= 0 && car.pit === 0 && t > warnFuel) { warnFuel = t + 6; say('We are out of fuel! Answer a question!', 'is-bad'); sfx('wrong'); }
+    if (car.fuel <= 0 && car.pit === 0 && t > warnFuel) { warnFuel = t + 6; say('Out of fuel, we are crawling! Answer for fuel!', 'is-bad'); sfx('wrong'); }
     else if (car.fuel > 0 && car.fuel < 4 && t > warnFuel) { warnFuel = t + 8; say('Fuel is low, answer for more', 'is-warn'); }
-    if (car.tyre < 30 && car.pit === 0 && t > warnTyre) { warnTyre = t + 12; say('Tyres are gone. Box, box!', 'is-warn'); }
+    else if (car.tyre < 30 && car.pit === 0 && t > warnTyre) { warnTyre = t + 12; say('Tyres are gone, we are losing loads of time. Box, box!', 'is-bad'); }
+    else if (car.tyre < 42 && car.tyre >= 30 && car.pit === 0 && !tyreHinted) { tyreHinted = true; say('Tyres are fading. Box soon, before they drop off!', 'is-warn'); }
+    else if (t > warnHint && car.ers > 0 && car.boost === 0 && car.fuel > 2 && car.pit === 0) {
+      // a rival just ahead and a charge to spend: tell them
+      const gapAhead = Math.min(...rivals.map((r) => r.m - car.m).filter((g) => g > 3), Infinity);
+      if (gapAhead < 60) { warnHint = t + 25; say('Car ahead! Press Overtake to pass them.'); }
+    }
+    if (car.tyre > 90) tyreHinted = false;
     if (t > radioUntil) hud.radio.hidden = true;
     shownRivalList = rivals;
   }, () => {

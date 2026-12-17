@@ -47,6 +47,11 @@ export const WORLDS = [
   { name: 'Star Summit', sky: ['#070b26', '#3a2380'], ledge: '#b9a3ff', edge: '#6b4cff', ink: '#fff' },
 ];
 
+// medals for how fast you clear each world: gold, silver, bronze
+export const MEDAL_PAR = [40, 70];
+export const medalFor = (secs) => (secs <= MEDAL_PAR[0] ? 'gold' : secs <= MEDAL_PAR[1] ? 'silver' : 'bronze');
+const MEDAL_COL = { gold: '#ffcd1f', silver: '#d9e1f2', bronze: '#d98c4a' };
+
 export const levelOfFloor = (n) => Math.min(LEVELS - 1, Math.floor(Math.max(0, n) / PER));
 const isGate = (n) => n % PER === 0;
 
@@ -284,7 +289,7 @@ function drawLedge(ctx, f, x, y, t, alpha = 1) {
     ctx.fillStyle = 'rgba(255,255,255,0.25)';
     for (let i = 0; i < f.w; i += 40) ctx.fillRect(x + i, y + 4, 20, 4);
     if (f.kind !== 'ground') {
-      ctx.font = '400 15px "Bricolage Grotesque", system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '800 15px "Rubik", system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = f.kind === 'summit' ? '#17133f' : '#fff';
       ctx.fillText(f.kind === 'summit' ? 'SUMMIT' : `LEVEL ${f.level + 1} · ${WORLDS[f.level].name.toUpperCase()}`, x + f.w / 2, y + 12);
     }
@@ -301,7 +306,7 @@ function drawLedge(ctx, f, x, y, t, alpha = 1) {
     rr(ctx, x - wob / 2, y - wob / 2, f.w + wob, H + 6 + wob / 2, 10); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.45)'; rr(ctx, x + 8, y + 3, f.w * 0.4, 4, 2); ctx.fill();
     ctx.fillStyle = '#20a85f'; rr(ctx, x, y + H, f.w, 6, 3); ctx.fill();
-    ctx.fillStyle = '#17133f'; ctx.font = '900 10px Figtree, system-ui'; ctx.textAlign = 'center'; ctx.fillText('BOING', x + f.w / 2, y + 14);
+    ctx.fillStyle = '#17133f'; ctx.font = '900 10px Nunito, system-ui'; ctx.textAlign = 'center'; ctx.fillText('BOING', x + f.w / 2, y + 14);
     ctx.globalAlpha = 1;
     return;
   }
@@ -404,7 +409,7 @@ function drawProps(ctx, f, x, y, t) {
       ctx.fillStyle = '#ff4772'; ctx.beginPath(); ctx.arc(px + 4, y - 14, 2.5, 0, Math.PI * 2); ctx.arc(px - 6, y - 10, 2.5, 0, Math.PI * 2); ctx.fill();
     } else {
       ctx.fillStyle = '#8a5a2b'; ctx.fillRect(px - 2, y - 22, 4, 22); ctx.fillRect(px - 12, y - 24, 24, 9);
-      ctx.fillStyle = '#fff'; ctx.font = '700 7px Figtree, system-ui'; ctx.textAlign = 'center'; ctx.fillText('UP!', px, y - 17);
+      ctx.fillStyle = '#fff'; ctx.font = '700 7px Nunito, system-ui'; ctx.textAlign = 'center'; ctx.fillText('UP!', px, y - 17);
     }
   } else if (L === 1) {
     // mushrooms and tiny pines
@@ -556,6 +561,8 @@ export function mountPlayer(game) {
   let banner = { text: '', sub: '', t: 0 };
   let lightning = 0;
   let summitDone = false;
+  let levelStart = 0;            // when this world's climb began
+  const medals = [];             // one per world cleared
   game.grantText = (g) => `+${g} energy`;
   const geo = { s: 1, ox: 0, base: 0 };
   const trail = [];
@@ -651,6 +658,14 @@ export function mountPlayer(game) {
         }
         if (landed.n > best) {
           best = landed.n;
+          if (isGate(landed.n) || landed.n === TOP) {
+            const secs = Math.round(tSec - levelStart);
+            const m = medalFor(secs);
+            const done = levelOfFloor(landed.n - 1);
+            medals[done] = m;
+            levelStart = tSec;
+            setTimeout(() => game.flash(`${m === 'gold' ? '\u{1F947}' : m === 'silver' ? '\u{1F948}' : '\u{1F949}'} ${WORLDS[done].name} in ${secs} s${m === 'gold' ? ': gold!' : `: gold is under ${MEDAL_PAR[0]} s`}`, m === 'gold' ? 'is-ok' : ''), 1400);
+          }
           if (landed.n === TOP) {
             summitDone = true;
             sfx('win');
@@ -772,10 +787,31 @@ export function mountPlayer(game) {
     drawBlook(ctx, game.blook, mx, myY, 22);
 
     ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.font = '400 26px "Bricolage Grotesque", system-ui';
+    ctx.font = '800 26px "Rubik", system-ui';
     ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 6;
     ctx.fillText(`Level ${levelOfFloor(best) + 1} · ${best}/${TOP}`, 16, 12);
+    // this world's clock, against the gold time, and the medals so far
+    if (!summitDone) {
+      const secs = Math.max(0, Math.floor(tSec - levelStart));
+      ctx.font = '800 16px "Rubik", system-ui';
+      const label = `\u23F1 ${secs} s  ·  gold under ${MEDAL_PAR[0]} s`;
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(23,19,63,.6)';
+      rr(ctx, 10, 40, ctx.measureText(label).width + 14, 26, 13); ctx.fill();
+      ctx.fillStyle = secs <= MEDAL_PAR[0] ? '#ffcd1f' : secs <= MEDAL_PAR[1] ? '#e6ecff' : '#ffb27a';
+      ctx.fillText(label, 17, 45);
+    }
     ctx.shadowBlur = 0;
+    medals.forEach((m, i) => {
+      if (!m) return;
+      const cx = 22 + i * 26; const cy = 86;
+      ctx.fillStyle = MEDAL_COL[m];
+      ctx.beginPath(); ctx.arc(cx, cy, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#17133f'; ctx.font = '800 11px "Rubik", system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(i + 1), cx, cy + 1);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    });
 
     if (banner.t > 0) {
       const a = Math.min(1, banner.t * 2, (2.6 - banner.t) * 4);
@@ -788,10 +824,10 @@ export function mountPlayer(game) {
       rr(ctx, -170, -52, 340, 104, 22); ctx.fill();
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = '#ffcd1f';
-      ctx.font = '400 44px "Bricolage Grotesque", system-ui';
+      ctx.font = '800 44px "Rubik", system-ui';
       ctx.fillText(banner.text, 0, -14);
       ctx.fillStyle = '#fff';
-      ctx.font = '800 18px Figtree, system-ui';
+      ctx.font = '800 18px Nunito, system-ui';
       ctx.fillText(banner.sub, 0, 28);
       ctx.restore();
     }
@@ -831,14 +867,14 @@ export function mountScreen(el, { ref }) {
       ctx.fillRect(0, y0, w, y1 - y0 + 1);
       ctx.fillStyle = 'rgba(0,0,0,.25)';
       ctx.fillRect(0, y1 - 3, w, 3);
-      ctx.font = '400 18px "Bricolage Grotesque", system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.font = '800 18px "Rubik", system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
       ctx.fillStyle = WORLDS[l].ink;
       ctx.fillText(`${l + 1} · ${WORLDS[l].name}`, 14, y0 + 8);
     }
     ctx.fillStyle = '#17133f';
     ctx.fillRect(0, 0, w, top);
     ctx.fillStyle = '#ffcd1f';
-    ctx.font = '400 22px "Bricolage Grotesque", system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '800 22px "Rubik", system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('SUMMIT', w / 2, top / 2);
     const list = ref.ranked().slice(0, 14);
     const x0 = 190;

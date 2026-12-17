@@ -4,7 +4,7 @@
 import { h } from '../ui/dom.js';
 import { icon, logo } from '../ui/icons.js';
 import { blook } from '../ui/blooks.js';
-import { MODES, modeArt } from '../game/modes/index.js';
+import { MODES, modeScene } from '../game/modes/index.js';
 import { signedIn } from '../services/session.js';
 import { pageTitle } from './parts.js';
 
@@ -54,7 +54,7 @@ export default function Teachers() {
     h('section', { class: 'stack' },
       h('h2', {}, `${MODES.length} ways to play`),
       h('div', { class: 'features' }, ...MODES.map((m) => h('div', { class: 'mode-card', style: { background: m.bg } },
-        modeArt(m.id), h('h3', {}, m.name), h('p', {}, m.tagline))))),
+        h('span', { class: 'mode-stage' }, modeScene(m.id)), h('div', { class: 'mode-text' }, h('h3', {}, m.name), h('p', {}, m.tagline)))))),
 
     h('section', { class: 'tch-cta' },
       h('h2', {}, 'Ready for your next lesson?'),

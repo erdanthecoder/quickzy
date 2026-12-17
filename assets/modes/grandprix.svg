@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0d14"/><stop offset=".7" stop-color="#2a3346"/><stop offset="1" stop-color="#4a5266"/></linearGradient>
+    <linearGradient id="asphalt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3e48"/><stop offset="1" stop-color="#15171c"/></linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4a3a"/><stop offset=".5" stop-color="#e10600"/><stop offset="1" stop-color="#7a0300"/></linearGradient>
+    <linearGradient id="tyre" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3a"/><stop offset="1" stop-color="#0a0a0a"/></linearGradient>
+    <radialGradient id="flood" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <filter id="mb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3 0"/></filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <rect width="400" height="250" fill="url(#sky)"/>
+  <!-- floodlights + grandstand -->
+  <circle cx="60" cy="40" r="40" fill="url(#flood)" opacity=".5"/><circle cx="340" cy="34" r="44" fill="url(#flood)" opacity=".5"/>
+  <circle cx="60" cy="40" r="5" fill="#fff"/><circle cx="340" cy="34" r="5" fill="#fff"/>
+  <path d="M0 120 L400 104 V140 L0 150Z" fill="#1a1e28"/>
+  <g fill="#c9cfe0" opacity=".35"><circle cx="20" cy="132" r="2"/><circle cx="40" cy="130" r="2"/><circle cx="60" cy="130" r="2"/><circle cx="80" cy="128" r="2"/><circle cx="100" cy="128" r="2"/><circle cx="120" cy="126" r="2"/><circle cx="140" cy="126" r="2"/><circle cx="160" cy="124" r="2"/><circle cx="180" cy="124" r="2"/><circle cx="200" cy="122" r="2"/><circle cx="220" cy="122" r="2"/><circle cx="240" cy="120" r="2"/><circle cx="260" cy="120" r="2"/><circle cx="280" cy="118" r="2"/><circle cx="300" cy="118" r="2"/><circle cx="320" cy="116" r="2"/><circle cx="340" cy="116" r="2"/><circle cx="360" cy="114" r="2"/><circle cx="380" cy="114" r="2"/></g>
+  <g fill="#e10600" opacity=".55"><circle cx="30" cy="138" r="2"/><circle cx="110" cy="134" r="2"/><circle cx="190" cy="130" r="2"/><circle cx="270" cy="126" r="2"/><circle cx="350" cy="122" r="2"/></g>
+  <!-- track -->
+  <path d="M0 150 L400 140 V250 H0Z" fill="url(#asphalt)"/>
+  <!-- kerbs -->
+  <g><path d="M0 150 L400 140 L400 148 L0 158Z" fill="#fff"/>
+  <path d="M0 150 L30 149.2 L30 157.2 L0 158Z M60 148.5 L90 147.7 L90 155.7 L60 156.5Z M120 147 L150 146.2 L150 154.2 L120 155Z M180 145.5 L210 144.7 L210 152.7 L180 153.5Z M240 144 L270 143.2 L270 151.2 L240 152Z M300 142.5 L330 141.7 L330 149.7 L300 150.5Z M360 141 L390 140.2 L390 148.2 L360 149Z" fill="#e10600"/></g>
+  <path d="M0 214 H400" stroke="#fff" stroke-width="3" stroke-dasharray="26 18" opacity=".5"/>
+  <!-- speed streaks -->
+  <g stroke="#fff" stroke-linecap="round" opacity=".35"><path d="M10 176 h80" stroke-width="2"/><path d="M0 196 h110" stroke-width="2"/><path d="M30 230 h70" stroke-width="2"/></g>
+  <!-- the car, side-on -->
+  <ellipse cx="250" cy="214" rx="130" ry="9" fill="#000" opacity=".6" filter="url(#soft)"/>
+  <g>
+    <path d="M122 196 L120 178 L150 178 L160 190Z" fill="#17171c"/>
+    <path d="M130 172 h26 v8 h-26Z" fill="url(#body)"/>
+    <path d="M140 196 C150 180 190 174 230 172 L262 160 L300 160 L318 174 C344 176 370 182 386 196 L386 204 L140 206Z" fill="url(#body)"/>
+    <path d="M262 160 C270 150 292 150 300 160Z" fill="#17171c"/>
+    <path d="M270 158 h24" stroke="#ffd400" stroke-width="4" stroke-linecap="round"/>
+    <path d="M150 192 C200 184 300 182 380 194" stroke="#fff" stroke-width="3" fill="none" opacity=".75"/>
+    <rect x="360" y="198" width="34" height="8" rx="2" fill="#17171c"/>
+    <text x="232" y="196" font-family="Arial, sans-serif" font-weight="900" font-size="16" fill="#fff" font-style="italic">7</text>
+  </g>
+  <g>
+    <circle cx="180" cy="206" r="22" fill="url(#tyre)"/><circle cx="180" cy="206" r="11" fill="#5a5f6e" filter="url(#mb)"/><path d="M162 206 a18 18 0 0 1 36 0" stroke="#ffd400" stroke-width="2" fill="none"/>
+    <circle cx="340" cy="206" r="22" fill="url(#tyre)"/><circle cx="340" cy="206" r="11" fill="#5a5f6e" filter="url(#mb)"/><path d="M322 206 a18 18 0 0 1 36 0" stroke="#ffd400" stroke-width="2" fill="none"/>
+  </g>
+</svg>

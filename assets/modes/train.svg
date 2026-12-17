@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e5a9e"/><stop offset=".45" stop-color="#e88a5a"/><stop offset="1" stop-color="#ffd08a"/></linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="hill1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6aa0"/><stop offset="1" stop-color="#6a4f86"/></linearGradient>
+    <linearGradient id="hill2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b8a4a"/><stop offset="1" stop-color="#3e5a2c"/></linearGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6e34"/><stop offset="1" stop-color="#2c3a1a"/></linearGradient>
+    <linearGradient id="boiler" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5f70"/><stop offset=".35" stop-color="#2a2d38"/><stop offset="1" stop-color="#121318"/></linearGradient>
+    <linearGradient id="cab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c23a32"/><stop offset="1" stop-color="#6e1a16"/></linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe29a"/><stop offset="1" stop-color="#b8862a"/></linearGradient>
+    <radialGradient id="steam" cx=".4" cy=".4" r=".6"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e6e2ea" stop-opacity=".85"/></radialGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="400" height="250" fill="url(#sky)"/>
+  <circle cx="80" cy="120" r="80" fill="url(#sun)"/><circle cx="80" cy="120" r="22" fill="#fff1c0"/>
+  <path d="M0 140 Q60 90 130 120 T270 100 T400 118 V250 H0Z" fill="url(#hill1)" opacity=".85"/>
+  <path d="M0 160 Q80 124 170 148 T400 140 V250 H0Z" fill="url(#hill2)"/>
+  <!-- pines -->
+  <g fill="#24391c">
+    <path d="M300 150 l10 -34 l10 34Z"/><path d="M318 152 l8 -26 l8 26Z"/><path d="M352 146 l12 -40 l12 40Z"/><path d="M20 162 l9 -28 l9 28Z"/><path d="M36 164 l7 -20 l7 20Z"/>
+  </g>
+  <rect y="176" width="400" height="74" fill="url(#ground)"/>
+  <!-- track -->
+  <g fill="#4a2e1a"><rect x="0" y="210" width="10" height="8"/><rect x="22" y="210" width="10" height="8"/><rect x="44" y="210" width="10" height="8"/><rect x="66" y="210" width="10" height="8"/><rect x="88" y="210" width="10" height="8"/><rect x="110" y="210" width="10" height="8"/><rect x="132" y="210" width="10" height="8"/><rect x="154" y="210" width="10" height="8"/><rect x="176" y="210" width="10" height="8"/><rect x="198" y="210" width="10" height="8"/><rect x="220" y="210" width="10" height="8"/><rect x="242" y="210" width="10" height="8"/><rect x="264" y="210" width="10" height="8"/><rect x="286" y="210" width="10" height="8"/><rect x="308" y="210" width="10" height="8"/><rect x="330" y="210" width="10" height="8"/><rect x="352" y="210" width="10" height="8"/><rect x="374" y="210" width="10" height="8"/><rect x="396" y="210" width="10" height="8"/></g>
+  <rect y="208" width="400" height="3" fill="#b9b2a8"/>
+  <!-- steam -->
+  <g filter="url(#soft)" opacity=".95">
+    <circle cx="196" cy="84" r="16" fill="url(#steam)"/><circle cx="176" cy="66" r="20" fill="url(#steam)"/><circle cx="148" cy="52" r="24" fill="url(#steam)"/><circle cx="112" cy="44" r="22" fill="url(#steam)" opacity=".7"/>
+  </g>
+  <!-- locomotive -->
+  <ellipse cx="250" cy="212" rx="110" ry="6" fill="#000" opacity=".4" filter="url(#soft)"/>
+  <rect x="186" y="96" width="20" height="34" rx="3" fill="url(#boiler)"/><rect x="182" y="92" width="28" height="8" rx="3" fill="#121318"/>
+  <rect x="226" y="112" width="16" height="18" rx="8" fill="url(#brass)"/>
+  <rect x="160" y="128" width="148" height="50" rx="24" fill="url(#boiler)"/>
+  <rect x="160" y="138" width="148" height="4" fill="url(#brass)" opacity=".9"/>
+  <rect x="160" y="160" width="148" height="4" fill="url(#brass)" opacity=".9"/>
+  <path d="M160 140 L140 186 H172Z" fill="#4a4f60"/>
+  <rect x="290" y="90" width="64" height="90" rx="6" fill="url(#cab)"/>
+  <rect x="284" y="84" width="76" height="10" rx="4" fill="#3a0f0c"/>
+  <rect x="302" y="104" width="40" height="30" rx="4" fill="#ffd27a"/>
+  <rect x="302" y="104" width="40" height="30" rx="4" fill="#ffefb0" opacity=".6" filter="url(#glow)"/>
+  <circle cx="152" cy="150" r="6" fill="#fff6c4" filter="url(#glow)"/>
+  <rect x="150" y="178" width="214" height="10" rx="3" fill="#17181f"/>
+  <g>
+    <circle cx="196" cy="192" r="18" fill="url(#brass)"/><circle cx="196" cy="192" r="12" fill="#17181f"/><circle cx="196" cy="192" r="4" fill="url(#brass)"/>
+    <circle cx="244" cy="192" r="18" fill="url(#brass)"/><circle cx="244" cy="192" r="12" fill="#17181f"/><circle cx="244" cy="192" r="4" fill="url(#brass)"/>
+    <circle cx="320" cy="196" r="14" fill="url(#brass)"/><circle cx="320" cy="196" r="9" fill="#17181f"/>
+    <rect x="190" y="188" width="60" height="6" rx="3" fill="#c9cfd8"/>
+  </g>
+</svg>

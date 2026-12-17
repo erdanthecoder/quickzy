@@ -5,7 +5,7 @@
 // their own device and answers questions to power up, while the big screen
 // shows the race.
 
-import { svg } from '../../ui/dom.js';
+import { svg, h } from '../../ui/dom.js';
 import { RELEASE_1_2 } from '../../config.js';
 
 export const MODES = [
@@ -88,7 +88,12 @@ export const comingSoon = (m, now = Date.now()) => {
 export const MODE_BY_ID = new Map(MODES.map((m) => [m.id, m]));
 export const modeOf = (id) => MODE_BY_ID.get(id) || MODES[0];
 
-/** A small picture for each mode, used on cards. */
+/** A painted scene for each mode (assets/modes/<id>.svg): the picture on game cards. */
+export function modeScene(id) {
+  return h('img', { class: 'mode-scene', src: `/assets/modes/${MODE_BY_ID.has(id) ? id : 'classic'}.svg`, alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' });
+}
+
+/** A small flat icon for each mode (the intro cutscene uses these). */
 export function modeArt(id) {
   const s = svg('svg', { viewBox: '0 0 100 100', class: 'mode-art', 'aria-hidden': 'true' });
   const add = (tag, attrs) => s.append(svg(tag, attrs));

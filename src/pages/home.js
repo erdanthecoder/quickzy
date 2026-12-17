@@ -6,7 +6,7 @@ import { blook } from '../ui/blooks.js';
 import { scanForPin } from '../ui/qr.js';
 import { navigate } from '../router.js';
 import { proOpen } from '../services/plan.js';
-import { MODES, modeArt } from '../game/modes/index.js';
+import { MODES, modeScene } from '../game/modes/index.js';
 import { signedIn } from '../services/session.js';
 import { popularQuizzes, quizzesBy, badgeOf } from '../services/quizzes.js';
 import { OFFICIAL_UID } from '../config.js';
@@ -38,6 +38,17 @@ export function joinBox() {
   );
 }
 
+/** On the 12-column game grid: how wide (6 or 12) card i is stretched so the last row has no hole. */
+function mosaicWide(i) {
+  const small = MODES.length - 1;          // the first card is big: it takes the room of 4 small ones
+  const left = small % 4;                  // small cards on the last row
+  const k = i - (MODES.length - left);     // this card's place on that row, if it is on it
+  if (i === 0 || !left || k < 0) return 0;
+  if (left === 1) return 12;
+  if (left === 2) return 6;
+  return k === left - 1 ? 6 : 0;           // three: 3 + 3 + 6
+}
+
 export default async function Home() {
   const popular = h('div', { class: 'grid' });
   popularQuizzes(8).then((list) => {
@@ -59,7 +70,7 @@ export default async function Home() {
   const installSlot = h('div');
   import('../ui/install.js').then((m) => {
     const draw = () => fill(installSlot, m.canInstall() ? h('div', { class: 'install-card' },
-      icon('download', { size: 22 }), h('div', { class: 'grow' }, h('b', {}, 'Get the Quickzy app'), h('small', {}, 'Play quizzes anywhere, even with no internet. Free.')),
+      icon('download', { size: 22 }), h('div', { class: 'grow' }, h('b', {}, 'Quickzy for Windows'), h('small', {}, 'Live games when you are online. Quizzes, games and Languages when you are not. Free.')),
       h('a', { class: 'btn btn-main btn-sm', href: '/app' }, 'Get it')) : null);
     draw(); m.onInstallChange(draw);
   }).catch(() => {});
@@ -116,8 +127,8 @@ export default async function Home() {
         h('span', { class: 'hx-kicker' }, h('i'), 'Game modes'),
         h('h2', {}, 'One quiz. ', h('span', { class: 'hx-soft' }, `${MODES.length} ways to play it.`))),
       h('div', { class: 'hx-mosaic' },
-        ...MODES.map((m, i) => h(me ? 'a' : 'div', { class: `hx-mode hx-mode-${i % 6}`, style: { '--bg': m.bg }, ...(me ? { href: '/library' } : {}) },
-          h('span', { class: 'hx-mode-art' }, modeArt(m.id)),
+        ...MODES.map((m, i) => h(me ? 'a' : 'div', { class: `hx-mode${i === 0 ? ' hx-mode-0' : ''}${mosaicWide(i) ? ` hx-mode-w${mosaicWide(i)}` : ''}`, style: { '--bg': m.bg }, ...(me ? { href: '/library' } : {}) },
+          modeScene(m.id),
           h('span', { class: 'hx-mode-tag' }, m.isNew ? 'New' : m.proOnly ? 'Pro' : m.kind === 'paced' ? 'Live' : 'Arcade'),
           h('b', {}, m.name),
           h('small', {}, m.tagline))))),
@@ -135,7 +146,7 @@ export default async function Home() {
 
     h('section', { class: 'hx-features hx-reveal' },
       ...[
-        ['/app', 'download', '#16c39a', 'Plays offline', 'Solo quizzes on the bus or a plane. For phones and Windows.'],
+        ['/languages', 'globe', '#16c39a', 'Languages of the World', 'Say hello in 14 languages: 16 levels of quick games. New!'],
         [signedIn() || !proOpen() ? '/present' : '/pro', 'chart', '#ff5d5d', 'Slides that ask back', 'Teach with slides and drop a live question in the middle.'],
         ['/blooks', 'star', '#ffc53d', 'Collect blooks', 'Earn coins by playing, open packs, find the legendaries.'],
         ['/teachers', 'check', '#3d8bff', 'Safe for schools', 'No ads, no chat. Players only see names and scores.'],
@@ -165,7 +176,7 @@ export default async function Home() {
         h('nav', {},
           h('div', {}, h('small', {}, 'Play'), h('a', { href: '/join' }, 'Join a game'), h('a', { href: '/discover' }, 'Discover'), h('a', { href: '/blooks' }, 'Blooks')),
           h('div', {}, h('small', {}, 'Make'), h('a', { href: me ? '/new' : '/signup' }, 'Create a quiz'), h('a', { href: '/teachers' }, 'For teachers'), proOpen() ? h('a', { href: '/pro' }, 'Pro') : h('a', { href: '/channels' }, 'Channels')),
-          h('div', {}, h('small', {}, 'Quickzy'), h('a', { href: '/app' }, 'App'), h('a', { href: '/terms' }, 'Terms'), h('a', { href: '/privacy' }, 'Privacy')))),
+          h('div', {}, h('small', {}, 'Quickzy'), h('a', { href: '/app' }, 'Windows app'), h('a', { href: '/terms' }, 'Terms'), h('a', { href: '/privacy' }, 'Privacy')))),
       h('small', {}, `© ${new Date().getFullYear()} Quickzy. All rights reserved.`)),
   );
 }
