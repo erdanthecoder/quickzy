@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a2e12"/><stop offset="1" stop-color="#3a160a"/></linearGradient>
+    <radialGradient id="oven" cx=".5" cy=".6" r=".6"><stop offset="0" stop-color="#ffd27a"/><stop offset=".5" stop-color="#ff7a2a"/><stop offset="1" stop-color="#5a1a08"/></radialGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98a4a"/><stop offset="1" stop-color="#7a4a20"/></linearGradient>
+    <radialGradient id="crust" cx=".45" cy=".4" r=".6"><stop offset=".75" stop-color="#e8a050"/><stop offset=".9" stop-color="#c77a2e"/><stop offset="1" stop-color="#8a4a18"/></radialGradient>
+    <radialGradient id="cheese" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff0a8"/><stop offset=".6" stop-color="#ffd24a"/><stop offset="1" stop-color="#f0a830"/></radialGradient>
+    <radialGradient id="pep" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#f06a50"/><stop offset=".7" stop-color="#c22a1e"/><stop offset="1" stop-color="#8a160e"/></radialGradient>
+    <pattern id="check" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#fff4e6"/><rect width="12" height="12" fill="#e8463a"/><rect x="12" y="12" width="12" height="12" fill="#e8463a"/></pattern>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#2a0a00" flood-opacity=".55"/></filter>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+  </defs>
+  <rect width="400" height="250" fill="url(#wall)"/>
+  <!-- brick oven -->
+  <g opacity=".9">
+    <path d="M20 140 V80 Q90 10 160 80 V140Z" fill="#5a2410"/>
+    <path d="M44 140 V96 Q90 44 136 96 V140Z" fill="url(#oven)"/>
+    <ellipse cx="90" cy="120" rx="60" ry="40" fill="#ff9a3a" opacity=".45" filter="url(#soft)"/>
+    <g stroke="#3a1208" stroke-width="2" opacity=".5"><path d="M20 100 H44 M136 100 H160 M20 120 H44 M136 120 H160 M30 80 V100 M150 80 V100"/></g>
+  </g>
+  <!-- tablecloth -->
+  <path d="M0 150 H400 V250 H0Z" fill="url(#check)"/>
+  <path d="M0 150 H400 V250 H0Z" fill="#000" opacity=".12"/>
+  <!-- wooden board -->
+  <ellipse cx="262" cy="168" rx="128" ry="62" fill="url(#wood)" filter="url(#sh)"/>
+  <rect x="380" y="158" width="30" height="20" rx="8" fill="#a5642a"/>
+  <!-- pizza (slightly tilted, seen from above at an angle) -->
+  <g transform="translate(262 160) scale(1 .62)">
+    <circle r="104" fill="url(#crust)"/>
+    <circle r="90" fill="#c2321e"/>
+    <circle r="86" fill="url(#cheese)"/>
+    <g fill="#fff8d0" opacity=".55"><ellipse cx="-30" cy="-40" rx="22" ry="10"/><ellipse cx="34" cy="20" rx="18" ry="8"/></g>
+    <g>
+      <circle cx="-40" cy="-30" r="15" fill="url(#pep)"/><circle cx="20" cy="-50" r="14" fill="url(#pep)"/><circle cx="48" cy="6" r="15" fill="url(#pep)"/>
+      <circle cx="-8" cy="22" r="14" fill="url(#pep)"/><circle cx="-56" cy="26" r="13" fill="url(#pep)"/><circle cx="26" cy="52" r="14" fill="url(#pep)"/><circle cx="-24" cy="60" r="12" fill="url(#pep)"/>
+    </g>
+    <g fill="#2d7a3a"><ellipse cx="0" cy="-20" rx="10" ry="5" transform="rotate(30)"/><ellipse cx="60" cy="-30" rx="9" ry="4.5" transform="rotate(-20)"/><ellipse cx="-50" cy="-60" rx="9" ry="4.5"/><ellipse cx="60" cy="40" rx="9" ry="4.5" transform="rotate(40)"/></g>
+    <path d="M0 0 L104 0" stroke="#b57a30" stroke-width="2" opacity=".5"/><path d="M0 0 L-52 90" stroke="#b57a30" stroke-width="2" opacity=".5"/><path d="M0 0 L-52 -90" stroke="#b57a30" stroke-width="2" opacity=".5"/>
+  </g>
+  <!-- steam -->
+  <g stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".55"><path d="M240 110 q-8 -12 0 -24 t0 -24"/><path d="M272 104 q-8 -12 0 -24 t0 -24"/><path d="M304 112 q-8 -12 0 -22"/></g>
+  <!-- basil + tomatoes on the cloth -->
+  <circle cx="60" cy="210" r="16" fill="url(#pep)"/><path d="M56 196 q4 -6 10 -4" stroke="#2d7a3a" stroke-width="3" fill="none"/>
+  <circle cx="90" cy="226" r="12" fill="url(#pep)"/>
+</svg>

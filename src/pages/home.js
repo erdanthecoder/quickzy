@@ -6,7 +6,7 @@ import { blook } from '../ui/blooks.js';
 import { scanForPin } from '../ui/qr.js';
 import { navigate } from '../router.js';
 import { proOpen } from '../services/plan.js';
-import { MODES, modeArt } from '../game/modes/index.js';
+import { MODES, modeScene } from '../game/modes/index.js';
 import { signedIn } from '../services/session.js';
 import { popularQuizzes, quizzesBy, badgeOf } from '../services/quizzes.js';
 import { OFFICIAL_UID } from '../config.js';
@@ -36,6 +36,17 @@ export function joinBox() {
     h('button', { class: 'btn btn-block', onclick: async () => { const p = await scanForPin(); if (p) navigate(`/join/${p}`); } },
       icon('camera'), 'Scan a QR code'),
   );
+}
+
+/** On the 12-column game grid: how wide (6 or 12) card i is stretched so the last row has no hole. */
+function mosaicWide(i) {
+  const small = MODES.length - 1;          // the first card is big: it takes the room of 4 small ones
+  const left = small % 4;                  // small cards on the last row
+  const k = i - (MODES.length - left);     // this card's place on that row, if it is on it
+  if (i === 0 || !left || k < 0) return 0;
+  if (left === 1) return 12;
+  if (left === 2) return 6;
+  return k === left - 1 ? 6 : 0;           // three: 3 + 3 + 6
 }
 
 export default async function Home() {
@@ -116,8 +127,8 @@ export default async function Home() {
         h('span', { class: 'hx-kicker' }, h('i'), 'Game modes'),
         h('h2', {}, 'One quiz. ', h('span', { class: 'hx-soft' }, `${MODES.length} ways to play it.`))),
       h('div', { class: 'hx-mosaic' },
-        ...MODES.map((m, i) => h(me ? 'a' : 'div', { class: `hx-mode hx-mode-${i % 6}`, style: { '--bg': m.bg }, ...(me ? { href: '/library' } : {}) },
-          h('span', { class: 'hx-mode-art' }, modeArt(m.id)),
+        ...MODES.map((m, i) => h(me ? 'a' : 'div', { class: `hx-mode${i === 0 ? ' hx-mode-0' : ''}${mosaicWide(i) ? ` hx-mode-w${mosaicWide(i)}` : ''}`, style: { '--bg': m.bg }, ...(me ? { href: '/library' } : {}) },
+          modeScene(m.id),
           h('span', { class: 'hx-mode-tag' }, m.isNew ? 'New' : m.proOnly ? 'Pro' : m.kind === 'paced' ? 'Live' : 'Arcade'),
           h('b', {}, m.name),
           h('small', {}, m.tagline))))),

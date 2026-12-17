@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f5fd6"/><stop offset=".6" stop-color="#7cc2ff"/><stop offset="1" stop-color="#ffc98a"/></linearGradient>
+    <linearGradient id="mtn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7f8fc2"/><stop offset="1" stop-color="#b9c4e6"/></linearGradient>
+    <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e3e8f5"/><stop offset="1" stop-color="#9aa4c4"/></linearGradient>
+    <linearGradient id="trail" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".9"/></linearGradient>
+    <radialGradient id="cloud" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d9e6ff"/></radialGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="2"/></filter>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="400" height="250" fill="url(#sky)"/>
+  <path d="M0 210 L50 160 L90 190 L150 130 L210 186 L260 150 L320 196 L370 160 L400 180 V250 H0Z" fill="url(#mtn)"/>
+  <path d="M150 130 L166 145 L156 146 L148 140 L140 146 L134 145Z M260 150 L272 161 L262 162 L254 158Z" fill="#fff" opacity=".9"/>
+  <g opacity=".95">
+    <ellipse cx="60" cy="226" rx="80" ry="24" fill="url(#cloud)"/><ellipse cx="100" cy="212" rx="44" ry="22" fill="url(#cloud)"/>
+    <ellipse cx="330" cy="232" rx="90" ry="26" fill="url(#cloud)"/><ellipse cx="300" cy="214" rx="40" ry="20" fill="url(#cloud)"/>
+    <ellipse cx="320" cy="50" rx="50" ry="14" fill="url(#cloud)" opacity=".8"/><ellipse cx="300" cy="42" rx="24" ry="12" fill="url(#cloud)" opacity=".8"/>
+  </g>
+  <!-- contrails -->
+  <rect x="0" y="104" width="190" height="6" rx="3" fill="url(#trail)" filter="url(#soft)"/>
+  <rect x="0" y="122" width="170" height="4" rx="2" fill="url(#trail)" filter="url(#soft)" opacity=".8"/>
+  <!-- fighter jets behind -->
+  <g fill="#4a5068">
+    <path d="M40 62 L78 58 L86 62 L78 66Z"/><path d="M58 62 L50 50 L56 50 L68 61Z"/><path d="M58 62 L50 74 L56 74 L68 63Z"/>
+    <path d="M70 84 L100 81 L106 84 L100 87Z"/><path d="M84 84 L78 75 L83 75 L92 83Z"/><path d="M84 84 L78 93 L83 93 L92 85Z"/>
+  </g>
+  <rect x="10" y="61" width="30" height="2" rx="1" fill="#fff" opacity=".6"/>
+  <!-- plane -->
+  <g transform="rotate(-6 270 112)">
+    <ellipse cx="270" cy="150" rx="80" ry="6" fill="#1f3c80" opacity=".2" filter="url(#soft)"/>
+    <path d="M196 112 C196 100 230 96 280 96 C318 96 348 104 356 112 C348 120 318 128 280 128 C230 128 196 124 196 112Z" fill="url(#hull)"/>
+    <path d="M330 104 C340 104 350 108 354 112 L330 112Z" fill="#17133f" opacity=".8"/>
+    <path d="M216 110 L198 72 L216 72 L242 108Z" fill="#e8112d"/>
+    <path d="M216 116 L194 124 L216 124Z" fill="#ffcd1f"/>
+    <path d="M262 118 L298 118 L270 160 L252 160Z" fill="#6b4cff"/>
+    <path d="M262 106 L292 106 L278 88 L266 88Z" fill="#5a3ce0"/>
+    <g fill="#17133f" opacity=".55"><circle cx="248" cy="108" r="3"/><circle cx="262" cy="108" r="3"/><circle cx="276" cy="108" r="3"/><circle cx="290" cy="108" r="3"/><circle cx="304" cy="108" r="3"/></g>
+    <path d="M210 102 C240 98 290 97 330 102" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="196" cy="112" r="8" fill="#ffb45c" filter="url(#glow)"/>
+  </g>
+</svg>

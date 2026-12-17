@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a7e"/><stop offset=".55" stop-color="#ff9a4a"/><stop offset="1" stop-color="#ffd27a"/></linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6d6"/><stop offset=".6" stop-color="#ffe08a"/><stop offset="1" stop-color="#ffe08a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2a5c"/><stop offset="1" stop-color="#1e1030"/></linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#d8dcef"/><stop offset="1" stop-color="#8e95b8"/></linearGradient>
+    <linearGradient id="crate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2a35a"/><stop offset="1" stop-color="#a5642a"/></linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <rect width="400" height="250" fill="url(#sky)"/>
+  <circle cx="300" cy="96" r="70" fill="url(#sun)"/>
+  <circle cx="300" cy="96" r="30" fill="#fff4cf"/>
+  <!-- far skyline -->
+  <path d="M0 160 V118 h22 v-18 h18 v26 h14 v-40 h24 v44 h16 v-22 h20 v32 h18 v-58 h26 v56 h14 v-24 h22 v20 h18 v-46 h20 v40 h16 v-16 h24 v30 h18 v-36 h22 v28 h16 V160Z" fill="#c2457a" opacity=".55"/>
+  <!-- near skyline -->
+  <path d="M0 178 V140 h30 v-30 h26 v42 h20 v-22 h30 v-36 h24 v58 h18 v-28 h28 v34 h20 v-50 h26 v46 h22 v-20 h26 v36 h22 v-44 h28 v40 h20 V178Z" fill="#6b2a6e"/>
+  <g fill="#ffd27a" opacity=".85">
+    <rect x="62" y="122" width="4" height="5"/><rect x="70" y="122" width="4" height="5"/><rect x="62" y="132" width="4" height="5"/>
+    <rect x="114" y="102" width="4" height="5"/><rect x="122" y="112" width="4" height="5"/><rect x="114" y="122" width="4" height="5"/>
+    <rect x="214" y="102" width="4" height="5"/><rect x="222" y="112" width="4" height="5"/><rect x="306" y="116" width="4" height="5"/><rect x="314" y="126" width="4" height="5"/>
+  </g>
+  <!-- road -->
+  <rect y="176" width="400" height="74" fill="url(#road)"/>
+  <rect y="176" width="400" height="4" fill="#ffcd1f" opacity=".8"/>
+  <g fill="#fff" opacity=".55"><rect x="10" y="210" width="40" height="4" rx="2"/><rect x="110" y="210" width="40" height="4" rx="2"/><rect x="210" y="210" width="40" height="4" rx="2"/><rect x="310" y="210" width="40" height="4" rx="2"/></g>
+  <!-- crates -->
+  <g>
+    <ellipse cx="320" cy="200" rx="24" ry="4" fill="#000" opacity=".35"/>
+    <rect x="300" y="160" width="40" height="40" rx="3" fill="url(#crate)"/>
+    <path d="M300 160 L340 200 M340 160 L300 200" stroke="#7a4518" stroke-width="3"/>
+    <rect x="300" y="160" width="40" height="40" rx="3" fill="none" stroke="#7a4518" stroke-width="4"/>
+    <rect x="352" y="176" width="26" height="26" rx="2" fill="url(#crate)" stroke="#7a4518" stroke-width="3"/>
+  </g>
+  <!-- speed lines -->
+  <g stroke="#fff" stroke-linecap="round" opacity=".75"><path d="M20 138 h46" stroke-width="4"/><path d="M8 156 h60" stroke-width="3"/><path d="M30 172 h34" stroke-width="3"/></g>
+  <!-- robot -->
+  <ellipse cx="150" cy="206" rx="40" ry="6" fill="#000" opacity=".35" filter="url(#soft)"/>
+  <g transform="rotate(-8 150 150)">
+    <path d="M150 94 v-14" stroke="#d8dcef" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="150" cy="78" r="6" fill="#ffcd1f" filter="url(#glow)"/>
+    <rect x="112" y="94" width="76" height="62" rx="18" fill="url(#metal)"/>
+    <rect x="124" y="106" width="52" height="28" rx="10" fill="#17133f"/>
+    <circle cx="138" cy="120" r="6" fill="#59f0ff" filter="url(#glow)"/><circle cx="162" cy="120" r="6" fill="#59f0ff" filter="url(#glow)"/>
+    <path d="M118 100 q10 -4 22 -4" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+    <rect x="124" y="154" width="52" height="16" rx="6" fill="#8e95b8"/>
+    <circle cx="130" cy="176" r="15" fill="#17133f"/><circle cx="130" cy="176" r="6" fill="#6b72b8"/>
+    <circle cx="170" cy="176" r="15" fill="#17133f"/><circle cx="170" cy="176" r="6" fill="#6b72b8"/>
+  </g>
+  <path d="M96 190 q-14 -4 -26 2 M98 200 q-16 0 -30 6" stroke="#ffd27a" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>
+</svg>

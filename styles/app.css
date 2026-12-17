@@ -1537,23 +1537,22 @@ button.bcard.is-slot { color: var(--violet); border-color: var(--violet); backgr
 .mode-opt:hover::after, .mode-card:hover::after { transform: translateX(120%); }
 .mode-opt:hover, .mode-card:hover { transform: translateY(-5px) rotate(-.4deg); box-shadow: 0 10px 0 rgba(0,0,0,.2), 0 22px 40px rgba(0,0,0,.25); }
 .mode-opt:active { transform: translateY(2px); }
-.mode-stage { position: relative; display: grid; place-items: center; height: 118px; overflow: hidden; }
-.mode-spot { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 70% at 50% 60%, rgba(255,255,255,.38), transparent 70%), repeating-linear-gradient(135deg, rgba(255,255,255,.06) 0 10px, transparent 10px 20px); }
-.mode-opt .mode-art, .mode-card .mode-art { position: relative; inset: auto; right: auto; top: auto; width: 100px; height: 100px; filter: drop-shadow(0 8px 10px rgba(0,0,0,.35)); animation: mode-float 3.4s ease-in-out infinite; transition: transform .25s; }
-.mode-opt:hover .mode-art, .mode-card:hover .mode-art { transform: scale(1.12) rotate(-4deg); }
+.mode-stage { position: relative; display: block; height: 132px; overflow: hidden; background: rgba(0,0,0,.2); }
+.mode-stage .mode-scene { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.2,.7,.2,1), filter .4s; }
+.mode-stage::after { content: ''; position: absolute; inset: auto 0 0; height: 40%; background: linear-gradient(180deg, transparent, rgba(8,6,24,.35)); pointer-events: none; }
+.mode-opt:hover .mode-scene, .mode-card:hover .mode-scene, .mode-opt.is-on .mode-scene { transform: scale(1.07); filter: saturate(1.15); }
 @keyframes mode-float { 50% { translate: 0 -6px; } }
 .mode-text { position: relative; display: grid; gap: 3px; padding: 12px 14px 14px; flex: 1; background: linear-gradient(180deg, rgba(10,8,30,.25), rgba(10,8,30,.55)); backdrop-filter: blur(2px); }
 .mode-text b, .mode-text h3 { margin: 0; font: 400 1.35rem/1.1 var(--display, 'Unbounded'), system-ui; text-shadow: 0 2px 6px rgba(0,0,0,.35); }
 .mode-text small, .mode-text p { margin: 0; font-size: .82rem; font-weight: 700; opacity: .92; line-height: 1.35; }
 .mode-opt .pro-tag, .mode-card .pro-tag { left: 10px; right: auto; top: 10px; z-index: 2; box-shadow: 0 3px 8px rgba(0,0,0,.25); }
 .mode-opt.is-on { outline: 4px solid #fff; outline-offset: 0; border-color: transparent; box-shadow: 0 0 0 8px rgba(107,76,255,.55), 0 14px 34px rgba(107,76,255,.45); transform: translateY(-3px); }
-.mode-opt.is-on .mode-art { animation-duration: 1.6s; }
 .mode-check { position: absolute; top: 10px; right: 10px; z-index: 2; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #fff; color: #6b4cff; box-shadow: 0 3px 10px rgba(0,0,0,.3); animation: mode-pop .3s var(--spring, ease); }
 @keyframes mode-pop { from { transform: scale(0); } }
 .mode-opt.is-pro-only { filter: saturate(.55) brightness(.9); }
 .mode-card { min-height: 0; }
-@media (max-width: 600px) { .mode-stage { height: 92px; } .mode-opt .mode-art, .mode-card .mode-art { width: 76px; height: 76px; } .mode-text b, .mode-text h3 { font-size: 1.1rem; } }
-@media (prefers-reduced-motion: reduce) { .mode-opt .mode-art, .mode-card .mode-art { animation: none; } }
+@media (max-width: 600px) { .mode-stage { height: 104px; } .mode-text b, .mode-text h3 { font-size: 1.1rem; } }
+@media (prefers-reduced-motion: reduce) { .mode-scene { transition: none; } .mode-opt:hover .mode-scene, .mode-card:hover .mode-scene, .mode-opt.is-on .mode-scene { transform: none; } }
 
 /* ---- Profiles (1.3): a real, calm profile page: cover photo, avatar, name, bio, counts ---- */
 .pf { background: var(--card); border-radius: 20px; overflow: hidden; box-shadow: 0 1px 2px rgba(23,19,63,.06), 0 8px 28px rgba(23,19,63,.08); border: 1px solid rgba(23,19,63,.06); }

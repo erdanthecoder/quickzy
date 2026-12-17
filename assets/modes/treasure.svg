@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a8ad6"/><stop offset=".6" stop-color="#8fd4ff"/><stop offset="1" stop-color="#d8f2ff"/></linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1aa6c9"/><stop offset="1" stop-color="#3fd0c9"/></linearGradient>
+    <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3a8"/><stop offset="1" stop-color="#e0b26a"/></linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8683a"/><stop offset="1" stop-color="#5a3218"/></linearGradient>
+    <linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5228"/><stop offset="1" stop-color="#5a3218"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a0"/><stop offset=".5" stop-color="#ffc21f"/><stop offset="1" stop-color="#c78a00"/></linearGradient>
+    <radialGradient id="shine" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff3b0" stop-opacity=".95"/><stop offset="1" stop-color="#ffd24a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="coin" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff6c4"/><stop offset=".6" stop-color="#ffc21f"/><stop offset="1" stop-color="#b87a00"/></radialGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="400" height="250" fill="url(#sky)"/>
+  <circle cx="60" cy="40" r="18" fill="#fff8d8"/>
+  <path d="M0 120 H400 V160 H0Z" fill="url(#sea)"/>
+  <g stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"><path d="M20 132 h20 M90 140 h26 M170 130 h18 M320 136 h24"/></g>
+  <path d="M0 160 Q120 140 220 156 T400 150 V250 H0Z" fill="url(#sand)"/>
+  <!-- palm -->
+  <path d="M60 210 Q50 160 70 112" stroke="#7a4a20" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <g fill="#2fa84a"><path d="M70 112 Q40 92 14 108 Q44 100 70 116Z"/><path d="M70 112 Q100 86 130 98 Q98 98 72 116Z"/><path d="M70 112 Q66 80 86 64 Q78 92 74 114Z"/><path d="M70 112 Q34 116 24 144 Q44 122 70 116Z"/></g>
+  <!-- light rays from chest -->
+  <g opacity=".55"><path d="M250 150 L200 20 L230 20Z" fill="#fff3b0"/><path d="M250 150 L270 10 L300 14Z" fill="#fff3b0"/><path d="M250 150 L340 40 L356 56Z" fill="#fff3b0"/></g>
+  <circle cx="250" cy="150" r="80" fill="url(#shine)"/>
+  <!-- chest -->
+  <ellipse cx="252" cy="214" rx="86" ry="10" fill="#7a5a2a" opacity=".45" filter="url(#soft)"/>
+  <path d="M196 130 L186 82 Q250 58 314 82 L304 130Z" fill="url(#lid)"/>
+  <path d="M190 100 Q250 80 310 100" stroke="url(#gold)" stroke-width="5" fill="none"/>
+  <ellipse cx="250" cy="146" rx="62" ry="16" fill="url(#gold)"/>
+  <g><circle cx="222" cy="140" r="9" fill="url(#coin)"/><circle cx="244" cy="134" r="9" fill="url(#coin)"/><circle cx="268" cy="138" r="9" fill="url(#coin)"/><circle cx="286" cy="146" r="8" fill="url(#coin)"/><circle cx="210" cy="150" r="8" fill="url(#coin)"/></g>
+  <path d="M236 128 l8 -10 8 10 -8 10Z" fill="#ff4772"/><path d="M266 126 l6 -8 6 8 -6 8Z" fill="#59d0ff"/>
+  <rect x="186" y="148" width="128" height="62" rx="6" fill="url(#wood)"/>
+  <rect x="186" y="148" width="128" height="8" fill="url(#gold)"/>
+  <rect x="196" y="148" width="8" height="62" fill="url(#gold)"/><rect x="296" y="148" width="8" height="62" fill="url(#gold)"/>
+  <rect x="240" y="160" width="20" height="22" rx="3" fill="url(#gold)"/><circle cx="250" cy="169" r="3" fill="#5a3218"/>
+  <!-- spilled coins -->
+  <g><ellipse cx="150" cy="214" rx="10" ry="4" fill="url(#coin)"/><ellipse cx="340" cy="220" rx="10" ry="4" fill="url(#coin)"/><ellipse cx="356" cy="214" rx="9" ry="3.6" fill="url(#coin)"/></g>
+  <g fill="#fff" filter="url(#glow)"><path d="M210 96 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2Z"/><path d="M300 80 l1.6 5 5 1.6 -5 1.6 -1.6 5 -1.6 -5 -5 -1.6 5 -1.6Z"/></g>
+</svg>
