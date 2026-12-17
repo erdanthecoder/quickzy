@@ -183,7 +183,7 @@ export function playStory() {
           const grad = g.createLinearGradient(0, 0, W, H);
           grad.addColorStop(0, mode === 'quiz' ? '#ff4772' : mode === 'poll' ? '#12c9a6' : '#6b4cff'); grad.addColorStop(1, mode === 'quiz' ? '#ff8a2a' : mode === 'poll' ? '#2f9bff' : '#4a2fd6');
           g.fillStyle = grad; g.fillRect(0, 0, W, H);
-          g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '400 64px "Bricolage Grotesque", system-ui';
+          g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '800 64px "Rubik", system-ui';
           if (mode === 'slide') {
             g.fillText('How plants make food', W / 2, 150);
             g.font = '700 34px Figtree, system-ui'; g.textAlign = 'left';
@@ -266,17 +266,17 @@ export function playStory() {
         g.fillStyle = '#f3f0ff'; g.fillRect(0, 0, W, H);
         g.fillStyle = '#17133f'; g.fillRect(0, 0, W, 70);
         if (logoImg.complete) g.drawImage(logoImg, 16, 10, 50, 50);
-        g.fillStyle = '#fff'; g.font = '400 34px "Bricolage Grotesque", system-ui'; g.textAlign = 'left'; g.fillText('Quickzy', 76, 47);
+        g.fillStyle = '#fff'; g.font = '800 34px "Rubik", system-ui'; g.textAlign = 'left'; g.fillText('Quickzy', 76, 47);
         g.fillStyle = '#9b97c4'; g.font = '700 18px Figtree, system-ui'; g.fillText('quickzy.foo.ng', 820, 44);
         g.textAlign = 'center';
         if (step === 0) {
           const grad = g.createLinearGradient(0, 90, W, 400); grad.addColorStop(0, '#6b4cff'); grad.addColorStop(1, '#ff4772');
           g.fillStyle = grad; g.fillRect(40, 100, W - 80, 300);
-          g.fillStyle = '#fff'; g.font = '400 64px "Bricolage Grotesque", system-ui'; g.fillText('Make a quiz.', W / 2, 220);
+          g.fillStyle = '#fff'; g.font = '800 64px "Rubik", system-ui'; g.fillText('Make a quiz.', W / 2, 220);
           g.fillStyle = '#ffcd1f'; g.fillText('Play it like a game.', W / 2, 300);
           g.fillStyle = '#ffcd1f'; g.fillRect(380, 460, 260, 70); g.fillStyle = '#17133f'; g.font = '800 30px Figtree, system-ui'; g.fillText('Quickzy Pro', W / 2, 506);
         } else if (step === 1) {
-          g.fillStyle = '#17133f'; g.font = '400 48px "Bricolage Grotesque", system-ui'; g.fillText('Quickzy Pro', W / 2, 150);
+          g.fillStyle = '#17133f'; g.font = '800 48px "Rubik", system-ui'; g.fillText('Quickzy Pro', W / 2, 150);
           g.fillStyle = '#fff'; g.fillRect(260, 190, 500, 360); g.strokeStyle = '#d9d4f5'; g.lineWidth = 3; g.strokeRect(260, 190, 500, 360);
           g.textAlign = 'left'; g.fillStyle = '#6b6890'; g.font = '700 20px Figtree, system-ui';
           const card = '4242 4242 4242 4242'.slice(0, Math.floor(k * 1.8 * 19));
@@ -286,12 +286,12 @@ export function playStory() {
           g.fillStyle = '#fff'; g.font = '800 28px Figtree, system-ui'; g.textAlign = 'center';
           g.fillText(k > 0.75 ? '✓ Welcome to Pro!' : 'Start my free week', 510, 485);
         } else {
-          g.fillStyle = '#17133f'; g.font = '400 46px "Bricolage Grotesque", system-ui'; g.fillText('Unlocked for you', W / 2, 140);
+          g.fillStyle = '#17133f'; g.font = '800 46px "Rubik", system-ui'; g.fillText('Unlocked for you', W / 2, 140);
           [['Presentation+', '#6b4cff', 'Slides with live polls and graphs'], ['Quizzes', '#ff4772', 'Ten game modes, homework, reports']].forEach(([t, c, sub], i) => {
             const x = 110 + i * 420; const pop = Math.min(1, Math.max(0, k * 2 - i * 0.5));
             g.save(); g.translate(x + 190, 330); g.scale(0.6 + pop * 0.4, 0.6 + pop * 0.4); g.globalAlpha = pop;
             g.fillStyle = c; g.fillRect(-190, -120, 380, 240);
-            g.fillStyle = '#fff'; g.font = '400 44px "Bricolage Grotesque", system-ui'; g.fillText(t, 0, -10);
+            g.fillStyle = '#fff'; g.font = '800 44px "Rubik", system-ui'; g.fillText(t, 0, -10);
             g.font = '700 20px Figtree, system-ui'; g.fillText(sub, 0, 40); g.font = '800 30px Figtree, system-ui'; g.fillText('✓ Unlocked', 0, 95);
             g.restore();
           });

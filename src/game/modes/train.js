@@ -481,7 +481,7 @@ function mountPlayer2D(game) {
     ctx.fillStyle = pg; rr(ctx, plx, ply, pw, phh, 8); ctx.fill();
     ctx.strokeStyle = '#6a5016'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#2a1d0a'; ctx.textAlign = 'center';
-    ctx.font = `400 ${Math.round(phh * 0.5)}px "Bricolage Grotesque", system-ui`;
+    ctx.font = `800 ${Math.round(phh * 0.5)}px "Rubik", system-ui`;
     ctx.fillText(km(myM), plx + pw / 2, ply + phh * 0.62);
     ctx.font = `800 ${Math.round(phh * 0.17)}px Figtree, system-ui`;
     ctx.fillText(moving ? 'FULL STEAM' : 'STOPPED · NEED COAL', plx + pw / 2, ply + phh * 0.88);
@@ -573,7 +573,7 @@ function mountScreen2D(el, { ref }) {
     // the standings, top right
     const bw = Math.min(300, w * 0.28); const bx = w - bw - 18; let by = hh * 0.08;
     ctx.fillStyle = 'rgba(15,12,40,.72)'; rr(ctx, bx, by, bw, 34 + list.length * 34, 12); ctx.fill();
-    ctx.fillStyle = '#ffcd1f'; ctx.font = '400 18px "Bricolage Grotesque", system-ui'; ctx.fillText('Farthest trains', bx + 14, by + 18);
+    ctx.fillStyle = '#ffcd1f'; ctx.font = '800 18px "Rubik", system-ui'; ctx.fillText('Farthest trains', bx + 14, by + 18);
     by += 34;
     list.forEach((p, i) => {
       drawBlook(ctx, p.blook, bx + 26, by + 16, 24);

@@ -34,7 +34,7 @@ export function drawLogo(ctx, x, y, size, alpha = 1) {
 /** The word "Quickzy" in the brand look: white "Quick", yellow "zy". */
 export function drawWordmark(ctx, x, y, size, { align = 'left', dark = false } = {}) {
   ctx.save();
-  ctx.font = `800 ${size}px "Bricolage Grotesque", Figtree, system-ui, sans-serif`;
+  ctx.font = `800 ${size}px "Rubik", Figtree, system-ui, sans-serif`;
   ctx.textBaseline = 'middle';
   const a = ctx.measureText('Quick').width; const b = ctx.measureText('zy').width;
   let sx = x;

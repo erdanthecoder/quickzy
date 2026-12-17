@@ -35,8 +35,8 @@
   --shadow: 0 1px 2px rgba(21, 18, 31, 0.04), 0 10px 30px -16px rgba(21, 18, 31, 0.18);
   --shadow-lift: 0 2px 4px rgba(21, 18, 31, 0.05), 0 22px 44px -20px rgba(21, 18, 31, 0.3);
 
-  --display: 'Unbounded', 'Onest', system-ui, sans-serif;
-  --sans: 'Onest', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: 'Rubik', system-ui, sans-serif;
+  --sans: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 :root[data-theme="dark"] {

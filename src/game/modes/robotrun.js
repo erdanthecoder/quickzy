@@ -352,7 +352,7 @@ export function mountPlayer(game) {
     ctx.restore();
     // distance in big type
     ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.font = '400 30px "Bricolage Grotesque", system-ui';
+    ctx.font = '800 30px "Rubik", system-ui';
     ctx.fillText(`${Math.floor(bot.d)} m`, 16, 12);
   });
 

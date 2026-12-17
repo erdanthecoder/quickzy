@@ -502,7 +502,7 @@ export function mountPlayer(game) {
       ctx.fillRect(0, 0, view.w, view.h);
       ctx.fillStyle = '#fff';
       ctx.textAlign = 'center';
-      ctx.font = '400 34px "Bricolage Grotesque", system-ui';
+      ctx.font = '800 34px "Rubik", system-ui';
       ctx.fillText(killer ? `Tagged by ${killer}` : 'Tagged', view.w / 2, view.h / 2 - 10);
       ctx.font = '800 16px Figtree, system-ui';
       ctx.fillText(`Back in ${Math.max(0, Math.ceil((deadUntil - live.now()) / 1000))}`, view.w / 2, view.h / 2 + 24);
