@@ -411,6 +411,9 @@ if (which === 'arcade' || which === 'all') {
       say('train: the coal burns and the train travels');
       await cara.waitForFunction(() => Number(document.querySelectorAll('.hud-cell')[2].innerText.replace(/\D/g, '')) >= 1000, null, { timeout: 15000 })
         .catch(() => fail('train: should have travelled 1 km'));
+      say('train: FULL steam on the regulator');
+      await cara.click('.tr-reg-btn.is-full');
+      await cara.waitForSelector('.tr-reg-btn.is-full.is-on');
       await dev.waitForTimeout(1500);
       await cara.screenshot({ path: `${SHOTS}/train.png` });
       await dev.screenshot({ path: `${SHOTS}/train-wide.png` });
@@ -674,7 +677,7 @@ if (which === 'invite' || which === 'all') {
   const pal = await newPage('pal', { width: 390, height: 800 });
   await pal.goto(`${BASE}/?ref=${inviter}`);
   await pal.goto(`${BASE}/signup`);
-  await pal.fill('input[type=email]', 'pal@example.com');
+  await pal.fill('input[type=email]', `pal${Date.now()}@example.com`);
   const ppw = pal.locator('input[type=password]');
   await ppw.nth(0).fill('Friendly-Pass-7');
   await ppw.nth(1).fill('Friendly-Pass-7');

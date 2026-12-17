@@ -94,7 +94,7 @@ test('candy: a jammed machine makes nothing until it is fixed; a sugar rush pays
   assert.equal(p.extra.cash, c2, 'no catching after the rush ends');
 });
 
-const { createHost: trainHost, burn } = await import('../../src/game/modes/train.js');
+const { createHost: trainHost, burn, REG, metresPerCoal } = await import('../../src/game/modes/train.js');
 
 test('train: a right answer is 2 coal, a coal burns 3 s and carries 500 m', () => {
   const { host, add } = setup(trainHost);
@@ -196,4 +196,29 @@ test('grand prix solo: computer drivers pit before the cliff and ease off when f
   const count = (gap) => { grants.length = 0; const bb = solo.newBot(solo.BOTS[0], () => 0.5); for (let i = 0; i < 400; i++) solo.driveBot(host, { extra: { m: 0, v: 0, fuel: 0, tyre: 100, ers: 0, boost: 0, pit: 0 } }, bb, 0.25, { gap, rnd: () => 0.5 }); return grants.length; };
   assert.ok(count(1200) < count(0));
   assert.ok(count(-1200) > count(0));
+});
+
+test('train: the regulator trades speed for distance per coal', () => {
+  assert.ok(metresPerCoal('eco') > metresPerCoal('run') && metresPerCoal('run') > metresPerCoal('full'), 'ECO goes farthest on a coal');
+  assert.ok(REG.full.speed > REG.run.speed && REG.run.speed > REG.eco.speed, 'FULL is fastest');
+  // 10 seconds with plenty of coal: FULL covers the most ground
+  const go = (reg, coal, secs) => { const e = { coal, fire: 0, m: 0, reg }; burn(e, secs); return e.m; };
+  assert.ok(go('full', 20, 10) > go('run', 20, 10) && go('run', 20, 10) > go('eco', 20, 10));
+  // two coal and a long wait: ECO gets farthest
+  assert.ok(go('eco', 2, 60) > go('run', 2, 60) && go('run', 2, 60) > go('full', 2, 60));
+  // the host only takes a real setting
+  const { host, add } = setup(trainHost);
+  const p = add('p');
+  host.act(p, { k: 'r', a: 'warp' });
+  assert.equal(p.extra.reg, 'run');
+  host.act(p, { k: 'r', a: 'full' });
+  assert.equal(p.extra.reg, 'full');
+});
+
+const { ringSpeed, RING } = await import('../../src/game/modes/skyrace.js');
+test('sky race: rings in a row make each burst faster, up to a cap the host still believes', () => {
+  assert.equal(ringSpeed(1), RING.base);
+  assert.ok(ringSpeed(3) > ringSpeed(2) && ringSpeed(2) > ringSpeed(1));
+  assert.equal(ringSpeed(50), RING.max);
+  assert.ok(RING.max < 52, 'under the host speed limit');
 });

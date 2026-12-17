@@ -301,7 +301,7 @@ function drawLedge(ctx, f, x, y, t, alpha = 1) {
     rr(ctx, x - wob / 2, y - wob / 2, f.w + wob, H + 6 + wob / 2, 10); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.45)'; rr(ctx, x + 8, y + 3, f.w * 0.4, 4, 2); ctx.fill();
     ctx.fillStyle = '#20a85f'; rr(ctx, x, y + H, f.w, 6, 3); ctx.fill();
-    ctx.fillStyle = '#17133f'; ctx.font = '900 10px Figtree, system-ui'; ctx.textAlign = 'center'; ctx.fillText('BOING', x + f.w / 2, y + 14);
+    ctx.fillStyle = '#17133f'; ctx.font = '900 10px Nunito, system-ui'; ctx.textAlign = 'center'; ctx.fillText('BOING', x + f.w / 2, y + 14);
     ctx.globalAlpha = 1;
     return;
   }
@@ -404,7 +404,7 @@ function drawProps(ctx, f, x, y, t) {
       ctx.fillStyle = '#ff4772'; ctx.beginPath(); ctx.arc(px + 4, y - 14, 2.5, 0, Math.PI * 2); ctx.arc(px - 6, y - 10, 2.5, 0, Math.PI * 2); ctx.fill();
     } else {
       ctx.fillStyle = '#8a5a2b'; ctx.fillRect(px - 2, y - 22, 4, 22); ctx.fillRect(px - 12, y - 24, 24, 9);
-      ctx.fillStyle = '#fff'; ctx.font = '700 7px Figtree, system-ui'; ctx.textAlign = 'center'; ctx.fillText('UP!', px, y - 17);
+      ctx.fillStyle = '#fff'; ctx.font = '700 7px Nunito, system-ui'; ctx.textAlign = 'center'; ctx.fillText('UP!', px, y - 17);
     }
   } else if (L === 1) {
     // mushrooms and tiny pines
@@ -791,7 +791,7 @@ export function mountPlayer(game) {
       ctx.font = '800 44px "Rubik", system-ui';
       ctx.fillText(banner.text, 0, -14);
       ctx.fillStyle = '#fff';
-      ctx.font = '800 18px Figtree, system-ui';
+      ctx.font = '800 18px Nunito, system-ui';
       ctx.fillText(banner.sub, 0, 28);
       ctx.restore();
     }

@@ -45,10 +45,10 @@ const boardTex = (T) => {
     const q = w / 4;
     g.fillStyle = '#17133f'; g.fillRect(0, 0, q, hh); drawLogoBoard(g, 6, 4, q - 12, hh - 8, { bg: '#17133f', border: null });
     g.fillStyle = '#ffcd1f'; g.fillRect(q, 0, q, hh);
-    g.fillStyle = '#17133f'; g.font = '900 34px Figtree, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ANSWER FAST', q * 1.5, hh / 2 + 2);
+    g.fillStyle = '#17133f'; g.font = '900 34px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ANSWER FAST', q * 1.5, hh / 2 + 2);
     g.fillStyle = '#6b4cff'; g.fillRect(q * 2, 0, q, hh); drawLogo(g, q * 2 + 36, hh / 2, hh - 10); drawWordmark(g, q * 2 + 70, hh / 2 + 1, 34);
     g.fillStyle = '#ff4772'; g.fillRect(q * 3, 0, q, hh);
-    g.fillStyle = '#fff'; g.font = '900 34px Figtree, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('QUICKZY GP', q * 3.5, hh / 2 + 2);
+    g.fillStyle = '#fff'; g.font = '900 34px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('QUICKZY GP', q * 3.5, hh / 2 + 2);
   };
   const t = canvasTex(T, 1024, 64, paint, { repeat: [1, 1] });
   onLogo(() => { paint(t.image.getContext('2d'), 1024, 64); t.needsUpdate = true; });
@@ -60,7 +60,7 @@ const glowTex = (T) => canvasTex(T, 64, 64, (g, w) => {
 });
 function labelTex(T, text, bg = 'rgba(23,19,63,.85)') {
   return canvasTex(T, 256, 64, (g, w, hh) => {
-    g.font = '800 30px Figtree, system-ui, sans-serif';
+    g.font = '800 30px Nunito, system-ui, sans-serif';
     const tw = Math.min(w - 8, g.measureText(text).width + 28);
     g.fillStyle = bg; g.beginPath(); g.roundRect((w - tw) / 2, 8, tw, hh - 16, 16); g.fill();
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, hh / 2 + 1);
@@ -292,7 +292,7 @@ export function createCircuit(T, canvas, { tv = false } = {}) {
     g.fillStyle = '#17133f'; g.fillRect(0, 0, w, hh);
     drawLogo(g, 60, hh / 2, hh - 12); drawLogo(g, w - 60, hh / 2, hh - 12);
     const ww = drawWordmark(g, w / 2 - 130, hh / 2 + 3, 62);
-    g.fillStyle = '#fff'; g.font = '900 52px Figtree, system-ui, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText('GRAND PRIX', w / 2 - 130 + ww + 18, hh / 2 + 3);
+    g.fillStyle = '#fff'; g.font = '900 52px Nunito, system-ui, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText('GRAND PRIX', w / 2 - 130 + ww + 18, hh / 2 + 3);
   };
   const bannerTex = canvasTex(T, 1024, 96, paintBanner);
   onLogo(() => { paintBanner(bannerTex.image.getContext('2d'), 1024, 96); bannerTex.needsUpdate = true; });

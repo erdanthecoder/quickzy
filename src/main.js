@@ -272,7 +272,12 @@ onRoute(async (match, mod, query, keep) => {
 
 async function boot() {
   session.setPrefs({});
-  import('./services/invite.js').then((m) => m.captureRef()).catch(() => {});
+  // remember who invited this visitor right away: someone who taps "Sign up"
+  // before the rest of the page has loaded must still get their gift
+  try {
+    const ref = new URLSearchParams(location.search).get('ref');
+    if (ref && /^[A-Za-z0-9]{10,40}$/.test(ref) && !localStorage.getItem('quickzy.ref')) localStorage.setItem('quickzy.ref', ref);
+  } catch { /* private mode */ }
   import('./ui/install.js').then((m) => m.setupInstall()).catch(() => {});
   // the Quickzy app is not for phones: send them to the website instead
   if ((location.pathname === '/app' || location.pathname === '/app/') && !windowsLink() && !navigator.webdriver) history.replaceState(null, '', '/');
