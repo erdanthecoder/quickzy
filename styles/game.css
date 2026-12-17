@@ -687,7 +687,7 @@ body.in-game { background: var(--night); color: #fff; overscroll-behavior: none;
 .pz-root > .pz-bake { position: sticky; top: 56px; z-index: 4; }
 
 /* ---- Train Travel: the regulator (1.5) ---- */
-.tr-reg-wrap { position: absolute; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 6; }
+.tr-reg-wrap { position: absolute; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 4; }
 .tr-reg { display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 16px; background: linear-gradient(#4a3424, #2a1c12); box-shadow: inset 0 1px 0 #ffffff22, 0 8px 20px rgba(0,0,0,.45); border: 2px solid #b8952f; }
 .tr-reg-name { padding: 0 8px 0 6px; font: 900 10px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: #e8cf8a; writing-mode: vertical-rl; transform: rotate(180deg); }
 .tr-reg-btn { display: grid; justify-items: center; min-width: 74px; padding: 6px 10px; border: none; border-radius: 11px; font: inherit; cursor: pointer; color: #e8dccb; background: rgba(255,255,255,.06); transition: background .15s, transform .1s; }
