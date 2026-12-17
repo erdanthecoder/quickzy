@@ -146,7 +146,7 @@ export default async function Home() {
 
     h('section', { class: 'hx-features hx-reveal' },
       ...[
-        ['/app', 'download', '#16c39a', 'Plays offline', 'Solo quizzes on the bus or a plane. For phones and Windows.'],
+        ['/languages', 'globe', '#16c39a', 'Languages of the World', 'Say hello in 14 languages: 16 levels of quick games. New!'],
         [signedIn() || !proOpen() ? '/present' : '/pro', 'chart', '#ff5d5d', 'Slides that ask back', 'Teach with slides and drop a live question in the middle.'],
         ['/blooks', 'star', '#ffc53d', 'Collect blooks', 'Earn coins by playing, open packs, find the legendaries.'],
         ['/teachers', 'check', '#3d8bff', 'Safe for schools', 'No ads, no chat. Players only see names and scores.'],

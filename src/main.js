@@ -28,6 +28,8 @@ route('/tedqiqat', () => import('./pages/scientio.js'), { chrome: false });
 route('/quiz/:id', () => import('./pages/quiz.js'));
 route('/practice/:id', () => import('./pages/practice.js'), { chrome: false });
 route('/app', () => import('./pages/app.js'), { chrome: false });
+route('/app/languages', () => import('./pages/languages.js'), { chrome: false });
+route('/languages', () => import('./pages/languages.js'), { chrome: false });
 route('/app/play/:id', () => import('./pages/practice.js').then((m) => ({ default: (ctx) => m.default({ ...ctx, params: { ...ctx.params, offline: true } }) })), { chrome: false });
 route('/new', () => import('./pages/create.js'), { auth: true });
 route('/create', () => import('./pages/editor.js'), { auth: true });

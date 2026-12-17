@@ -37,7 +37,7 @@ export default async function QuickzyApp() {
   // Windows computers can download the real desktop app (it isn't shown inside that app)
   const onWindows = /Windows/i.test(navigator.userAgent) && !/Electron/i.test(navigator.userAgent);
   const winBtn = onWindows ? h('a', { class: 'app-win', href: '/download/Quickzy-Windows.zip', download: 'Quickzy-Windows.zip', title: 'Open the zip, run Quickzy-Setup. If Windows says it protected your PC, choose More info, then Run anyway.' },
-    h('span', { 'aria-hidden': 'true', innerHTML: '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M3 5.5 10.5 4.5v7H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>' }), 'Download for Windows') : null;
+    h('span', { 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M3 5.5 10.5 4.5v7H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>' }), 'Download for Windows') : null;
 
   const tabs = h('div', { class: 'app-tabs', role: 'tablist' });
   const grid = h('div', { class: 'app-grid' });
@@ -92,6 +92,10 @@ export default async function QuickzyApp() {
           modes),
         h('div', { class: 'app-hero-art', 'aria-hidden': 'true' },
           h('div', { class: 'app-phone' }, h('div', { class: 'app-phone-screen' }, h('span', { class: 'app-phone-logo' }, logo()), h('i'), h('i'), h('i'), h('i'))))),
+      h('a', { class: 'app-lang', href: '/app/languages', onclick: (e) => { e.preventDefault(); sfx('pick'); navigate('/app/languages'); } },
+        h('span', { class: 'app-lang-globe', 'aria-hidden': 'true' }, icon('globe', { size: 30 })),
+        h('span', { class: 'grow' }, h('small', {}, 'New · 16 levels'), h('b', {}, 'Languages of the World'), h('span', {}, 'Match, flip, spell and sort your way around the world. Works with no internet.')),
+        h('span', { class: 'app-lang-go' }, 'Play', icon('arrowRight', { size: 16 }))),
       h('div', { class: 'app-tools' }, tabs, search),
       grid,
       h('footer', { class: 'app-foot' },
