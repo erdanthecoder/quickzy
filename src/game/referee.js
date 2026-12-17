@@ -18,6 +18,20 @@ const INTRO_MS = (q) => (q.video && q.video.end > q.video.start
   : Math.min(5000, 2500 + q.text.length * 25));
 const GRACE_MS = 600;               // network leeway after the timer hits zero
 
+// Classic power-ups: each player can use each one once a game, while a
+// question is open and before they answer.
+//   1 Double points   this answer scores twice (a wrong one still scores 0)
+//   2 50/50           two wrong answers disappear (choice questions only)
+//   3 Streak shield   a wrong answer, or none, keeps your streak going
+export const POWERS = { 1: 'x2', 2: 'half', 3: 'shield' };
+/** Which wrong options a 50/50 hides: two of them, never all the wrong ones. */
+export function halfHide(nOptions, right, rnd = Math.random) {
+  const wrong = [];
+  for (let i = 0; i < nOptions; i++) if (i !== right) wrong.push(i);
+  for (let i = wrong.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [wrong[i], wrong[j]] = [wrong[j], wrong[i]]; }
+  return wrong.slice(0, Math.min(2, wrong.length - 1)).sort((a, b) => a - b);
+}
+
 function shuffle(list) {
   const out = [...list];
   for (let i = out.length - 1; i > 0; i--) {
@@ -52,7 +66,7 @@ export async function createReferee({ pin, meta: initialMeta, quiz, key, onChang
 
   const record = (uid, p) => ({
     uid, name: p.name, blook: p.blook, at: p.at || 0,
-    score: 0, correct: 0, answered: 0, streak: 0, best: 0, lastAnsAt: 0, extra: {},
+    score: 0, correct: 0, answered: 0, streak: 0, best: 0, lastAnsAt: 0, extra: {}, pu: '', pOn: null,
   });
 
   /* ------------------------------------------------------ resume */
@@ -78,7 +92,7 @@ export async function createReferee({ pin, meta: initialMeta, quiz, key, onChang
       if (!players.has(uid)) {
         const r = record(uid, p);
         const s = saved[uid];
-        if (s) Object.assign(r, { score: s.s || 0, correct: s.c || 0, answered: s.n || 0, streak: s.st || 0, best: s.b || 0 });
+        if (s) Object.assign(r, { score: s.s || 0, correct: s.c || 0, answered: s.n || 0, streak: s.st || 0, best: s.b || 0, pu: typeof s.pu === 'string' ? s.pu : '' });
         players.set(uid, r);
         if (nTeams && teamOf[uid] === undefined) { teamOf[uid] = smallestTeam(teamOf, nTeams); teamsDirty = true; }
         if (modeHost && modeHost.join) modeHost.join(r);
@@ -107,7 +121,7 @@ export async function createReferee({ pin, meta: initialMeta, quiz, key, onChang
     list.forEach((p, i) => {
       if (!dirty.has(p.uid) && p.rank === i + 1) return;
       p.rank = i + 1;
-      updates[`me/${p.uid}`] = { s: p.score, r: i + 1, of: list.length, c: p.correct, n: p.answered, st: p.streak, b: p.best, ...(p.meExtra || {}) };
+      updates[`me/${p.uid}`] = { s: p.score, r: i + 1, of: list.length, c: p.correct, n: p.answered, st: p.streak, b: p.best, ...(p.meExtra || {}), ...(p.pu ? { pu: p.pu } : {}) };
     });
     dirty.clear();
     updates.top = list.slice(0, 5).map((p) => ({ u: p.uid, n: p.name, b: p.blook, s: p.score }));
@@ -142,6 +156,7 @@ export async function createReferee({ pin, meta: initialMeta, quiz, key, onChang
     const q = pub[i];
     answers = new Map();
     closed = false;
+    for (const p of players.values()) p.pOn = null;
     const now = live.now();
     const intro = INTRO_MS(q);
     cur = { n, i, total: order.length, phase: 'intro', q, introEnds: now + intro };
@@ -179,6 +194,30 @@ export async function createReferee({ pin, meta: initialMeta, quiz, key, onChang
     tick();
   }
 
+  /** A player uses a power-up on the open question. */
+  function onPower(p, act) {
+    if (arcade || meta.settings.powers === false || act.k !== 'pw') return;
+    const code = POWERS[act.a];
+    if (!code || !cur || cur.phase !== 'open' || closed || answers.has(p.uid)) return;
+    if (p.pu.split(',').includes(code)) return;
+    const q = cur.q;
+    if (code === 'half' && !(q.type === 'mc' && q.options && q.options.length >= 3)) return;
+    if (code !== 'half' && (q.type === 'poll' || q.type === 'fact')) return;
+    p.pu = p.pu ? `${p.pu},${code}` : code;
+    p.pOn = { ...(p.pOn || {}), q: cur.i, [code]: true };
+    if (code === 'half') p.meExtra = { ...(p.meExtra || {}), ph: [cur.n, ...halfHide(q.options.length, key[cur.i])] };
+    dirty.add(p.uid);
+    writeScores().catch(() => {});
+    emit();
+  }
+  if (!arcade) {
+    unsubs.push(live.onChild(P('act'), (_, act) => {
+      if (resumed && act && act.t < bornAt) return;
+      const p = act && players.get(act.u);
+      if (p && meta.status === 'play') onPower(p, act);
+    }));
+  }
+
   async function closeQuestion() {
     if (closed || !cur) return;
     closed = true;
@@ -193,13 +232,18 @@ export async function createReferee({ pin, meta: initialMeta, quiz, key, onChang
     before.forEach((p, i) => { p.prevRank = i + 1; p.prevScore = p.score; });
     for (const p of players.values()) {
       const a = answers.get(p.uid);
+      const on = p.pOn && p.pOn.q === cur.i ? p.pOn : {};
+      const kept = p.streak;
       if (!a) {
-        if (q.type !== 'poll' && q.type !== 'fact') { p.streak = 0; dirty.add(p.uid); }
-        results[p.uid] = { ok: false, none: true, pts: 0 };
+        if (q.type !== 'poll' && q.type !== 'fact' && !on.shield) { p.streak = 0; dirty.add(p.uid); }
+        results[p.uid] = { ok: false, none: true, pts: 0, saved: Boolean(on.shield && kept) };
         continue;
       }
-      const res = mark(p, cur.i, a.c, Math.max(0, a.t - cur.startAt), q.time);
-      results[p.uid] = { ok: res.correct, poll: Boolean(res.poll), pts: res.pts, ms: Math.max(0, a.t - cur.startAt) };
+      const res = mark(p, cur.i, a.c, Math.max(0, a.t - cur.startAt), q.time, on.x2 ? 2 : 1);
+      // the shield keeps the streak a wrong answer would have broken
+      const saved = Boolean(on.shield && !res.correct && !res.poll && kept);
+      if (saved) p.streak = kept;
+      results[p.uid] = { ok: res.correct, poll: Boolean(res.poll), pts: res.pts, ms: Math.max(0, a.t - cur.startAt), x2: Boolean(on.x2 && res.correct), saved };
       if (res.correct) right += 1;
       if (q.type === 'mc' || q.type === 'poll') counts[a.c] += 1;
       if (q.type === 'tf') counts[a.c ? 0 : 1] += 1;
@@ -213,7 +257,7 @@ export async function createReferee({ pin, meta: initialMeta, quiz, key, onChang
     const extra = { cur };
     for (const p of players.values()) {
       const r = results[p.uid];
-      p.meExtra = { q: cur.n, ok: r.ok, pts: r.pts, none: Boolean(r.none), poll: Boolean(r.poll), ms: r.ms || 0, pr: p.prevRank || 0 };
+      p.meExtra = { q: cur.n, ok: r.ok, pts: r.pts, none: Boolean(r.none), poll: Boolean(r.poll), ms: r.ms || 0, pr: p.prevRank || 0, ...(r.x2 ? { x2: true } : {}), ...(r.saved ? { sv: true } : {}) };
       dirty.add(p.uid);
     }
     await writeScores(extra);

@@ -705,3 +705,30 @@ body.in-game { background: var(--night); color: #fff; overscroll-behavior: none;
 
 /* ---- Robot Run: the Duck button sits on the left, under the left thumb (1.5) ---- */
 .touch-btn.is-right.is-low { right: auto; left: 22px; background: rgba(255, 46, 109, 0.9); color: #fff; }
+
+/* Classic power-ups */
+.pow-bar { display: flex; gap: 10px; justify-content: center; margin: 4px 0 12px; }
+.pow-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 78px; padding: 8px 12px 6px;
+  border: 2px solid rgba(255,255,255,.35); border-radius: 16px; background: rgba(255,255,255,.12); color: #fff;
+  font: 800 1rem var(--display); cursor: pointer; transition: transform .15s, background .15s, opacity .2s;
+  box-shadow: 0 4px 0 rgba(0,0,0,.25);
+}
+.pow-btn small { font: 700 .72rem var(--sans); opacity: .9; }
+.pow-glyph { font-size: 1.35rem; line-height: 1.1; }
+.pow-btn:hover:not(:disabled) { transform: translateY(-2px); background: rgba(255,255,255,.22); }
+.pow-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.pow-btn.is-x2 { border-color: #ffcd1f; }
+.pow-btn.is-half { border-color: #2f9bff; }
+.pow-btn.is-shield { border-color: #12c9a6; }
+.pow-btn:disabled { opacity: .38; cursor: default; box-shadow: none; }
+.pow-btn.is-on { opacity: 1; background: #ffcd1f; color: #17133f; border-color: #fff; animation: pow-pop .5s ease; }
+.pow-btn.is-shield.is-on { background: #12c9a6; }
+.pow-btn.is-half.is-on { background: #2f9bff; color: #fff; }
+@keyframes pow-pop { 40% { transform: scale(1.15); } }
+.pad .pad-btn.is-gone { opacity: .14 !important; filter: grayscale(1); transform: scale(.92); pointer-events: none; box-shadow: none; transition: opacity .3s, transform .3s, filter .3s; }
+.pad .pad-btn.is-gone > * { visibility: hidden; }
+.pow-pill { margin: 4px auto; font-weight: 800; }
+.pow-pill.is-x2 { background: #ffcd1f; color: #17133f; }
+.pow-pill.is-shield { background: #12c9a6; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .pow-btn.is-on { animation: none; } }

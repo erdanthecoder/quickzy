@@ -287,6 +287,15 @@ if (which === 'classic' || which === 'all') {
     });
     if (q === 0) await host.screenshot({ path: `${SHOTS}/question.png` });
     if (q === 0) await ana.screenshot({ path: `${SHOTS}/player-question.png` });
+    if (q === 0) {
+      say('classic: power-ups: 50/50 hides two wrong answers, Double scores twice');
+      await ana.click('.pow-btn.is-half');
+      await ana.waitForFunction(() => document.querySelectorAll('.pad-btn.is-gone').length === 2, null, { timeout: 8000 });
+      if (await ana.locator('.pad-btn.is-gone:has-text("Jupiter")').count()) fail('50/50 hid the right answer');
+      await ana.click('.pow-btn.is-x2');
+      await ana.screenshot({ path: `${SHOTS}/player-powers.png` });
+    }
+    if (q === 1 && (await ana.locator('.pow-btn.is-half:not([disabled])').count())) fail('50/50 can be used only once');
     await answer(ana, true);
     await answer(ben, false);
     await host.waitForSelector('.reveal-sum', { timeout: 15000 });
@@ -295,6 +304,7 @@ if (which === 'classic' || which === 'all') {
     const isPoll = q === 6;
     if (!isPoll && v !== 'Correct') fail(`Ana should be right, saw "${v}"`);
     if (!isPoll && (await ben.locator('.verdict h2').innerText()) !== 'Not quite') fail('Ben should be wrong');
+    if (q === 0 && !(await ana.locator('.pow-pill.is-x2').count())) fail('Double points should show on Ana\'s verdict');
     if (q === 0) { await host.screenshot({ path: `${SHOTS}/reveal.png` }); await ana.screenshot({ path: `${SHOTS}/player-right.png` }); await ben.screenshot({ path: `${SHOTS}/player-wrong.png` }); }
     await host.click('.host-foot button.btn-main');
     await host.waitForSelector('.board');

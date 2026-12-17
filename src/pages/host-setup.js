@@ -39,6 +39,7 @@ export default async function HostSetup({ params }) {
     lateJoin: saved.lateJoin !== false,
     randomNames: Boolean(saved.randomNames),
     showText: saved.showText !== false,
+    powers: saved.powers !== false,
     teams: [0, 2, 3, 4].includes(saved.teams) ? saved.teams : 0,
   };
 
@@ -76,6 +77,10 @@ export default async function HostSetup({ params }) {
         ? opt('Game length', 'The game ends for everyone when the time runs out.',
           segmented(plan.minutes.map((d) => [d, `${d} min`]), s.minutes, (v) => { s.minutes = v; }))
         : null,
+      m.kind === 'paced'
+        ? opt('Power-ups', s.powers ? 'Every player gets three, once each: Double points, 50/50 (two wrong answers vanish) and Streak shield.' : 'No power-ups: every question is played straight.',
+          toggle(s.powers, (v) => { s.powers = v; drawOptions(); }))
+        : null,
       opt('Shuffle questions', m.kind === 'arcade' ? 'Arcade games always give each player their own order.' : 'Ask the questions in a random order.',
         m.kind === 'arcade' ? h('span', { class: 'pill' }, 'Always') : toggle(s.shuffle, (v) => { s.shuffle = v; })),
       opt('Show answers on devices', 'Players see the answer text on their own screen, not only the colours and shapes. Best when the big screen is hard to read.',
@@ -99,6 +104,7 @@ export default async function HostSetup({ params }) {
           speed: s.speed, minutes: m.fixedMinutes || (m.kind === 'arcade' ? s.minutes : 0), shuffle: m.kind === 'arcade' ? true : s.shuffle,
           lateJoin: s.lateJoin, randomNames: s.randomNames, showText: s.showText, locked: false,
           ...(s.teams ? { teams: s.teams } : {}),
+          ...(m.kind === 'paced' && !s.powers ? { powers: false } : {}),
         },
       });
       navigate(`/lobby/${pin}`);
