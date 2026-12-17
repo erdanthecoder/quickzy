@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const { rollChest, createHost: treasureHost } = await import('../../src/game/modes/treasure.js');
-const { createHost: candyHost, costOf } = await import('../../src/game/modes/candy.js');
+const { rollChest, createHost: treasureHost, steps, SIZE, DIGS } = await import('../../src/game/modes/treasure.js');
+const { createHost: candyHost, costOf, FIX_TAPS, RUSH, rushCash } = await import('../../src/game/modes/candy.js');
 
 const setup = (make) => {
   const players = new Map(); const dirty = new Set();
@@ -12,16 +12,38 @@ const setup = (make) => {
   return { host, add };
 };
 
-test('treasure: chests only after a right answer, steals move gold', () => {
+test('treasure: digs only after a right answer, steals move gold', () => {
   const { host, add } = setup(treasureHost);
   const a = add('a', 0); const b = add('b', 200);
-  host.act(a, { k: 'c', a: 0 });
+  host.act(a, { k: 'd', a: 0 });
   assert.equal(a.score, 0);
   assert.equal(host.grant(a, false), 0);
-  assert.equal(host.grant(a, true), 1);
+  assert.equal(host.grant(a, true), DIGS);
   a.extra.steal = 'steal';
   host.act(a, { k: 't', h: 'b' });
   assert.ok(a.score > 0 && b.score < 200 && a.score + b.score === 200);
+});
+
+test('treasure: every hole tells you how far the treasure is, and digging it up pays a jackpot', () => {
+  const { host, add } = setup(treasureHost);
+  const a = add('a', 0);
+  assert.equal(steps(0, SIZE * SIZE - 1), 2 * (SIZE - 1));
+  assert.equal(steps(SIZE + 1, SIZE + 2), 1);
+  for (let i = 0; i < 4; i++) host.grant(a, true);
+  const t = a.extra.t;
+  const miss = t === 0 ? 1 : 0;
+  host.act(a, { k: 'd', a: miss });
+  assert.equal(a.extra.dug[miss], steps(miss, t), 'the hole shows the steps to the treasure');
+  host.act(a, { k: 'd', a: miss });
+  assert.equal(a.extra.ch, 2 * DIGS * 2 - 1, 'the same hole cannot be dug twice');
+  const before = a.score;
+  host.act(a, { k: 'd', a: t });
+  assert.equal(a.extra.found, 1);
+  assert.ok(a.score >= before + 120, 'a jackpot');
+  assert.notEqual(a.extra.t, t, 'a new treasure is buried somewhere else');
+  assert.deepEqual(a.extra.dug, {}, 'and the island is fresh');
+  host.act(a, { k: 'd', a: 99 });
+  assert.equal(a.extra.ch, 2 * DIGS * 2 - 2, 'off the island does nothing');
 });
 
 test('treasure: chest outcomes are sane', () => {
@@ -43,6 +65,33 @@ test('candy: machines cost cash and make candy', () => {
   assert.ok(costOf(0, 1) > costOf(0, 0));
   host.tick(1000); host.tick(2000);
   assert.ok(p.score >= 1);
+});
+
+test('candy: a jammed machine makes nothing until it is fixed; a sugar rush pays per candy caught', () => {
+  const players = new Map(); const dirty = new Set();
+  let r = 0; const seq = [0.0, 0.0];             // first two rolls: jam now, the first machine
+  const host = candyHost({ players, dirty, rnd: () => (r < seq.length ? seq[r++] : 0.99) });
+  const p = { uid: 'p', name: 'p', score: 0, extra: {} }; players.set('p', p); host.join(p);
+  for (let i = 0; i < 3; i++) host.grant(p, true);
+  host.act(p, { k: 'b', a: 0 });
+  host.tick(1000);
+  assert.equal(p.extra.jam, 0, 'the lollipop press jammed');
+  const s0 = p.score; host.tick(2000);
+  assert.equal(p.score, s0, 'a jammed factory makes nothing');
+  for (let i = 0; i < FIX_TAPS; i++) host.act(p, { k: 'f' });
+  assert.equal(p.extra.jam, -1, 'fixed');
+  host.tick(3000);
+  assert.ok(p.score > s0, 'making candy again');
+  // a rush: only while it lasts, and only up to the cap
+  host.act(p, { k: 'g' });
+  const cash = p.extra.cash;
+  assert.equal(cash, p.extra.cash);
+  const at = p.extra.rushAt; host.tick(at); assert.ok(p.extra.rushUntil > at, 'a rush started');
+  for (let i = 0; i < RUSH.max + 5; i++) host.act(p, { k: 'g' });
+  assert.equal(p.extra.cash, cash + RUSH.max * rushCash(p.extra.rate), 'capped at the rush size');
+  host.tick(at + RUSH.ms + 10);
+  const c2 = p.extra.cash; host.act(p, { k: 'g' });
+  assert.equal(p.extra.cash, c2, 'no catching after the rush ends');
 });
 
 const { createHost: trainHost, burn } = await import('../../src/game/modes/train.js');

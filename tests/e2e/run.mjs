@@ -416,10 +416,11 @@ if (which === 'arcade' || which === 'all') {
       await dev.screenshot({ path: `${SHOTS}/train-wide.png` });
     }
     if (mode === 'treasure') {
-      say('treasure: open a chest');
+      say('treasure: dig a hole on the island');
       await cara.evaluate(() => window.__quickzyTreasure.give());
-      await cara.click('.th-chest >> nth=1');
-      await cara.waitForSelector('.th-prize, .th-pick:not([hidden])', { timeout: 10000 });
+      await cara.click('.th-tile:not(.is-dug) >> nth=7');
+      await cara.waitForFunction(() => document.querySelector('.th-tile.is-dug, .th-jackpot, .th-pick:not([hidden])'), null, { timeout: 10000 })
+        .catch(() => fail('treasure: digging showed nothing'));
       await cara.screenshot({ path: `${SHOTS}/treasure-chest.png` });
     }
     if (mode === 'candy') {
@@ -436,7 +437,14 @@ if (which === 'arcade' || which === 'all') {
         .catch(() => fail('snowball: a right answer should give snowballs'));
       await cara.click('.sb-build');
       await cara.waitForSelector('.sb-target:not([disabled])', { timeout: 10000 }).catch(() => fail('snowball: Dev should be a target'));
+      // tap to aim, then let go when the marker is in the middle
       await cara.click('.sb-target >> nth=0');
+      await cara.waitForFunction(() => {
+        const m = document.querySelector('.sb-aim-mark');
+        if (!m || Math.abs(parseFloat(m.style.left) - 50) > 4) return false;
+        document.querySelector('.sb-target').click();
+        return true;
+      }, null, { timeout: 5000, polling: 'raf' });
       await cara.waitForFunction(() => /SPLAT/.test(document.querySelector('.flash-msg')?.innerText || ''), null, { timeout: 8000 })
         .catch(() => fail('snowball: hitting a rival with no walls should SPLAT'));
       await cara.waitForTimeout(500);
@@ -449,6 +457,11 @@ if (which === 'arcade' || which === 'all') {
       for (let i = 0; i < 6 && !(await cara.locator('.pz-serve.is-ready').count()); i++) { await ask(cara); await cara.waitForTimeout(1300); }
       await cara.waitForSelector('.pz-serve.is-ready', { timeout: 8000 }).catch(() => fail('pizza: no order became ready to serve'));
       await cara.click('.pz-serve.is-ready >> nth=0');
+      // into the oven: take it out when it is perfect
+      await cara.waitForFunction(() => document.querySelector('.pz-bake')?.dataset.bake === 'perfect', null, { timeout: 12000 })
+        .catch(() => fail('pizza: the oven never got to perfect'));
+      await cara.screenshot({ path: `${SHOTS}/pizza-oven.png` });
+      await cara.click('.pz-take');
       await cara.waitForFunction(() => Number(document.querySelector('.pz-stat b').innerText) >= 1, null, { timeout: 8000 })
         .catch(() => fail('pizza: serving did not count'));
       await cara.waitForTimeout(400);
