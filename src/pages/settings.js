@@ -704,8 +704,8 @@ function soundSection() {
 function installRow() {
   const r = h('div');
   import('../ui/install.js').then((m) => {
-    const draw = () => fill(r, m.installed() ? row('Quickzy app', 'You are using the Quickzy app. Nice!', h('span', { class: 'pill pill-ok' }, icon('check', { size: 14 }), 'Installed'))
-      : m.canInstall() ? row('Quickzy app', 'Play quizzes anywhere, even with no internet.', h('a', { class: 'btn btn-sm btn-main', href: '/app' }, icon('download', { size: 16 }), 'Get it')) : null);
+    const draw = () => fill(r, m.inDesktopApp() ? row('Quickzy for Windows', 'You are using the Windows app. It plays offline too.', h('span', { class: 'pill pill-ok' }, icon('check', { size: 14 }), 'Installed'))
+      : m.canInstall() ? row('Quickzy for Windows', 'Live games online; quizzes, games and Languages with no internet.', h('a', { class: 'btn btn-sm btn-main', href: '/app' }, icon('download', { size: 16 }), 'Get it')) : null);
     draw(); m.onInstallChange(draw);
   }).catch(() => {});
   return r;

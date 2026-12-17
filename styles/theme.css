@@ -441,3 +441,27 @@ html[data-motion="calm"] .ld-float, html[data-motion="calm"] .ld-ans, html[data-
 
 /* the splash in index.html: shown the moment the page opens, before any code runs */
 #boot-splash { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(900px 600px at 50% 36%, #3b23c9 0%, #1d1270 38%, #0c0830 75%, #07051c 100%); z-index: 1; }
+
+/* ======================================== Quickzy for Windows home (1.5) */
+/* a laptop, not a phone: the app is for Windows */
+.app-shell .app-phone { width: min(340px, 60vw); aspect-ratio: 16 / 10.5; border-radius: 18px; padding: 10px; transform: rotate(-4deg); }
+.app-shell .app-phone-screen { border-radius: 10px; grid-template-rows: 1fr auto; grid-template-columns: repeat(2, 1fr); padding: 14px; }
+.app-shell .app-phone-logo { grid-column: 1 / -1; }
+.app-shell .app-phone-logo .logo-mark { width: 30%; height: auto; }
+.app-shell .app-phone-screen i { height: 26px; }
+.app-shell .app-phone-screen i:nth-of-type(1) { background: #ff4772; } .app-shell .app-phone-screen i:nth-of-type(2) { background: #2f9bff; }
+.app-shell .app-phone-screen i:nth-of-type(3) { background: #ffcd1f; } .app-shell .app-phone-screen i:nth-of-type(4) { background: #12c9a6; }
+.app-shell .app-hero-art::after { content: ''; display: block; width: min(400px, 70vw); height: 14px; margin-top: -6px; border-radius: 4px 4px 16px 16px; background: linear-gradient(#4a4380, #221d47); transform: rotate(-4deg); box-shadow: 0 20px 40px rgba(0,0,0,.4); }
+.app-sec-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; margin: 28px 0 12px; }
+.app-sec-head h2 { margin: 0; font: 900 clamp(22px, 2.6vw, 28px) var(--display); color: #fff; }
+.app-sec-note { color: rgba(255,255,255,.65); font-weight: 700; font-size: 14px; }
+.app-online-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.app-on-card { position: relative; display: grid; gap: 4px; padding: 16px; border-radius: 18px; color: #fff; text-decoration: none; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 34%, #1d1650), #16113c); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); box-shadow: 0 10px 26px -14px var(--c); transition: transform .15s, box-shadow .15s; }
+a.app-on-card:hover { transform: translateY(-3px); box-shadow: 0 16px 34px -12px var(--c); }
+.app-on-ic { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 6px; border-radius: 12px; background: var(--c); box-shadow: inset 0 -3px 0 rgba(0,0,0,.2); }
+.app-on-card b { font: 800 17px var(--display); }
+.app-on-card small { color: rgba(255,255,255,.7); font-weight: 600; }
+.app-on-card.is-locked { filter: grayscale(1); opacity: .5; cursor: not-allowed; }
+.app-on-card.is-locked::after { content: '🔒'; position: absolute; right: 14px; top: 14px; font-size: 16px; }
+.app-status.is-off { background: rgba(255,71,114,.18); color: #ffb3c4; }
+@media (max-width: 860px) { .app-online-grid { grid-template-columns: repeat(2, 1fr); } }

@@ -1,41 +1,31 @@
-// install.js — "Install Quickzy" as an app: the browser's own install prompt
-// on Android and computers, and simple steps on iPhone and iPad.
+// install.js — the Quickzy app is for Windows only. Phones and tablets use
+// the website: there is no "install" or "add to home screen" offer on them.
 
-import { h } from './dom.js';
-import { modal } from './kit.js';
-import { icon, logo } from './icons.js';
-
-let deferred = null;
 const listeners = new Set();
-const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-export const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-/** Can we offer an install button right now? */
-export const canInstall = () => !installed() && (Boolean(deferred) || isIOS());
+const ua = () => navigator.userAgent || '';
+/** Inside the Quickzy for Windows app (the live site or the copy it ships with). */
+export const inDesktopApp = () => /Electron/i.test(ua()) || location.protocol === 'quickzy:';
+/** A phone or tablet. */
+export const isPhone = () => /iphone|ipad|ipod|android|mobi/i.test(ua()) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+/** A Windows computer in a normal browser: it can download Quickzy for Windows. */
+export const onWindows = () => /Windows/i.test(ua()) && !inDesktopApp() && !isPhone();
+/** Show "Get the app" here? Only on Windows. */
+export const canInstall = () => onWindows();
+export const WINDOWS_ZIP = '/download/Quickzy-Windows.zip';
 export const onInstallChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 
 export function setupInstall() {
-  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; listeners.forEach((f) => f()); });
-  addEventListener('appinstalled', () => { deferred = null; listeners.forEach((f) => f()); });
-  // the app shell, for opening offline and like an app (not in the tests)
+  // phones: never let the browser offer to install Quickzy as an app
+  addEventListener('beforeinstallprompt', (e) => e.preventDefault());
+  // the offline copy of the website's pages (not in the tests)
   if ('serviceWorker' in navigator && !navigator.webdriver && location.protocol === 'https:') {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   }
 }
 
-export async function install() {
-  if (deferred) {
-    deferred.prompt();
-    await deferred.userChoice.catch(() => null);
-    deferred = null; listeners.forEach((f) => f());
-    return;
-  }
-  // iPhone and iPad: Safari has no prompt, so show the two taps
-  modal((close) => [h('div', { class: 'stack center', style: { gap: '12px', textAlign: 'center' } },
-    h('div', { style: { width: '72px', margin: '0 auto' } }, logo()),
-    h('h2', {}, 'Put Quickzy on your home screen'),
-    h('ol', { class: 'install-steps' },
-      h('li', {}, 'Tap the ', h('b', {}, 'Share'), ' button ', icon('up', { size: 16 }), ' at the bottom (or top) of Safari.'),
-      h('li', {}, 'Choose ', h('b', {}, 'Add to Home Screen'), '.'),
-      h('li', {}, 'Tap ', h('b', {}, 'Add'), '. Quickzy opens like an app!')),
-    h('button', { class: 'btn btn-main btn-block', onclick: () => close() }, 'Got it'))]);
+/** Download Quickzy for Windows. */
+export function install() {
+  const a = document.createElement('a');
+  a.href = WINDOWS_ZIP; a.download = 'Quickzy-Windows.zip';
+  document.body.append(a); a.click(); a.remove();
 }

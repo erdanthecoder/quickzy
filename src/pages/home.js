@@ -70,7 +70,7 @@ export default async function Home() {
   const installSlot = h('div');
   import('../ui/install.js').then((m) => {
     const draw = () => fill(installSlot, m.canInstall() ? h('div', { class: 'install-card' },
-      icon('download', { size: 22 }), h('div', { class: 'grow' }, h('b', {}, 'Get the Quickzy app'), h('small', {}, 'Play quizzes anywhere, even with no internet. Free.')),
+      icon('download', { size: 22 }), h('div', { class: 'grow' }, h('b', {}, 'Quickzy for Windows'), h('small', {}, 'Live games when you are online. Quizzes, games and Languages when you are not. Free.')),
       h('a', { class: 'btn btn-main btn-sm', href: '/app' }, 'Get it')) : null);
     draw(); m.onInstallChange(draw);
   }).catch(() => {});
@@ -176,7 +176,7 @@ export default async function Home() {
         h('nav', {},
           h('div', {}, h('small', {}, 'Play'), h('a', { href: '/join' }, 'Join a game'), h('a', { href: '/discover' }, 'Discover'), h('a', { href: '/blooks' }, 'Blooks')),
           h('div', {}, h('small', {}, 'Make'), h('a', { href: me ? '/new' : '/signup' }, 'Create a quiz'), h('a', { href: '/teachers' }, 'For teachers'), proOpen() ? h('a', { href: '/pro' }, 'Pro') : h('a', { href: '/channels' }, 'Channels')),
-          h('div', {}, h('small', {}, 'Quickzy'), h('a', { href: '/app' }, 'App'), h('a', { href: '/terms' }, 'Terms'), h('a', { href: '/privacy' }, 'Privacy')))),
+          h('div', {}, h('small', {}, 'Quickzy'), h('a', { href: '/app' }, 'Windows app'), h('a', { href: '/terms' }, 'Terms'), h('a', { href: '/privacy' }, 'Privacy')))),
       h('small', {}, `© ${new Date().getFullYear()} Quickzy. All rights reserved.`)),
   );
 }
