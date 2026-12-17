@@ -402,3 +402,42 @@ h1, h2, h3 { overflow-wrap: anywhere; }
   .set-row:has(> .seg) > .grow { flex: 1 1 100%; }
   .set-row > .seg { max-width: 100%; }
 }
+
+/* ===================================================== loading screen (1.5)
+   Dark stage, answer shapes drifting up behind, the logo snaps together,
+   then the four answer tiles light up in turn while a chunky bar fills. */
+.ld-boot { background: radial-gradient(900px 600px at 50% 36%, #3b23c9 0%, #1d1270 38%, #0c0830 75%, #07051c 100%); font-family: var(--sans); }
+.ld-boot .ld-glow { width: 640px; height: 640px; top: 36%; background: radial-gradient(circle, rgba(140,110,255,.45), transparent 62%); }
+.ld-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ld-float { position: absolute; left: var(--x); bottom: -80px; width: var(--s); height: var(--s); opacity: .0; animation: ld-rise var(--d) linear var(--dl) infinite; }
+.ld-float i, .ld-ans i { display: block; width: 100%; height: 100%; background: var(--c, #fff); }
+.ld-float i { filter: blur(1px); }
+.is-tri > i { clip-path: polygon(50% 6%, 96% 90%, 4% 90%); }
+.is-dia > i { clip-path: polygon(50% 2%, 98% 50%, 50% 98%, 2% 50%); }
+.is-dot > i { border-radius: 50%; transform: scale(.86); }
+.is-sq > i { border-radius: 18%; transform: scale(.8); }
+@keyframes ld-rise { 0% { transform: translateY(0) rotate(0); opacity: 0; } 10% { opacity: .22; } 85% { opacity: .22; } 100% { transform: translateY(-115vh) rotate(260deg); opacity: 0; } }
+.ld-boot .ld-center { gap: 16px; }
+.ld-boot .ld-logo .logo-mark { width: 100%; height: 100%; filter: drop-shadow(0 14px 30px rgba(0,0,0,.45)); }
+.ld-boot .ld-word .logo-word { font: 900 2.8rem/1 var(--display); letter-spacing: -0.03em; color: #fff; text-shadow: 0 4px 24px rgba(0,0,0,.35); }
+.ld-boot .ld-word .logo-word em { color: #ffcd1f; font-style: normal; }
+.ld-answers { display: flex; gap: 10px; margin-top: 6px; animation: ld-word .5s ease 1.5s both; }
+.ld-ans { display: grid; place-items: center; width: 54px; height: 44px; border-radius: 12px; background: rgba(255,255,255,.08); box-shadow: inset 0 -4px 0 rgba(0,0,0,.25); animation: ld-pick 2.4s ease-in-out infinite; }
+.ld-ans i { width: 20px; height: 20px; background: #fff; }
+.ld-ans.is-tri { --c: #ff4772; } .ld-ans.is-dia { --c: #2f9bff; animation-delay: .6s; } .ld-ans.is-dot { --c: #ffcd1f; animation-delay: 1.2s; } .ld-ans.is-sq { --c: #12c9a6; animation-delay: 1.8s; }
+@keyframes ld-pick { 0%, 30%, 100% { background: rgba(255,255,255,.08); transform: none; } 8%, 20% { background: var(--c); transform: translateY(-6px) scale(1.06); box-shadow: inset 0 -4px 0 rgba(0,0,0,.25), 0 10px 24px -6px var(--c); } }
+.ld-boot .ld-progress { width: min(340px, 78vw); margin-top: 14px; gap: 10px; }
+.ld-boot .ld-track { height: 14px; padding: 3px; border-radius: 99px; background: rgba(255,255,255,.1); box-shadow: inset 0 2px 4px rgba(0,0,0,.35); }
+.ld-boot .ld-track i { border-radius: 99px; background: linear-gradient(90deg, #ff4772, #ffcd1f 50%, #12c9a6); background-size: 200% 100%; box-shadow: 0 0 16px rgba(255,205,31,.55); animation: ld-sheen 2s linear infinite; }
+@keyframes ld-sheen { to { background-position: -200% 0; } }
+.ld-boot .ld-row { font: 800 13px var(--sans); color: rgba(255,255,255,.75); }
+.ld-boot .ld-pct { color: #ffcd1f; }
+.ld-boot .ld-tip { max-width: 460px; padding: 14px 20px; border-radius: 18px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(8px); }
+.ld-boot .ld-tip .loader-tip { font-weight: 700; min-height: 2.8em; transition: opacity .28s, transform .28s; }
+.ld-boot .ld-tip .loader-tip.is-out { opacity: 0; transform: translateY(6px); }
+@media (max-width: 560px) { .ld-boot .ld-word .logo-word { font-size: 2.2rem; } .ld-ans { width: 46px; height: 38px; } }
+html[data-motion="calm"] .ld-float, html[data-motion="calm"] .ld-ans, html[data-motion="calm"] .ld-boot .ld-track i { animation: none; }
+@media (prefers-reduced-motion: reduce) { .ld-float, .ld-ans, .ld-boot .ld-track i { animation: none; } }
+
+/* the splash in index.html: shown the moment the page opens, before any code runs */
+#boot-splash { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(900px 600px at 50% 36%, #3b23c9 0%, #1d1270 38%, #0c0830 75%, #07051c 100%); z-index: 1; }

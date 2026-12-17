@@ -72,12 +72,23 @@ export function loader({ full = false, text = '' } = {}) {
   const label = h('span', { class: 'ld-label' }, 'Starting Quickzy…');
   const fillEl = h('i');
   const pct = h('span', { class: 'ld-pct' }, '0%');
+  // the four answer shapes, the same ones players tap in a game
+  const SHAPES = [['tri', '#ff4772'], ['dia', '#2f9bff'], ['dot', '#ffcd1f'], ['sq', '#12c9a6']];
+  const shape = (k) => h('span', { class: `ld-ans is-${k}` }, h('i'));
   const root = h('div', { class: 'loader ld-boot', role: 'status', 'aria-live': 'polite' },
+    h('div', { class: 'ld-sky', 'aria-hidden': 'true' },
+      ...Array.from({ length: 10 }, (_, n) => {
+        const [k, c] = SHAPES[n % 4];
+        return h('span', { class: `ld-float is-${k}`, style: { '--x': `${(n * 37 + 7) % 96}%`, '--d': `${12 + (n * 7) % 11}s`, '--dl': `${-(n * 2.3)}s`, '--s': `${26 + (n * 13) % 40}px`, '--c': c } }, h('i'));
+      })),
     h('div', { class: 'ld-glow', 'aria-hidden': 'true' }),
     h('div', { class: 'ld-center' },
-      assembleMark(104),
+      assembleMark(120),
       h('div', { class: 'ld-word' }, wordmark()),
-      h('div', { class: 'ld-progress' }, h('div', { class: 'ld-track' }, fillEl), h('div', { class: 'ld-row' }, label, pct))),
+      h('div', { class: 'ld-answers', 'aria-hidden': 'true' }, ...SHAPES.map(([k]) => shape(k))),
+      h('div', { class: 'ld-progress' },
+        h('div', { class: 'ld-track' }, fillEl),
+        h('div', { class: 'ld-row' }, label, pct))),
     h('div', { class: 'ld-foot' },
       tipsOn() ? h('div', { class: 'ld-tip' }, h('b', {}, 'Did you know?'), tip) : null,
       h('small', {}, `Quickzy ${VERSION}`)));
