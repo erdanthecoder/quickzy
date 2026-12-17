@@ -20,3 +20,10 @@ test('50/50 on three options hides one, so two remain', () => {
 });
 
 test('three power-ups', () => assert.deepEqual(Object.values(POWERS), ['x2', 'half', 'shield']));
+
+test('Sky Climb medals: gold, silver, bronze by time', async () => {
+  const { medalFor, MEDAL_PAR } = await import('../../src/game/modes/obby.js');
+  assert.equal(medalFor(MEDAL_PAR[0]), 'gold');
+  assert.equal(medalFor(MEDAL_PAR[0] + 1), 'silver');
+  assert.equal(medalFor(MEDAL_PAR[1] + 1), 'bronze');
+});

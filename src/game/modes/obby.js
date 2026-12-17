@@ -47,6 +47,11 @@ export const WORLDS = [
   { name: 'Star Summit', sky: ['#070b26', '#3a2380'], ledge: '#b9a3ff', edge: '#6b4cff', ink: '#fff' },
 ];
 
+// medals for how fast you clear each world: gold, silver, bronze
+export const MEDAL_PAR = [40, 70];
+export const medalFor = (secs) => (secs <= MEDAL_PAR[0] ? 'gold' : secs <= MEDAL_PAR[1] ? 'silver' : 'bronze');
+const MEDAL_COL = { gold: '#ffcd1f', silver: '#d9e1f2', bronze: '#d98c4a' };
+
 export const levelOfFloor = (n) => Math.min(LEVELS - 1, Math.floor(Math.max(0, n) / PER));
 const isGate = (n) => n % PER === 0;
 
@@ -556,6 +561,8 @@ export function mountPlayer(game) {
   let banner = { text: '', sub: '', t: 0 };
   let lightning = 0;
   let summitDone = false;
+  let levelStart = 0;            // when this world's climb began
+  const medals = [];             // one per world cleared
   game.grantText = (g) => `+${g} energy`;
   const geo = { s: 1, ox: 0, base: 0 };
   const trail = [];
@@ -651,6 +658,14 @@ export function mountPlayer(game) {
         }
         if (landed.n > best) {
           best = landed.n;
+          if (isGate(landed.n) || landed.n === TOP) {
+            const secs = Math.round(tSec - levelStart);
+            const m = medalFor(secs);
+            const done = levelOfFloor(landed.n - 1);
+            medals[done] = m;
+            levelStart = tSec;
+            setTimeout(() => game.flash(`${m === 'gold' ? '\u{1F947}' : m === 'silver' ? '\u{1F948}' : '\u{1F949}'} ${WORLDS[done].name} in ${secs} s${m === 'gold' ? ': gold!' : `: gold is under ${MEDAL_PAR[0]} s`}`, m === 'gold' ? 'is-ok' : ''), 1400);
+          }
           if (landed.n === TOP) {
             summitDone = true;
             sfx('win');
@@ -775,7 +790,28 @@ export function mountPlayer(game) {
     ctx.font = '800 26px "Rubik", system-ui';
     ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 6;
     ctx.fillText(`Level ${levelOfFloor(best) + 1} · ${best}/${TOP}`, 16, 12);
+    // this world's clock, against the gold time, and the medals so far
+    if (!summitDone) {
+      const secs = Math.max(0, Math.floor(tSec - levelStart));
+      ctx.font = '800 16px "Rubik", system-ui';
+      const label = `\u23F1 ${secs} s  ·  gold under ${MEDAL_PAR[0]} s`;
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(23,19,63,.6)';
+      rr(ctx, 10, 40, ctx.measureText(label).width + 14, 26, 13); ctx.fill();
+      ctx.fillStyle = secs <= MEDAL_PAR[0] ? '#ffcd1f' : secs <= MEDAL_PAR[1] ? '#e6ecff' : '#ffb27a';
+      ctx.fillText(label, 17, 45);
+    }
     ctx.shadowBlur = 0;
+    medals.forEach((m, i) => {
+      if (!m) return;
+      const cx = 22 + i * 26; const cy = 86;
+      ctx.fillStyle = MEDAL_COL[m];
+      ctx.beginPath(); ctx.arc(cx, cy, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#17133f'; ctx.font = '800 11px "Rubik", system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(i + 1), cx, cy + 1);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    });
 
     if (banner.t > 0) {
       const a = Math.min(1, banner.t * 2, (2.6 - banner.t) * 4);
