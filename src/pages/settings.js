@@ -647,6 +647,8 @@ function aboutSection() {
   return section('About',
     row(`Quickzy ${VERSION}`, h('span', {}, 'Get the newest version straight away. ', h('a', { href: ARCHIVE_URL, target: '_blank', rel: 'noopener' }, "See what's new")), update),
     installRow(),
+    row('Feedback', 'Tell us what you like, what to add, or what broke. Only the Quickzy team reads it.',
+      h('button', { type: 'button', class: 'btn btn-sm btn-main', onclick: () => import('../services/feedback.js').then((m) => m.openFeedback()) }, icon('mail', { size: 14 }), 'Send feedback')),
     row('Legal', h('span', {}, h('a', { href: '/terms' }, 'Terms of use'), ' · ', h('a', { href: '/privacy' }, 'Privacy notice')), null));
 }
 

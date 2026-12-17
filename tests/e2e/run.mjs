@@ -319,6 +319,16 @@ if (which === 'classic' || which === 'all') {
   if (first !== 'Ana') fail(`Ana should win, ${first} did`);
   await ana.waitForSelector('.play-screen.is-end');
   await ana.screenshot({ path: `${SHOTS}/player-end.png` });
+
+  say('feedback: rate the game at the end, and send a note');
+  await ana.click('.fb-rate .fb-star >> nth=4');
+  await ana.waitForSelector('.fb-rate:has-text("Thanks for rating")');
+  await ben.waitForSelector('.play-screen.is-end');
+  await ben.click('.fb-rate .fb-more');
+  await ben.click('.modal .seg button:has-text("Something broke")');
+  await ben.fill('.modal .fb-text', 'The timer froze once on my phone.');
+  await ben.click('.modal button:has-text("Send")');
+  await ben.waitForSelector('.fb-rate:has-text("Thanks for rating")');
   const anaScore = await host.locator('.results tbody tr:first-child td:nth-child(3)').innerText();
   console.log(`  Ana scored ${anaScore}`);
   await ana.context().close();
@@ -545,6 +555,15 @@ if ((which === 'owner' || which === 'all') && !EMULATOR) {
   await own.click('.nav-owner');
   await own.waitForSelector('.owner-stat b:not(:text("…"))');
   await own.waitForSelector('.owner-row:has-text("Space and Science")').catch(() => {});
+  if (which === 'all') {
+    say('owner: feedback from players shows in the panel');
+    await own.click('.seg button:has-text("Feedback")');
+    await own.waitForSelector('.fb-row:has-text("The timer froze once on my phone.")');
+    await own.waitForSelector('.fb-tile:has-text("Classic")');
+    await own.screenshot({ path: `${SHOTS}/owner-feedback.png` });
+    await own.click('.seg button:text-is("Quizzes")');
+    await own.waitForSelector('.owner-row:has-text("Space and Science")').catch(() => {});
+  }
 
   say('owner: feature a quiz, it shows on Discover');
   const quizRow = own.locator('.owner-row').first();

@@ -176,7 +176,8 @@ export default async function Home() {
         h('nav', {},
           h('div', {}, h('small', {}, 'Play'), h('a', { href: '/join' }, 'Join a game'), h('a', { href: '/discover' }, 'Discover'), h('a', { href: '/blooks' }, 'Blooks')),
           h('div', {}, h('small', {}, 'Make'), h('a', { href: me ? '/new' : '/signup' }, 'Create a quiz'), h('a', { href: '/teachers' }, 'For teachers'), proOpen() ? h('a', { href: '/pro' }, 'Pro') : h('a', { href: '/channels' }, 'Channels')),
-          h('div', {}, h('small', {}, 'Quickzy'), h('a', { href: '/app' }, 'Windows app'), h('a', { href: '/terms' }, 'Terms'), h('a', { href: '/privacy' }, 'Privacy')))),
+          h('div', {}, h('small', {}, 'Quickzy'), h('a', { href: '/app' }, 'Windows app'), h('a', { href: '/terms' }, 'Terms'), h('a', { href: '/privacy' }, 'Privacy'),
+            h('a', { href: '#feedback', onclick: (e) => { e.preventDefault(); import('../services/feedback.js').then((m) => m.openFeedback()); } }, 'Send feedback')))),
       h('small', {}, `© ${new Date().getFullYear()} Quickzy. All rights reserved.`)),
   );
 }

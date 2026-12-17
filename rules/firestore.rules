@@ -262,6 +262,20 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // feedback: anyone signed in (guests too) can send it, only the owner reads it
+    match /feedback/{id} {
+      allow read, delete: if siteOwner();
+      allow create: if signedIn() && !banned() && request.resource.data.uid == request.auth.uid
+        && onlyKeys(['uid', 'name', 'kind', 'stars', 'text', 'page', 'mode', 'at'])
+        && request.resource.data.kind in ['idea', 'bug', 'game', 'other']
+        && request.resource.data.stars is int && request.resource.data.stars >= 0 && request.resource.data.stars <= 5
+        && str(request.resource.data.text, 1000) && str(request.resource.data.name, 40)
+        && str(request.resource.data.page, 200) && str(request.resource.data.mode, 20)
+        && (request.resource.data.stars > 0 || request.resource.data.text.size() > 0)
+        && request.resource.data.at == request.time;
+      allow update: if false;
+    }
+
     // ---------------------------------------------------------- owner only
     // site-wide settings: the announcement banner, the owner's picks, special events
     match /site/{doc} {
