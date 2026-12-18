@@ -10,7 +10,7 @@ import { icon, logo, wordmark } from '../ui/icons.js';
 import { cover, pageTitle } from './parts.js';
 import { navigate } from '../router.js';
 import { library, savedQuizzes, removeOffline } from '../services/offline.js';
-import { SOLO_MODES } from './practice.js';
+import { SOLO_GAMES } from './practice.js';
 import { sfx } from '../game/sound.js';
 import { mainHost } from '../config.js';
 
@@ -91,7 +91,7 @@ export default async function QuickzyApp() {
   }
   draw();
 
-  const modes = h('div', { class: 'app-modes' }, ...SOLO_MODES.map(([, emoji, name, , col]) => h('span', { style: { '--c': col } }, h('i', {}, emoji), name)));
+  const modes = h('div', { class: 'app-modes' }, ...SOLO_GAMES.map((m) => h('span', { style: { '--c': '#6b4cff' } }, h('img', { src: `/assets/modes/${m.id}.svg`, alt: '', width: 22, height: 22 }), m.name)));
 
   return {
     el: h('div', { class: 'app-shell' },
@@ -104,7 +104,7 @@ export default async function QuickzyApp() {
       h('section', { class: 'app-hero' },
         h('div', { class: 'app-hero-text' },
           h('h1', {}, 'Play online or offline.'),
-          h('p', {}, 'With internet, join live games and make quizzes. With no internet, quizzes, six game modes and Languages of the World still play.'),
+          h('p', {}, 'With internet, join live games and make quizzes. With no internet, every quiz still plays: all the games against computer players, quiz modes, and Languages of the World.'),
           modes),
         h('div', { class: 'app-hero-art', 'aria-hidden': 'true' },
           h('div', { class: 'app-phone' }, h('div', { class: 'app-phone-screen' }, h('span', { class: 'app-phone-logo' }, logo()), h('i'), h('i'), h('i'), h('i'))))),

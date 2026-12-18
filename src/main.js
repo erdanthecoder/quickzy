@@ -70,40 +70,66 @@ route('*', () => import('./pages/notfound.js'));
 
 const isOn = (path, href) => (href === '/' ? path === '/' : path.startsWith(href)) ? 'is-on' : '';
 
+/**
+ * Everything that is not in the top bar, in sections: the same menu opens
+ * from "More" on a computer and from the More tab on a phone.
+ */
+function moreMenu(path, close, { phone = false } = {}) {
+  const user = session.me();
+  const profile = session.myProfile();
+  const signed = user && !user.isAnonymous;
+  const owner = user && user.uid === OWNER_UID;
+  const item = (href, label, ic, sub = '', cls = '') => h('a', { href, class: `nav-item ${cls} ${isOn(path, href)}`, role: 'menuitem' },
+    h('span', { class: 'nav-item-ic' }, ic), h('span', { class: 'grow nav-item-text' }, h('b', {}, label), sub ? h('small', {}, sub) : null));
+  const group = (title, ...items) => {
+    const list = items.filter(Boolean);
+    return list.length ? h('div', { class: 'nav-group' }, h('p', { class: 'nav-group-title' }, title), ...list) : null;
+  };
+  const music = h('button', { class: 'nav-chip', type: 'button' });
+  const drawMusic = () => fill(music, icon(session.prefs().music ? 'volume' : 'mute', { size: 16 }), `Music: ${session.prefs().music ? 'On' : 'Off'}`);
+  drawMusic();
+  music.addEventListener('click', () => { session.setPrefs({ music: !session.prefs().music }); drawMusic(); });
+  const feedback = h('button', { class: 'nav-chip nav-feedback', type: 'button' }, icon('mail', { size: 16 }), 'Send feedback');
+  feedback.addEventListener('click', () => { close(); import('./services/feedback.js').then((m) => m.openFeedback()); });
+  return [
+    h('div', { class: 'nav-groups' },
+      group('Play',
+        item('/languages', 'Languages of the World', icon('globe', { size: 18 }), '16 levels to play, even offline'),
+        phone && signed ? item('/blooks', 'Blooks', icon('star', { size: 18 }), 'Open boxes, collect blooks') : null,
+        item('/channels', 'Channels', icon('users', { size: 18 }), 'Follow quiz makers')),
+      group('Make & teach',
+        phone && signed ? item('/new', 'Create a quiz', icon('plus', { size: 18 }), 'Start a new quiz') : null,
+        signed ? item('/homework', 'Homework', icon('book', { size: 18 }), 'Set and hand in quizzes') : null,
+        signed && (released14() || owner) ? item('/classes', 'Classes', icon('users', { size: 18 }), 'Your class and its posts') : null,
+        item('/teachers', 'For teachers', icon('star', { size: 18 }), 'Quickzy in the classroom')),
+      group('Quickzy',
+        proOpen() ? item('/pro', 'Quickzy Pro', verifiedBadge(null, 'pro'), 'All games, bigger classes') : null,
+        windowsLink() ? item('/app', inDesktop() ? 'Play offline' : 'Windows app', icon('download', { size: 18 }), inDesktop() ? 'Quizzes and games, no internet' : 'Play offline on your PC') : null,
+        owner ? item('/owner', 'Owner panel', verifiedBadge(null, 'owner'), 'Feedback, players, events', 'nav-owner') : null,
+        phone && signed && profile ? item(`/u/${profile.username}`, 'Your profile', icon('user', { size: 18 }), `Level ${levelOfXp(profile.xp || 0)} · ${profile.coins || 0} coins`) : null,
+        phone && !signed ? item('/login', 'Sign in', icon('user', { size: 18 }), 'Or make a free account') : null)),
+    h('div', { class: 'nav-foot' }, music, feedback,
+      h('a', { class: `nav-chip ${isOn(path, '/settings')}`, href: '/settings' }, icon('gear', { size: 16 }), 'Settings')),
+  ];
+}
+
 /** The bar along the top of every page: the logo, where you can go, and you. */
 function sidebar(path) {
   const { user, profile } = { user: session.me(), profile: session.myProfile() };
   const signed = user && !user.isAnonymous;
   const link = (href, label) => h('a', { href, class: `nav-link ${isOn(path, href)}` }, label);
   const owner = user && user.uid === OWNER_UID;
-  // everything else lives in one small menu, so the bar stays calm
+  // everything else lives in one organised menu, so the bar stays calm
   const more = h('div', { class: 'nav-menu', hidden: true, role: 'menu' });
   const moreBtn = h('button', { class: 'nav-link nav-more', type: 'button', 'aria-haspopup': 'true', 'aria-expanded': 'false' }, 'More', icon('chevronDown', { size: 16 }));
-  const item = (href, label, ic, extra = null, cls = '') => h('a', { href, class: `nav-item ${cls} ${isOn(path, href)}`, role: 'menuitem' }, h('span', { class: 'nav-item-ic' }, ic), h('span', { class: 'grow' }, label), extra);
-  const musicItem = h('button', { class: 'nav-item', type: 'button', role: 'menuitem' });
-  const drawMusic = () => fill(musicItem, h('span', { class: 'nav-item-ic' }, icon(session.prefs().music ? 'volume' : 'mute', { size: 18 })), h('span', { class: 'grow' }, 'Music'), h('span', { class: 'nav-item-tag' }, session.prefs().music ? 'On' : 'Off'));
-  drawMusic();
-  const feedbackItem = h('button', { type: 'button', class: 'nav-item nav-feedback', role: 'menuitem' }, h('span', { class: 'nav-item-ic' }, icon('mail', { size: 18 })), h('span', { class: 'grow' }, 'Send feedback'));
-  feedbackItem.addEventListener('click', () => { close(); import('./services/feedback.js').then((m) => m.openFeedback()); });
-  musicItem.addEventListener('click', () => { session.setPrefs({ music: !session.prefs().music }); drawMusic(); });
-  fill(more,
-    signed ? item('/homework', 'Homework', icon('book', { size: 18 })) : null,
-    signed && (released14() || owner) ? item('/classes', 'Classes', icon('users', { size: 18 })) : null,
-    item('/channels', 'Channels', icon('users', { size: 18 })),
-    item('/teachers', 'For teachers', icon('star', { size: 18 })),
-    proOpen() ? item('/pro', 'Quickzy Pro', verifiedBadge(null, 'pro')) : null,
-    windowsLink() ? item('/app', inDesktop() ? 'Play offline' : 'Windows app', icon('download', { size: 18 })) : null,
-    owner ? item('/owner', 'Owner panel', verifiedBadge(null, 'owner'), null, 'nav-owner') : null,
-    h('hr'),
-    musicItem,
-    feedbackItem,
-    item('/settings', 'Settings', icon('gear', { size: 18 })));
-  const close = () => { more.hidden = true; moreBtn.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', away); };
+  fill(more, ...moreMenu(path, () => close()));
+  const close = () => { more.hidden = true; moreBtn.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
   const away = (e) => { if (!more.contains(e.target) && e.target !== moreBtn && !moreBtn.contains(e.target)) close(); };
+  const esc = (e) => { if (e.key === 'Escape') { close(); moreBtn.focus(); } };
   moreBtn.addEventListener('click', () => {
     if (!more.hidden) { close(); return; }
     more.hidden = false; moreBtn.setAttribute('aria-expanded', 'true');
-    setTimeout(() => document.addEventListener('pointerdown', away), 0);
+    setTimeout(() => { document.addEventListener('pointerdown', away); document.addEventListener('keydown', esc); }, 0);
   });
   more.addEventListener('click', (e) => { if (e.target.closest('a')) close(); });
   return h('header', { class: 'qnav' },
@@ -136,19 +162,34 @@ function topbar() { return null; }
 
 function tabbar(path) {
   const signed = session.signedIn();
-  const profile = session.myProfile();
   const items = [
     ['/', 'Home', 'home'],
     ['/discover', 'Discover', 'compass'],
-    ['/join', 'Join', 'play'],
-    ['/blooks', 'Blooks', 'star'],
-    ['/channels', 'Channels', 'users'],
-    signed && profile ? [`/u/${profile.username}`, 'Me', 'user'] : ['/login', 'Sign in', 'user'],
-  ].filter(Boolean);
+    ['/join', 'Join', 'play', 'is-join'],
+    signed ? ['/library', 'My quizzes', 'list'] : ['/blooks', 'Blooks', 'star'],
+  ];
+  const moreTab = h('button', { type: 'button', class: 'tab-more', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, icon('list', { size: 22 }), 'More');
+  const openSheet = () => {
+    const shade = h('div', { class: 'nav-sheet-shade' });
+    const sheet = h('div', { class: 'nav-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'More' });
+    const close = () => { shade.remove(); sheet.remove(); moreTab.setAttribute('aria-expanded', 'false'); document.removeEventListener('keydown', esc); };
+    const esc = (e) => { if (e.key === 'Escape') close(); };
+    fill(sheet, h('div', { class: 'nav-sheet-head' }, h('span', { class: 'nav-sheet-grip' }), h('b', {}, 'More'),
+      h('button', { type: 'button', class: 'btn btn-ghost btn-icon', 'aria-label': 'Close', onclick: close }, icon('close', { size: 20 }))),
+    h('div', { class: 'nav-menu is-sheet' }, ...moreMenu(path, close, { phone: true })));
+    sheet.addEventListener('click', (e) => { if (e.target.closest('a')) close(); });
+    shade.addEventListener('click', close);
+    document.addEventListener('keydown', esc);
+    document.body.append(shade, sheet);
+    moreTab.setAttribute('aria-expanded', 'true');
+    sheet.querySelector('a, button')?.focus();
+  };
+  moreTab.addEventListener('click', openSheet);
   return h('nav', { class: 'tabbar', 'aria-label': 'Main' },
-    ...items.map(([href, label, ic]) => h('a', {
-      href, class: (href === '/' ? path === '/' : path.startsWith(href)) ? 'is-on' : '',
-    }, icon(ic, { size: 22 }), label)));
+    ...items.map(([href, label, ic, cls = '']) => h('a', {
+      href, class: `${cls} ${(href === '/' ? path === '/' : path.startsWith(href)) ? 'is-on' : ''}`,
+    }, icon(ic, { size: 22 }), label)),
+    moreTab);
 }
 
 /* -------------------------------------------------------------- render */

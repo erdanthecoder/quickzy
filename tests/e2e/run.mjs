@@ -784,7 +784,8 @@ if (which === 'account' || which === 'all') {
   say('solo practice: play a whole quiz alone');
   await host.goto(`${BASE}/practice/${quizId}`);
   await host.waitForSelector('.solo-modes');
-  await host.screenshot({ path: `${SHOTS}/solo-modes.png` });
+  await host.waitForSelector('.solo-games .solo-game');
+  await host.screenshot({ path: `${SHOTS}/solo-modes.png`, fullPage: true });
   await host.click('.solo-mode:has-text("Flashcards")');
   await host.click('.fc-card');
   await host.waitForTimeout(600);
@@ -796,7 +797,7 @@ if (which === 'account' || which === 'all') {
   await host.screenshot({ path: `${SHOTS}/solo-bubbles.png` });
   await host.click('.bp button:has-text("Quit")');
   // Grand Prix alone: race the computer drivers (a Pro game)
-  await host.click('.solo-mode:has-text("Grand Prix")');
+  await host.click('.solo-game[data-mode="grandprix"]');
   await host.waitForSelector('text=Grand Prix is a Quickzy Pro game', { timeout: 15000 }).catch(() => fail('solo grand prix should need Pro'));
   await host.click('button:has-text("Back")');
   const setPro = (on) => host.evaluate(async (yes) => {
@@ -806,7 +807,7 @@ if (which === 'account' || which === 'all') {
     (await import('/src/services/plan.js')).forget(session.me().uid);
   }, on);
   await setPro(true);
-  await host.click('.solo-mode:has-text("Grand Prix")');
+  await host.click('.solo-game[data-mode="grandprix"]');
   await host.waitForSelector('.gp-solo .gp-hud', { timeout: 15000 }).catch(() => fail('solo grand prix: the race did not open'));
   await host.waitForFunction(() => window.__quickzyGP && window.__quickzyGP.state().v > 20, null, { timeout: 15000 })
     .catch(() => fail('solo grand prix: the car should be racing'));
@@ -821,7 +822,29 @@ if (which === 'account' || which === 'all') {
   await host.screenshot({ path: `${SHOTS}/solo-grandprix-end.png` });
   await host.click('button:has-text("See my results")');
   await host.waitForSelector('.big-score');
-  await host.click('button:has-text("Other modes")');
+  await host.click('button:has-text("Other games")');
+  // every other game alone, against four computer players
+  for (const mode of ['robotrun', 'obby', 'train', 'skyrace', 'pizza', 'snowball', 'lasertag', 'treasure', 'candy']) {
+    say(`solo ${mode}: play against computer players`);
+    await host.click(`.solo-game[data-mode="${mode}"]`);
+    await host.waitForSelector('.solo-arcade .solo-rivals span >> nth=3', { timeout: 15000 });
+    await host.waitForSelector('.solo-arcade .hud', { timeout: 15000 }).catch(() => fail(`solo ${mode}: the game did not start`));
+    await host.waitForTimeout(1200);
+    await host.evaluate(() => { if (window.__quickzyAsk) window.__quickzyAsk(); });
+    await host.waitForSelector('.solo-arcade .q-overlay:not([hidden]) .pad', { timeout: 8000 });
+    await answer(host, true);
+    await host.waitForSelector('.solo-arcade .q-overlay[hidden]', { state: 'attached', timeout: 10000 }).catch(() => fail(`solo ${mode}: the answer was not marked`));
+    await host.waitForFunction(() => /\/5$/.test(document.querySelector('.hud-rank b')?.textContent || ''), null, { timeout: 5000 })
+      .catch(() => fail(`solo ${mode}: the rank should count 5 players`));
+    await host.waitForTimeout(2500);
+    await host.screenshot({ path: `${SHOTS}/solo-${mode}.png` });
+    await host.evaluate(() => window.__quickzySoloEnd());
+    await host.waitForFunction(() => document.querySelectorAll('.solo-podium .gp-results li').length === 5, null, { timeout: 8000 })
+      .catch(() => fail(`solo ${mode}: the results should list you and 4 rivals`));
+    await host.click('button:has-text("See my results")');
+    await host.waitForSelector('.big-score');
+    await host.click('button:has-text("Other games")');
+  }
   await setPro(false);
   // the test site's pretend checkout: a declined card, then a good one, then stop
   await host.goto(`${BASE}/pro`);
