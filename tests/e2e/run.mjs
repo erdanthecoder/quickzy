@@ -845,6 +845,47 @@ if (which === 'account' || which === 'all') {
     await host.waitForSelector('.big-score');
     await host.click('button:has-text("Other games")');
   }
+  say('solo Boss Battle: the boss and your hearts show; three misses end it');
+  await host.click('.solo-mode:has-text("Boss Battle")');
+  await host.waitForSelector('.boss-badge .boss-hp', { timeout: 8000 }).catch(() => fail('Boss Battle: the boss bar should show'));
+  for (let i = 0; i < 40 && !(await host.$('.big-score')); i++) {
+    if (await host.$('.solo-q .pad')) { await answer(host, false).catch(() => {}); }
+    await host.waitForTimeout(500);
+  }
+  await host.waitForSelector('.big-score', { timeout: 20000 }).catch(() => fail('Boss Battle: running out of hearts should end the game'));
+  await host.click('button:has-text("Other games")');
+  say('solo Tournament: three games, cup points, a final place');
+  await host.click('.solo-mode:has-text("Tournament")');
+  for (let g = 0; g < 3; g++) {
+    await host.waitForSelector('.cup-go', { timeout: 10000 }).catch(() => fail(`Tournament: game ${g + 1} should be offered`));
+    if (g) await host.waitForFunction(() => document.querySelectorAll('.cup-table li').length === 5).catch(() => fail('Tournament: the cup table should list 5 players'));
+    await host.click('.cup-go');
+    await host.waitForSelector('.solo-arcade .hud', { timeout: 15000 });
+    await host.waitForTimeout(1200);
+    await host.evaluate(() => window.__quickzySoloEnd());
+    await host.click('button:has-text("See my results")');
+  }
+  await host.waitForSelector('.pill:has-text("in the Tournament")', { timeout: 8000 }).catch(() => fail('Tournament: the result should give your cup place'));
+  say('Activities: eight games, each plays and scores');
+  await host.goto(`${BASE}/activities`);
+  await host.waitForFunction(() => document.querySelectorAll('.act-card').length === 8).catch(() => fail('Activities: there should be 8'));
+  await host.click('.act-card[data-act="math"]');
+  await host.waitForSelector('.act-opt[data-right="true"]', { timeout: 6000 });
+  for (let i = 0; i < 3; i++) await host.click('.act-opt[data-right="true"]');
+  await host.waitForFunction(() => document.querySelector('.act-score b')?.textContent !== '0').catch(() => fail('Math Blitz: right answers should score'));
+  await host.evaluate(() => window.__quickzyActEnd());
+  await host.waitForSelector('.act-result .big-score');
+  await host.click('button:has-text("All activities")');
+  for (const id of ['memory', 'scramble', 'tap', 'echo', 'clash', 'higher', 'rain']) {
+    await host.click(`.act-card[data-act="${id}"]`);
+    await host.waitForSelector('.act-stage', { timeout: 6000 }).catch(() => fail(`Activities: ${id} did not start`));
+    await host.waitForTimeout(400);
+    await host.evaluate(() => window.__quickzyActEnd());
+    await host.waitForSelector('.act-result .big-score', { timeout: 5000 }).catch(() => fail(`Activities: ${id} did not end`));
+    await host.click('button:has-text("All activities")');
+  }
+  await host.waitForSelector('.act-best', { timeout: 5000 });
+  await host.screenshot({ path: `${SHOTS}/activities.png`, fullPage: true });
   await setPro(false);
   // the test site's pretend checkout: a declined card, then a good one, then stop
   await host.goto(`${BASE}/pro`);

@@ -148,7 +148,7 @@ export default async function Home() {
       ...[
         ['/languages', 'globe', '#16c39a', 'Languages of the World', 'Say hello in 14 languages: 16 levels of quick games. New!'],
         [signedIn() || !proOpen() ? '/present' : '/pro', 'chart', '#ff5d5d', 'Slides that ask back', 'Teach with slides and drop a live question in the middle.'],
-        ['/blooks', 'star', '#ffc53d', 'Collect blooks', 'Earn coins by playing, open packs, find the legendaries.'],
+        ['/activities', 'bolt', '#ff8a2a', 'Activities', 'Math Blitz, Memory Match, Word Rain and more, plus a daily challenge. New!'],
         ['/teachers', 'check', '#3d8bff', 'Safe for schools', 'No ads, no chat. Players only see names and scores.'],
       ].map(([href, ic, col, t, d]) => h('a', { class: 'hx-feature', href, style: { '--c': col } },
         h('span', { class: 'hx-feature-ic' }, icon(ic, { size: 22 })), h('b', {}, t), h('p', {}, d),

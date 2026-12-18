@@ -22,6 +22,7 @@ import { cover, authorLine, pageTitle } from './parts.js';
 import { getOffline, saveOffline } from '../services/offline.js';
 import NotFound from './notfound.js';
 import { MODES, modeScene, comingSoon } from '../game/modes/index.js';
+import { BOSSES, bossHit, CUP_POINTS } from '../game/activities.js';
 
 const BEST_KEY = 'quickzy.best';
 const bests = () => { try { return JSON.parse(localStorage.getItem(BEST_KEY) || '{}'); } catch { return {}; } };
@@ -37,6 +38,8 @@ export const SOLO_MODES = [
   ['speed', '⚡', 'Speed Run', 'As many right answers as you can in 60 seconds.', '#ff8a2a'],
   ['survival', '❤️', 'Survival', 'Three lives. Questions get quicker. How far can you go?', '#ff4772'],
   ['bubble', '🫧', 'Bubble Pop', 'Answers float up as bubbles. Pop the right one!', '#2f9bff'],
+  ['boss', '🐉', 'Boss Battle', 'Beat three bosses with right answers. Fast answers hit harder!', '#8a2be2'],
+  ['tournament', '🏆', 'Tournament', 'Three games in a row against the same rivals. Most points wins the cup.', '#f5b301'],
   ['flash', '🃏', 'Flashcards', 'Study mode: flip cards and learn the answers.', '#12c9a6'],
   ['grandprix', '🏎️', 'Grand Prix', 'Race five computer drivers for three laps. Answer for fuel and boost!', '#e10600'],
 ];
@@ -118,7 +121,7 @@ export default async function Practice({ params }) {
             const ok = id !== 'bubble' || qs.some((q) => q.type === 'mc' || q.type === 'tf');
             const mb = bests()[id === 'classic' ? quiz.id : `${quiz.id}:${id}`];
             return h('button', { class: `solo-mode${ok ? '' : ' is-off'}`, style: { '--c': col }, disabled: !ok,
-              onclick: () => (id === 'flash' ? flashcards() : id === 'bubble' ? bubbles() : id === 'grandprix' ? grandPrix() : run(id)) },
+              onclick: () => (id === 'flash' ? flashcards() : id === 'bubble' ? bubbles() : id === 'grandprix' ? grandPrix() : id === 'tournament' ? tournament() : run(id)) },
             id === 'grandprix' ? h('span', { class: 'pro-tag solo-pro' }, icon('star', { size: 12 }), 'PRO') : null,
             h('span', { class: 'solo-mode-ic' }, emoji), h('b', {}, name), h('small', {}, ok ? text : 'Needs multiple-choice questions'),
             mb ? h('span', { class: 'solo-mode-best' }, icon('trophy', { size: 12 }), fmt(mb)) : null);
@@ -138,28 +141,60 @@ export default async function Practice({ params }) {
     let best = 0;
     let lives = 3;
     const deadline = performance.now() + 60000;
-    const endless = mode === 'speed' || mode === 'survival';
+    const endless = mode === 'speed' || mode === 'survival' || mode === 'boss';
+    let bossN = 0; let bossHp = BOSSES[0].hp;
     const total = endless ? 80 : order.length;
     for (let n = 0; n < total; n++) {
       if (stopped) return;
       if (mode === 'speed' && performance.now() >= deadline) break;
-      if (mode === 'survival' && lives <= 0) break;
+      if ((mode === 'survival' || mode === 'boss') && lives <= 0) break;
+      if (mode === 'boss' && bossN >= BOSSES.length) break;
       const i = order[n % order.length];
       let q = qs[i];
       // Speed Run: the clock never stops; Survival: questions get quicker
       if (mode === 'speed') q = { ...q, time: Math.max(2, Math.min(q.time, Math.ceil((deadline - performance.now()) / 1000))), video: null };
       if (mode === 'survival') q = { ...q, time: Math.max(6, q.time - Math.floor(n / 4) * 2), video: null };
-      const badge = mode === 'speed' ? speedBadge(deadline) : mode === 'survival' ? h('span', { class: 'solo-hearts' }, '❤️'.repeat(lives) + '🤍'.repeat(3 - lives)) : null;
+      const hearts = () => h('span', { class: 'solo-hearts' }, '❤️'.repeat(Math.max(0, lives)) + '🤍'.repeat(3 - Math.max(0, lives)));
+      const badge = mode === 'speed' ? speedBadge(deadline) : mode === 'survival' ? hearts() : mode === 'boss' ? bossBadge(BOSSES[bossN], bossHp, hearts()) : null;
       const res = await ask(q, i, n, endless ? 0 : order.length, score, streak, badge);
       if (stopped) return;
-      if (res.correct) { streak += 1; best = Math.max(best, streak); } else if (!res.poll) { streak = 0; if (mode === 'survival') lives -= 1; }
+      if (res.correct) { streak += 1; best = Math.max(best, streak); } else if (!res.poll && !res.fact) { streak = 0; if (mode === 'survival' || mode === 'boss') lives -= 1; }
       let pts = res.correct ? points({ correct: true, elapsedMs: res.ms, limitS: q.time, kind: q.points, speed: true, streak }) : 0;
       if (mode === 'speed' && res.correct) pts = 100 + streak * 25;
+      let beat = null;
+      if (mode === 'boss' && res.correct) {
+        bossHp -= bossHit(pts || 400, streak);
+        if (bossHp <= 0) { beat = BOSSES[bossN]; pts += 500 * (bossN + 1); bossN += 1; bossHp = bossN < BOSSES.length ? BOSSES[bossN].hp : 0; if (lives < 3) lives += 1; }
+      }
       score += pts;
       log.push({ q, choice: res.choice, ok: res.correct, poll: res.poll, pts, display: res.display, ms: res.ms });
-      await feedback(res, pts, streak, score, endless);
+      if (mode === 'boss') await bossMoment(res, pts, score, beat, lives);
+      else await feedback(res, pts, streak, score, endless);
     }
     finish(log, score, best, mode);
+  }
+
+  function bossBadge(b, hp, hearts) {
+    return h('span', { class: 'boss-badge', style: { '--c': b.col } },
+      h('span', { class: 'boss-face' }, b.face),
+      h('span', { class: 'boss-hp' }, h('i', { style: { width: `${Math.max(0, hp / b.hp) * 100}%` } }), h('small', {}, b.name)),
+      hearts);
+  }
+
+  // after each Boss Battle answer: the hit lands (or the boss strikes back)
+  function bossMoment(res, pts, score, beat, lives) {
+    return new Promise((resolve) => {
+      if (res.fact || res.poll) { resolve(); return; }
+      sfx(beat ? 'win' : res.correct ? 'right' : 'wrong');
+      if (beat) celebrate();
+      const screen = h('div', { class: `play-screen is-verdict boss-moment ${res.correct ? 'is-ok' : 'is-bad'}` },
+        h('div', { class: `boss-big${res.correct ? ' is-hit' : ' is-strike'}` }, beat ? beat.face : res.correct ? '💥' : '🔥'),
+        h('h2', {}, beat ? `${beat.name} defeated!` : res.correct ? `Hit! +${pts}` : res.timeout ? 'Too slow! The boss hits you' : 'Ouch! The boss hits you'),
+        beat ? h('p', {}, `Bonus +${fmt(pts)} · and you got a heart back`) : !res.correct ? h('p', {}, 'The answer was ', h('b', {}, res.display)) : null,
+        h('p', { class: 'rank-line' }, `${fmt(score)} points · ${'❤️'.repeat(Math.max(0, lives))}${'🤍'.repeat(3 - Math.max(0, lives))}`));
+      fill(root, screen);
+      setTimeout(resolve, beat ? 2200 : res.correct ? 800 : 1800);
+    });
   }
 
   function speedBadge(deadline) {
@@ -388,6 +423,45 @@ export default async function Practice({ params }) {
     finish(res.log, res.score, res.streak, 'grandprix');
   }
 
+  // Tournament: three free games in a row against the same four rivals.
+  // Each game gives cup points by place; the most cup points wins.
+  async function tournament() {
+    const pool = SOLO_GAMES.filter((m) => !m.proOnly && !comingSoon(m) && m.id !== 'grandprix');
+    const games = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+    const me = myProfile() || {};
+    const { soloArcade } = await import('../game/solo-arcade.js');
+    const cup = new Map();
+    const log = []; let score = 0; let streak = 0;
+    const table = () => [...cup.values()].sort((a, b) => b.cup - a.cup || b.score - a.score);
+    for (let g = 0; g < games.length; g++) {
+      if (stopped) return;
+      // between games: who's leading, and what comes next
+      await new Promise((resolve) => {
+        fill(root, h('div', { class: 'page narrow' }, h('div', { class: 'card center stack cup-card', style: { justifyItems: 'center' } },
+          h('span', { class: 'cup-round' }, `Game ${g + 1} of ${games.length}`),
+          h('span', { class: 'solo-game-art is-big' }, modeScene(games[g].id)),
+          h('h1', {}, games[g].name), h('p', { class: 'muted', style: { margin: 0 } }, games[g].tagline),
+          cup.size ? h('ol', { class: 'gp-results cup-table' }, ...table().map((r, i) => h('li', { class: r.me ? 'is-me' : '' },
+            h('b', {}, `#${i + 1}`), h('span', { class: 'grow' }, r.me ? (r.name === 'You' ? 'You' : `${r.name} (you)`) : r.name), h('small', {}, `${r.cup} cup pts`)))) : h('p', {}, 'Win games for cup points: 10 for 1st, 7 for 2nd, 5 for 3rd.'),
+          h('div', { class: 'row', style: { justifyContent: 'center' } },
+            h('button', { class: 'btn btn-main btn-lg cup-go', onclick: resolve }, icon('play', { size: 18 }), g ? 'Next game' : 'Start the cup'),
+            h('button', { class: 'btn', onclick: () => { intro(); resolve('quit'); } }, 'Leave')))));
+      }).then((v) => { if (v === 'quit') games.length = 0; });
+      if (!games.length) return;
+      const res = await soloArcade({ root, mode: games[g].id, qs, key, minutes: 2, name: me.displayName || 'You', blookId: me.blook || 'dog' });
+      if (!res || stopped) { if (!stopped) intro(); return; }
+      res.table.forEach((r, i) => {
+        const id = r.me ? 'me' : r.name;
+        const row = cup.get(id) || { name: r.name, me: r.me, cup: 0, score: 0 };
+        row.cup += CUP_POINTS[i] || 0; row.score += r.score; cup.set(id, row);
+      });
+      log.push(...res.log); score += res.score; streak = Math.max(streak, res.streak || 0);
+    }
+    const final = table();
+    const place = final.findIndex((r) => r.me) + 1;
+    finish(log, score, streak, 'tournament', { place, of: final.length });
+  }
+
   // the arcade games, against computer players, on this device
   async function arcadeGame(m) {
     if (m.proOnly) {
@@ -452,7 +526,7 @@ export default async function Practice({ params }) {
     fill(root, h('div', { class: 'page narrow stack', style: { gap: '16px' } },
       h('div', { class: 'card center stack', style: { justifyItems: 'center' } },
         h('p', { class: 'muted', style: { margin: 0 } }, quiz.title),
-        game ? h('span', { class: `pill ${game.place === 1 ? 'pill-zing' : ''}` }, icon('trophy', { size: 14 }), `${game.place === 1 ? 'Won' : `#${game.place} of ${game.of}`} in ${(MODES.find((x) => x.id === mode) || {}).name || mode}`) : null,
+        game ? h('span', { class: `pill ${game.place === 1 ? 'pill-zing' : ''}` }, icon('trophy', { size: 14 }), `${game.place === 1 ? 'Won' : `#${game.place} of ${game.of}`} in ${mode === 'tournament' ? 'the Tournament' : (MODES.find((x) => x.id === mode) || {}).name || mode}`) : null,
         h('div', { class: 'big-score' }, fmt(Math.round(score))),
         record ? h('span', { class: 'pill pill-zing' }, icon('trophy', { size: 14 }), before ? 'New personal best' : 'First score') : h('span', { class: 'pill' }, `Best: ${fmt(before)}`),
         h('div', { class: 'row', style: { justifyContent: 'center' } },
@@ -461,7 +535,7 @@ export default async function Practice({ params }) {
         handIn,
         reward,
         h('div', { class: 'row', style: { justifyContent: 'center' } },
-          h('button', { class: 'btn btn-main', onclick: () => (mode === 'grandprix' ? grandPrix() : game ? arcadeGame(MODES.find((x) => x.id === mode)) : run(SOLO_MODES.some(([id]) => id === mode) ? mode : 'classic')) }, icon('shuffle', { size: 18 }), mode === 'grandprix' ? 'Race again' : 'Play again'),
+          h('button', { class: 'btn btn-main', onclick: () => (mode === 'grandprix' ? grandPrix() : mode === 'tournament' ? tournament() : game ? arcadeGame(MODES.find((x) => x.id === mode)) : run(SOLO_MODES.some(([id]) => id === mode) ? mode : 'classic')) }, icon('shuffle', { size: 18 }), mode === 'grandprix' ? 'Race again' : 'Play again'),
           h('button', { class: 'btn', onclick: () => intro() }, icon('list', { size: 18 }), 'Other games'),
           linked ? h('a', { class: 'btn', href: homeHref }, icon('down', { size: 18 }), 'Back to Tədqiqat')
             : h('a', { class: 'btn', href: offline ? '/app' : '/discover' }, icon('compass', { size: 18 }), 'More quizzes'))),
