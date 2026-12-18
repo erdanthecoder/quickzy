@@ -75,8 +75,14 @@ export const released14 = (now = Date.now()) => now >= RELEASE_1_4;
 /** Every version and what changed lives in the Quickzy Archive. */
 export const ARCHIVE_URL = 'https://archivedquickzy.web.app';
 
+/** Quickzy 1.5, the Wild Rails update: 18 December 2026. */
+export const RELEASE_1_5 = Date.UTC(2026, 11, 18, 0, 0, 0);
+export const released15 = (now = Date.now()) => now >= RELEASE_1_5;
+
 /** Shown in the sidebar and the update popup. */
-export const VERSION = released14() ? '1.4' : '1.3';
+export const VERSION = released15() ? '1.5' : released14() ? '1.4' : '1.3';
+/** How the version is written where people see it: 1.5 comes out glitched. */
+export const VERSION_LABEL = VERSION === '1.5' ? '1̨̬̬̙ͮ.͉̠͗5̷ͪͥͦ' : VERSION;
 
 /** Pro for free, given by the owner: ugemnomads. (The rules hold the same list.) */
 export const PRO_FREE = ['f4BZrMpjQnV2B7n3iKq68J8poJ63'];

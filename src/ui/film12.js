@@ -17,7 +17,7 @@ import { celebrate } from './confetti.js';
 import { sfx, playMusic, stopMusic } from '../game/sound.js';
 import { NEWS_12 } from './whatsnew.js';
 
-const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { loadThree } from '../game/arcade/three.js';
 const SEEN = 'quickzy.film12.seen';
 export const film12Seen = () => { try { return localStorage.getItem(SEEN) === '1'; } catch { return true; } };
 
@@ -237,7 +237,7 @@ export function playFilm12({ pilot = 'fox' } = {}) {
 
     const calm = document.documentElement.dataset.motion === 'calm';
     if (calm) { showCard(); return; }
-    import(/* @vite-ignore */ THREE_URL)
+    loadThree()
       .then((T) => { if (!done) stopAll = run(T); })
       .catch(() => showCard());
 

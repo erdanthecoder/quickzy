@@ -15,7 +15,7 @@ import { blookSVG } from './blooks.js';
 import { celebrate } from './confetti.js';
 import { sfx, playMusic, stopMusic } from '../game/sound.js';
 
-const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { loadThree } from '../game/arcade/three.js';
 const SEEN = 'quickzy.film12b.seen.v2';
 export const storySeen = () => { try { return localStorage.getItem(SEEN) === '1'; } catch { return true; } };
 
@@ -57,7 +57,7 @@ export function playStory() {
     };
     skip.onclick = close;
     if (document.documentElement.dataset.motion === 'calm') { close(); return; }
-    import(/* @vite-ignore */ THREE_URL).then((T) => { if (!done) stopAll = run(T); }).catch(() => close());
+    loadThree().then((T) => { if (!done) stopAll = run(T); }).catch(() => close());
 
     function run(T) {
       let renderer;

@@ -3,7 +3,7 @@
 import { h } from './dom.js';
 import { icon, logo } from './icons.js';
 import { modal } from './kit.js';
-import { VERSION, ARCHIVE_URL } from '../config.js';
+import { VERSION, VERSION_LABEL, ARCHIVE_URL } from '../config.js';
 import { sfx } from '../game/sound.js';
 import { myProfile } from '../services/session.js';
 import { isOwner } from '../services/site.js';
@@ -59,18 +59,27 @@ export const NEWS_14 = [
   ['user', '#a560ff', 'A Quickzy that fits you', 'A few quick questions when you sign up: under 18 gets blooks, boxes and games; grown-ups pick personal or teaching.'],
 ];
 
-export const NEWS = VERSION === '1.4' ? NEWS_14 : VERSION === '1.3' ? NEWS_13 : VERSION === '1.2' ? NEWS_12 : NEWS_11;
+export const NEWS_15 = [
+  ['play', '#a8703c', 'Wild Rails', 'A 90-day event: drive a steam train 60 km through zombie country, past 6 bases, and defeat the Werewolf Baron at Haven.'],
+  ['trophy', '#ffb21f', '1,000 coins and a badge', 'Reach Haven to win 1,000 coins, the Rail Legend blook and the Wild Rails badge on your profile.'],
+  ['star', '#e2384d', 'The Wild Rails Pack', '9 blooks for 90 days only, from Shambles the walker to the legendary Night Rider.'],
+  ['bolt', '#2f9bff', 'Zombie raids in Train Travel', 'Sometimes the dead block the line. Jump out, stop them, and earn extra coins.'],
+  ['volume', '#12c9a6', 'Films and sounds', 'An opening film, a face-off and an ending, with guns, howls, whistles and thunder.'],
+];
+
+export const NEWS = VERSION === '1.5' ? NEWS_15 : VERSION === '1.4' ? NEWS_14 : VERSION === '1.3' ? NEWS_13 : VERSION === '1.2' ? NEWS_12 : NEWS_11;
 
 export function showWhatsNew() {
   try { localStorage.setItem(KEY, VERSION); } catch { /* private mode */ }
   sfx('reveal');
   return modal((close) => [h('div', { class: 'wn' },
-    h('div', { class: 'wn-hero' }, logo(), h('div', {}, h('h2', {}, `Quickzy ${VERSION}`), h('p', { style: { margin: 0, fontWeight: 800, opacity: 0.9 } }, VERSION === '1.4' ? 'Quickzy for teachers and classes' : VERSION === '1.3' ? 'Questions in. Games out.' : 'The biggest update yet'))),
+    h('div', { class: 'wn-hero' }, logo(), h('div', {}, h('h2', {}, 'Quickzy ', h('span', { class: VERSION === '1.5' ? 'glitch' : '', 'data-text': VERSION_LABEL }, VERSION_LABEL)), h('p', { style: { margin: 0, fontWeight: 800, opacity: 0.9 } }, VERSION === '1.5' ? 'The Wild Rails update' : VERSION === '1.4' ? 'Quickzy for teachers and classes' : VERSION === '1.3' ? 'Questions in. Games out.' : 'The biggest update yet'))),
     // the full list of changes lives in the Quickzy Archive
     h('p', { class: 'wn-more' }, 'Quickzy was just updated. Every change, with pictures, is in the Quickzy Archive.'),
     h('div', { class: 'row' },
       h('a', { class: 'btn grow', href: `${ARCHIVE_URL}/#v${VERSION}`, target: '_blank', rel: 'noopener', onclick: () => close() }, icon('list', { size: 16 }), "See what's new"),
-      VERSION === '1.4' ? h('a', { class: 'btn grow', href: '/classes', onclick: () => close() }, icon('users', { size: 16 }), 'Open Classes')
+      VERSION === '1.5' ? h('a', { class: 'btn grow', href: '/wildrails', onclick: () => close() }, '🚂 Ride Wild Rails')
+        : VERSION === '1.4' ? h('a', { class: 'btn grow', href: '/classes', onclick: () => close() }, icon('users', { size: 16 }), 'Open Classes')
         : h('button', { class: 'btn grow', onclick: () => { close(); playFilm(); } }, icon('play', { size: 16 }), `Watch the ${VERSION} film`),
       h('button', { class: 'btn btn-main grow', onclick: () => close() }, "Let's play")))]);
 }
@@ -89,6 +98,8 @@ export function maybeShowWhatsNew() {
 
 /** The film for this version: 1.2 is the 3D Sky Race film; 1.1 the plane film. */
 export function playFilm(version = VERSION) {
+  // 1.5: the Wild Rails opening film, then the highlights
+  if (version === '1.5') return import('../game/wildrails/cutscene.js').then((f) => f.playWildIntro({ face: pilotBlook() })).then(() => showWhatsNew());
   // 1.4 has no film: the highlights instead
   if (version === '1.4') return Promise.resolve(showWhatsNew());
   // 1.3: Questions in. Games out.

@@ -933,3 +933,88 @@ export function stopMusic() {
   } catch { /* already gone */ }
   music = null;
 }
+
+/* -------------------------------------------------------------- wild rails */
+
+// Wild Rails has its own sounds, all made here: guns, zombies, the train.
+// Each call adds a little randomness so no two shots sound the same.
+function boom(t, { freq = 900, q = 0.8, gain = 0.5, d = 0.18, thump = 90, tg = 0.5 } = {}) {
+  const stop = t + d * 3 + 0.1;
+  const n = noiseSrc(t, stop);
+  const g = env(t, { a: 0.001, peak: gain, d });
+  n.connect(filter('lowpass', freq * rnd(0.85, 1.15), q)).connect(g); send(g, fx, 0.25);
+  const o = osc('sine', thump * rnd(0.9, 1.1), t, t + 0.4);
+  o.frequency.exponentialRampToValueAtTime(thump * 0.4, t + 0.25);
+  const og = env(t, { a: 0.001, peak: tg, d: 0.12 }); o.connect(og); send(og, fx, 0.1);
+}
+const WILD = {
+  revolver: (t) => { boom(t, { freq: 2600, gain: 0.42, d: 0.12, thump: 120, tg: 0.45 }); },
+  shotgun: (t) => { boom(t, { freq: 1300, gain: 0.6, d: 0.28, thump: 70, tg: 0.7 }); boom(t + 0.02, { freq: 3200, gain: 0.2, d: 0.08, thump: 60, tg: 0 }); },
+  rifle: (t) => { boom(t, { freq: 4200, q: 1.4, gain: 0.5, d: 0.2, thump: 140, tg: 0.5 }); },
+  swing: (t) => {
+    const n = noiseSrc(t, t + 0.3); const f = filter('bandpass', 600, 2);
+    f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(2400, t + 0.15);
+    const g = env(t, { a: 0.03, peak: 0.25, d: 0.08 }); n.connect(f).connect(g); send(g, fx, 0.1);
+  },
+  hit: (t) => { boom(t, { freq: 500, gain: 0.35, d: 0.06, thump: 160, tg: 0.3 }); },
+  click: (t) => INST.wood(1800, t, 0.6),
+  reload: (t) => { INST.wood(1300, t, 0.5); INST.wood(900, t + 0.12, 0.6); INST.wood(1500, t + 0.3, 0.7); },
+  groan: (t) => {
+    const f0 = rnd(70, 110); const stop = t + 1.3;
+    const o = osc('sawtooth', f0, t, stop); o.frequency.linearRampToValueAtTime(f0 * rnd(0.6, 0.8), t + 1.1);
+    const lp = filter('bandpass', rnd(350, 600), 3);
+    const g = env(t, { a: 0.15, peak: 0.12, d: 0.5, s: 0.6, hold: 0.6, r: 0.4 });
+    o.connect(lp).connect(g); send(g, fx, 0.35);
+  },
+  howl: (t) => {
+    const stop = t + 2.4;
+    for (const [m, v] of [[1, 0.1], [2.01, 0.04], [3.02, 0.02]]) {
+      const o = osc('sawtooth', 180 * m, t, stop);
+      o.frequency.setValueAtTime(180 * m, t); o.frequency.linearRampToValueAtTime(420 * m, t + 0.6);
+      o.frequency.setValueAtTime(420 * m, t + 1.4); o.frequency.linearRampToValueAtTime(260 * m, t + 2.2);
+      const f = filter('bandpass', 900, 2); f.frequency.linearRampToValueAtTime(1500, t + 0.6);
+      const g = env(t, { a: 0.25, peak: v, d: 0.6, s: 0.85, hold: 1.5, r: 0.5 }); o.connect(f).connect(g); send(g, fx, 0.6);
+    }
+  },
+  die: (t) => {
+    const o = osc('sawtooth', 140, t, t + 0.7); o.frequency.exponentialRampToValueAtTime(40, t + 0.6);
+    const g = env(t, { a: 0.01, peak: 0.16, d: 0.3 }); o.connect(filter('lowpass', 700)).connect(g); send(g, fx, 0.3);
+  },
+  hurt: (t) => { boom(t, { freq: 300, gain: 0.3, d: 0.1, thump: 60, tg: 0.5 }); },
+  loot: (t) => { INST.glock(midi(76), t, 0.8); INST.glock(midi(83), t + 0.08, 0.7); },
+  cash: (t) => { INST.glock(midi(84), t, 0.7); INST.glock(midi(88), t + 0.06, 0.7); INST.bell(midi(91), t + 0.12, 0.5); },
+  coal: (t) => { boom(t, { freq: 700, gain: 0.3, d: 0.15, thump: 80, tg: 0.2 }); },
+  door: (t) => { INST.wood(220, t, 1); INST.wood(180, t + 0.1, 0.8); },
+  whistle: (t) => {
+    for (const [f, v] of [[midi(70), 0.07], [midi(74), 0.06], [midi(77), 0.05]]) {
+      const stop = t + 1.6; const o = osc('sine', f * 0.97, t, stop); o.frequency.linearRampToValueAtTime(f, t + 0.15);
+      const g = env(t, { a: 0.08, peak: v, d: 0.5, s: 0.9, hold: 1.0, r: 0.3 }); o.connect(g); send(g, fx, 0.5);
+    }
+    const n = noiseSrc(t, t + 1.6); const g = env(t, { a: 0.05, peak: 0.05, d: 0.5, s: 0.8, hold: 1, r: 0.3 });
+    n.connect(filter('bandpass', 2400, 1)).connect(g); send(g, fx, 0.4);
+  },
+  chug: (t) => { const n = noiseSrc(t, t + 0.3); const g = env(t, { a: 0.005, peak: 0.12, d: 0.09 }); n.connect(filter('lowpass', 450)).connect(g); send(g, fx, 0.05); },
+  bell: (t) => { INST.bell(midi(67), t, 1); INST.bell(midi(67), t + 0.7, 0.8); },
+  thunder: (t) => {
+    const n = noiseSrc(t, t + 3); const g = env(t, { a: 0.02, peak: 0.55, d: 1.6 });
+    const lp = filter('lowpass', 900); lp.frequency.setValueAtTime(1600, t); lp.frequency.exponentialRampToValueAtTime(120, t + 2);
+    n.connect(lp).connect(g); send(g, fx, 0.5);
+  },
+  sting: (t) => {
+    for (const [n, d] of [[38, 0], [45, 0], [50, 0.02], [53, 0.04]]) {
+      const o = osc('sawtooth', midi(n), t + d, t + 3); const g = env(t + d, { a: 0.02, peak: 0.07, d: 1.2 });
+      o.connect(filter('lowpass', 1400)).connect(g); send(g, fx, 0.6);
+    }
+    boom(t, { freq: 200, gain: 0.5, d: 0.6, thump: 45, tg: 0.8 });
+  },
+  win: (t) => { [72, 76, 79, 84].forEach((n, i) => INST.bell(midi(n), t + i * 0.14, 0.9)); },
+};
+
+/** A Wild Rails sound by name (respects the sound setting). */
+export function wildSfx(name, delay = 0) {
+  if (!prefs().sound) return;
+  const fn = WILD[name];
+  if (!fn || !audio()) return;
+  try { fn(now() + delay); } catch { /* audio not available */ }
+}
+export const wildSounds = () => Object.keys(WILD);

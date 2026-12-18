@@ -658,7 +658,7 @@ function mountScreen2D(el, { ref }) {
 
 // The 3D circuit needs three.js from the web; without it (or without WebGL)
 // the 2D views take over.
-const load3D = () => Promise.all([import('./gp3d.js'), import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')]);
+const load3D = () => Promise.all([import('./gp3d.js'), import('../arcade/three.js').then((m) => m.loadThree())]);
 const want3D = () => !navigator.webdriver || (() => { try { return localStorage.getItem('quickzy.test.3d') === '1'; } catch { return false; } })();
 
 export function mountPlayer(game) {

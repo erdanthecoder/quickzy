@@ -14,6 +14,7 @@
 // see the line ahead from their cab, with the nearest rivals on the tracks
 // beside them. The big screen is a camera car following the leader.
 
+import { mountRaids } from '../zombie-raid.js';
 import { makeCanvas, loop, controls, drawBlook, nameTag, rr, lerp, hashString } from '../arcade/engine.js';
 import { curveX } from './train3d.js';
 import { preloadBlooks, blook } from '../../ui/blooks.js';
@@ -646,10 +647,17 @@ function mountScreen2D(el, { ref }) {
 
 // The 3D world needs three.js from the web; without it (or without WebGL)
 // the 2D views above take over.
-const load3D = () => Promise.all([import('./train3d.js'), import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')]);
+const load3D = () => Promise.all([import('./train3d.js'), import('../arcade/three.js').then((m) => m.loadThree())]);
 const want3D = () => !navigator.webdriver || (() => { try { return localStorage.getItem('quickzy.test.3d') === '1'; } catch { return false; } })();
 
 export function mountPlayer(game) {
+  // during the Wild Rails event, zombies sometimes block the line
+  const raids = mountRaids(game.stage, { first: window.__quickzyRaidFirst ?? 40 });
+  const inner = mountTrainPlayer(game);
+  return () => { raids(); inner(); };
+}
+
+function mountTrainPlayer(game) {
   if (!want3D()) return mountPlayer2D(game);
   let cleanup = null; let gone = false;
   const holder = h('div', { class: 'tr3' }, h('div', { class: 'tr3-loading' }, 'Loading your train…'));

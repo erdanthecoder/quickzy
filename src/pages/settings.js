@@ -11,7 +11,7 @@ import * as session from '../services/session.js';
 import { myQuizzes, deleteQuiz, myReports, deleteReport, verifiedProgress, syncAuthor } from '../services/quizzes.js';
 import { strength } from './auth.js';
 import { pageTitle } from './parts.js';
-import { LIMITS, BADGES, VERSION, OWNER_UID, OFFICIAL_UID, PRO_FREE, released14, ARCHIVE_URL, mainHost } from '../config.js';
+import { LIMITS, BADGES, VERSION, VERSION_LABEL, OWNER_UID, OFFICIAL_UID, PRO_FREE, released14, ARCHIVE_URL, mainHost } from '../config.js';
 import { sfx } from '../game/sound.js';
 import { nameBadges } from '../ui/badges.js';
 import * as siteSvc from '../services/site.js';
@@ -645,7 +645,7 @@ function aboutSection() {
     } catch { location.reload(); }
   }));
   return section('About',
-    row(`Quickzy ${VERSION}`, h('span', {}, 'Get the newest version straight away. ', h('a', { href: ARCHIVE_URL, target: '_blank', rel: 'noopener' }, "See what's new")), update),
+    row(h('span', {}, 'Quickzy ', h('span', { class: VERSION === '1.5' ? 'glitch' : '', 'data-text': VERSION_LABEL }, VERSION_LABEL)), h('span', {}, 'Get the newest version straight away. ', h('a', { href: ARCHIVE_URL, target: '_blank', rel: 'noopener' }, "See what's new")), update),
     installRow(),
     row('Feedback', 'Tell us what you like, what to add, or what broke. Only the Quickzy team reads it.',
       h('button', { type: 'button', class: 'btn btn-sm btn-main', onclick: () => import('../services/feedback.js').then((m) => m.openFeedback()) }, icon('mail', { size: 14 }), 'Send feedback')),

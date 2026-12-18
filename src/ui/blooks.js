@@ -486,6 +486,60 @@ const DRAW = {
     mouth(s, 'smile', 72, '#ffcd1f');
     s.append(svg('path', { d: 'M14 82 L30 92 H70 L86 82 Z', fill: '#c1263a' }));
   },
+  /* rails 1.5: the Wild Rails event additions */
+  walker(s) {
+    block(s, '#8fb06f', '#6a8a4f');
+    s.append(svg('path', { d: 'M24 34 L40 30 L36 40 Z', fill: '#5d7a44' }));
+    s.append(svg('rect', { x: 58, y: 70, width: 22, height: 8, rx: 3, fill: '#f2f0e6' }));
+    s.append(svg('rect', { x: 18, y: 74, width: 64, height: 10, fill: '#6b5a8a' }));
+    s.append(svg('circle', { cx: 38, cy: 50, r: 8, fill: '#fff' }));
+    s.append(svg('circle', { cx: 62, cy: 52, r: 6, fill: '#fff' }));
+    s.append(svg('circle', { cx: 39, cy: 51, r: 3.5, fill: '#e2384d' }));
+    s.append(svg('circle', { cx: 62, cy: 53, r: 2.5, fill: '#e2384d' }));
+    s.append(svg('path', { d: 'M40 68 L45 64 L50 69 L55 64 L60 68', fill: 'none', stroke: PUPIL, 'stroke-width': 3.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+  },
+  vulture(s) {
+    block(s, '#3b2f3a', '#231b23');
+    s.append(svg('path', { d: 'M30 24 Q50 8 70 24 L66 34 Q50 26 34 34 Z', fill: '#e6c9c0' }));
+    s.append(svg('path', { d: 'M18 40 L4 62 L22 56 Z', fill: '#231b23' }));
+    s.append(svg('path', { d: 'M82 40 L96 62 L78 56 Z', fill: '#231b23' }));
+    eyes(s, { y: 48, r: 7 });
+    s.append(svg('rect', { x: 26, y: 38, width: 48, height: 6, rx: 3, fill: '#231b23' }));
+    s.append(svg('path', { d: 'M44 58 L56 58 L50 76 Z', fill: '#ffb21f' }));
+  },
+  sheriff(s) {
+    s.append(svg('path', { d: 'M6 32 Q50 42 94 32 Q90 40 50 44 Q10 40 6 32 Z', fill: '#3b2a1e' }));
+    block(s, '#f2c9a0', '#d6a77a', { top: 32 });
+    s.append(svg('path', { d: 'M28 34 Q30 8 50 10 Q70 8 72 34 Z', fill: '#4a3424' }));
+    s.append(svg('path', { d: 'M8 34 Q50 46 92 34', fill: 'none', stroke: '#2a1d14', 'stroke-width': 5, 'stroke-linecap': 'round' }));
+    eyes(s, { y: 56, r: 7 });
+    s.append(svg('path', { d: 'M36 68 q7 -5 14 0 q7 -5 14 0', fill: '#6b4426' }));
+    const star = [];
+    for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2; const r = i % 2 ? 4 : 9; star.push(`${(70 + Math.cos(a) * r).toFixed(1)},${(82 + Math.sin(a) * r).toFixed(1)}`); }
+    s.append(svg('polygon', { points: star.join(' '), fill: '#ffcd1f', stroke: '#c99700', 'stroke-width': 1.2 }));
+  },
+  nightrider(s) {
+    s.append(svg('path', { d: 'M6 32 Q50 42 94 32 Q90 40 50 44 Q10 40 6 32 Z', fill: '#17133f' }));
+    block(s, '#eae6f5', '#bdb6d6', { top: 32 });
+    s.append(svg('path', { d: 'M28 34 Q30 8 50 10 Q70 8 72 34 Z', fill: '#241d5c' }));
+    s.append(svg('rect', { x: 29, y: 26, width: 42, height: 5, fill: '#a560ff' }));
+    for (const x of [36, 64]) {
+      s.append(svg('circle', { cx: x, cy: 56, r: 9, fill: '#17133f' }));
+      s.append(svg('circle', { cx: x, cy: 56, r: 4, fill: '#7cf6ff' }));
+    }
+    s.append(svg('path', { d: 'M46 64 L50 70 L54 64 Z', fill: '#17133f' }));
+    for (const x of [38, 44, 50, 56, 62]) s.append(svg('rect', { x: x - 2, y: 76, width: 4, height: 7, rx: 1, fill: '#17133f' }));
+  },
+  railking(s) {
+    block(s, '#ffcd1f', '#d99a00');
+    s.append(svg('path', { d: 'M20 30 L28 8 L40 22 L50 4 L60 22 L72 8 L80 30 Z', fill: '#e2384d', stroke: '#8f1d1d', 'stroke-width': 2 }));
+    for (const x of [28, 50, 72]) s.append(svg('circle', { cx: x, cy: x === 50 ? 6 : 10, r: 3.5, fill: '#7cf6ff' }));
+    eyes(s, { y: 52, style: 'happy', color: '#3b2a1e' });
+    mouth(s, 'open', 68, '#3b2a1e');
+    s.append(svg('rect', { x: 12, y: 80, width: 76, height: 6, rx: 3, fill: '#3b2a1e' }));
+    for (let x = 16; x < 86; x += 10) s.append(svg('rect', { x, y: 86, width: 5, height: 6, fill: '#6b4426' }));
+  },
+
   /* winter: the limited Christmas pack */
   snowman(s) {
     block(s, '#f7fbff', '#cfdcf0');
@@ -668,6 +722,11 @@ export const BLOOKS = [
   { id: 'cowboy', name: 'Rusty', set: 'Rails' },
   { id: 'outlaw', name: 'Bandit', set: 'Rails' },
   { id: 'locomotive', name: 'Old Steamy', set: 'Rails' },
+  { id: 'walker', name: 'Shambles', set: 'Rails' },
+  { id: 'vulture', name: 'Buzzard', set: 'Rails' },
+  { id: 'sheriff', name: 'Sheriff Dusty', set: 'Rails' },
+  { id: 'nightrider', name: 'Night Rider', set: 'Rails' },
+  { id: 'railking', name: 'Rail Legend', set: 'Rails', reward: true },
   { id: 'buddy', name: 'Buddy', set: 'Friends', reward: true },
   { id: 'kyrgyzstan', name: 'Kyrgyzstan', set: 'Flags', exclusive: true },
   { id: 'azerbaijan', name: 'Azerbaijan', set: 'Flags', exclusive: true },
@@ -696,7 +755,7 @@ const RARITY_OF = {
   legendary: ['dragon', 'unicorn'],
 };
 // the winter pack has its own spread, from a common snowman to a legendary Santa
-const WINTER_RARITY = { snowman: 'common', gingerbread: 'uncommon', reindeer: 'rare', elf: 'epic', santa: 'legendary', conductor: 'common', miner: 'uncommon', cowboy: 'rare', outlaw: 'epic', locomotive: 'legendary' };
+const WINTER_RARITY = { snowman: 'common', gingerbread: 'uncommon', reindeer: 'rare', elf: 'epic', santa: 'legendary', conductor: 'common', miner: 'uncommon', cowboy: 'rare', outlaw: 'epic', locomotive: 'legendary', walker: 'common', vulture: 'uncommon', sheriff: 'rare', nightrider: 'legendary', railking: 'legendary' };
 for (const [id, r] of Object.entries(WINTER_RARITY)) RARITY_OF[r].push(id);
 // flags are legendary and exclusive: never in any box, only given by the owner
 RARITY_OF.legendary.push('kyrgyzstan', 'azerbaijan', 'turkey', 'uzbekistan');

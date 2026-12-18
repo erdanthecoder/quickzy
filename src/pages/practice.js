@@ -517,7 +517,7 @@ export default async function Practice({ params }) {
       if (!r) { fill(reward, h('p', { class: 'muted small' }, 'Rewards for this quiz are collected once a day. Try another quiz to earn more.')); return; }
       const info = levelInfo(progressMe().xp);
       fill(reward,
-        h('div', { class: 'row', style: { justifyContent: 'center' } }, h('span', { class: 'pill pill-zing' }, `+${r.xp} XP`), h('span', { class: 'pill pill-zing' }, `+${r.coins} coins`)),
+        h('div', { class: 'row', style: { justifyContent: 'center' } }, h('span', { class: 'pill pill-zing' }, `+${r.xp} XP`), h('span', { class: 'pill pill-zing' }, `+${r.coins} coins`), r.raid ? h('span', { class: 'pill pill-zing' }, `🧟 ${r.raid} from zombies`) : null),
         r.levelUp ? h('h2', { class: 'level-up' }, `Level ${r.levelUp}!`) : null,
         h('div', { class: 'xp-bar' }, h('i', { style: { width: `${Math.round(info.frac * 100)}%` } })));
       if (r.levelUp) { sfx('checkpoint'); celebrate(); }

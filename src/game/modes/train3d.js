@@ -5,7 +5,7 @@
 
 import { autoQuality } from '../arcade/quality.js';
 import { logoTexture, crowd as makeCrowd } from '../arcade/brand.js';
-export const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+export { THREE_URL } from '../arcade/three.js';
 export const M_PER_UNIT = 4;                // metres in one world unit
 export const LANE = 7;                      // units between tracks
 const CHUNK = 100;
