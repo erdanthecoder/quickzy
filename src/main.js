@@ -33,6 +33,8 @@ route('/practice/:id', () => import('./pages/practice.js'), { chrome: false });
 route('/app', () => import('./pages/app.js'), { chrome: false });
 route('/app/languages', () => import('./pages/languages.js'), { chrome: false });
 route('/languages', () => import('./pages/languages.js'), { chrome: false });
+route('/app/activities', () => import('./pages/activities.js'), { chrome: false });
+route('/activities', () => import('./pages/activities.js'), { chrome: false });
 route('/app/play/:id', () => import('./pages/practice.js').then((m) => ({ default: (ctx) => m.default({ ...ctx, params: { ...ctx.params, offline: true } }) })), { chrome: false });
 route('/new', () => import('./pages/create.js'), { auth: true });
 route('/create', () => import('./pages/editor.js'), { auth: true });
@@ -94,6 +96,7 @@ function moreMenu(path, close, { phone = false } = {}) {
   return [
     h('div', { class: 'nav-groups' },
       group('Play',
+        item('/activities', 'Activities', icon('bolt', { size: 18 }), '8 quick games and a daily challenge'),
         item('/languages', 'Languages of the World', icon('globe', { size: 18 }), '16 levels to play, even offline'),
         phone && signed ? item('/blooks', 'Blooks', icon('star', { size: 18 }), 'Open boxes, collect blooks') : null,
         item('/channels', 'Channels', icon('users', { size: 18 }), 'Follow quiz makers')),
@@ -336,7 +339,7 @@ async function boot() {
       console.error(err);
       fill(app, h('div', { class: 'page narrow' }, h('div', { class: 'card center stack', style: { marginTop: '12vh' } },
         h('h2', {}, navigator.onLine ? 'Quickzy could not connect' : 'You are offline'),
-        h('p', { class: 'muted' }, navigator.onLine ? 'The game servers did not answer. Check your connection — if you are on a school network, it may be blocking them.' : windowsLink() ? 'You can still play quizzes, games and Languages of the World offline.' : 'Connect to the internet and try again.'),
+        h('p', { class: 'muted' }, navigator.onLine ? 'The game servers did not answer. Check your connection — if you are on a school network, it may be blocking them.' : windowsLink() ? 'You can still play quizzes, games, Activities and Languages of the World offline.' : 'Connect to the internet and try again.'),
         h('div', { class: 'row', style: { justifyContent: 'center' } },
           windowsLink() ? h('a', { class: 'btn btn-main', href: '/app', onclick: (e) => { e.preventDefault(); location.href = '/app'; } }, 'Play offline') : null,
           h('button', { class: 'btn', onclick: () => location.reload() }, 'Try again')))));

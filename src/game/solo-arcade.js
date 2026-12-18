@@ -309,7 +309,7 @@ export async function soloArcade({ root, mode, qs, key, name = 'You', blookId = 
         h('p', { class: 'muted', style: { margin: 0 } }, `${info.name} · solo`),
         h('h1', {}, place === 1 ? '\u{1F3C6} You won!' : `You came ${['', '1st', '2nd', '3rd', '4th', '5th'][place] || `#${place}`}`),
         h('ol', { class: 'gp-results' }, ...res.table.map((r, i) => h('li', { class: r.me ? 'is-me' : '' },
-          h('b', {}, `#${i + 1}`), blook(r.blook, 30), h('span', { class: 'grow' }, r.me ? `${r.name} (you)` : r.name),
+          h('b', {}, `#${i + 1}`), blook(r.blook, 30), h('span', { class: 'grow' }, r.me ? (r.name === 'You' ? 'You' : `${r.name} (you)`) : r.name),
           h('small', {}, `${Math.round(r.score).toLocaleString()} pts${r.summary ? ` · ${r.summary}` : ''}`)))),
         h('button', { class: 'btn btn-main btn-lg', onclick: () => resolve(res) }, 'See my results', icon('arrowRight')))));
       window.scrollTo(0, 0);
