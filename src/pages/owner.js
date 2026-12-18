@@ -341,6 +341,52 @@ async function events() {
     status, picks, h('div', { class: 'row' }, title, hours), h('div', { class: 'row end' }, go));
 }
 
+/* -------------------------------------------------------------- feedback */
+
+async function feedback() {
+  const fb = await import('../services/feedback.js');
+  const { MODES } = await import('../game/modes/index.js');
+  let all = [];
+  let only = 'all';
+  const sum = h('div', { class: 'fb-sum' });
+  const box = h('div', { class: 'stack', style: { gap: '8px' } });
+  const stars = (n) => h('span', { class: 'fb-stars-text', 'aria-label': `${n} of 5 stars` }, '\u2605'.repeat(n), h('i', {}, '\u2605'.repeat(5 - n)));
+  const kindName = Object.fromEntries(fb.KINDS);
+  const modeName = Object.fromEntries(MODES.map((m) => [m.id, m.name]));
+  const row = (f) => {
+    const del = act(h('button', { class: 'btn btn-sm btn-ghost', 'aria-label': 'Delete' }, icon('trash', { size: 14 })), async () => { await fb.deleteFeedback(f.id); all = all.filter((x) => x.id !== f.id); draw(); }, 'Deleted');
+    return h('div', { class: 'owner-row fb-row' },
+      h('div', { class: 'grow owner-row-main' },
+        h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
+          h('span', { class: `pill fb-kind is-${f.kind}` }, f.kind === 'game' && f.mode ? modeName[f.mode] || f.mode : kindName[f.kind] || f.kind),
+          f.stars ? stars(f.stars) : null,
+          h('small', { class: 'muted' }, `${f.name || 'Guest'} · ${f.page || '/'}${f.at ? ` · ${ago(f.at)}` : ''}`)),
+        f.text ? h('p', { class: 'fb-row-text' }, f.text) : null),
+      del);
+  };
+  const draw = () => {
+    const list = all.filter((f) => only === 'all' || f.kind === only);
+    // average rating for each game
+    const per = {};
+    for (const f of all) if (f.kind === 'game' && f.mode && f.stars) { (per[f.mode] ||= []).push(f.stars); }
+    const rated = all.filter((f) => f.stars);
+    const avg = rated.length ? (rated.reduce((a, f) => a + f.stars, 0) / rated.length).toFixed(1) : '–';
+    fill(sum,
+      h('div', { class: 'fb-tile' }, h('b', {}, fmt(all.length)), h('small', {}, 'messages')),
+      h('div', { class: 'fb-tile' }, h('b', {}, avg), h('small', {}, 'average stars')),
+      ...Object.entries(per).sort((a, b) => b[1].length - a[1].length).map(([m, v]) => h('div', { class: 'fb-tile' },
+        h('b', {}, (v.reduce((a, x) => a + x, 0) / v.length).toFixed(1)), h('small', {}, `${modeName[m] || m} · ${v.length} rating${v.length === 1 ? '' : 's'}`))));
+    fill(box, list.length ? list.map(row) : h('p', { class: 'muted' }, 'No feedback yet.'));
+  };
+  fb.listFeedback().then((r) => { all = r; draw(); }).catch((e) => fill(box, h('p', { class: 'error-text' }, explain(e))));
+  fill(box, h('div', { class: 'spinner' }));
+  return h('section', { class: 'card stack' }, h('h2', {}, 'Feedback'),
+    h('p', { class: 'muted small', style: { margin: 0 } }, 'What players send from the menu, Settings, the home page and the end of each game. Only you can read it.'),
+    sum,
+    segmented([['all', 'All'], ...fb.KINDS], only, (v) => { only = v; draw(); }),
+    box);
+}
+
 /* ------------------------------------------------------------------ page */
 
 export default async function Owner() {
@@ -348,13 +394,13 @@ export default async function Owner() {
   pageTitle('Owner');
   let tab = 'quizzes';
   const body = h('div', { class: 'stack', style: { gap: '18px' } });
-  const sections = { review, signups, quizzes, users, games: async () => games(), abuse: async () => abuse(), events, announcement };
+  const sections = { feedback, review, signups, quizzes, users, games: async () => games(), abuse: async () => abuse(), events, announcement };
   const draw = async () => { fill(body, h('div', { class: 'loading' }, h('div', { class: 'spinner' }))); fill(body, await sections[tab]()); };
   draw();
   return h('div', { class: 'page stack', style: { gap: '18px' } },
     h('div', { class: 'row', style: { gap: '10px' } }, h('h1', {}, 'Owner'), h('span', { style: { transform: 'scale(1.5)', display: 'inline-flex' } }, verifiedBadge(null, 'owner'))),
     h('p', { class: 'muted', style: { margin: 0 } }, 'Only your account can open this page, and the database refuses these actions from anyone else.'),
     stats(),
-    segmented([['review', 'Check quizzes'], ['quizzes', 'Quizzes'], ['signups', 'Sign-ups'], ['users', 'Players'], ['games', 'Live games'], ['abuse', 'Admin abuse'], ['events', 'Events'], ['announcement', 'Announcement & countdown']], tab, (v) => { tab = v; draw(); }),
+    segmented([['feedback', 'Feedback'], ['review', 'Check quizzes'], ['quizzes', 'Quizzes'], ['signups', 'Sign-ups'], ['users', 'Players'], ['games', 'Live games'], ['abuse', 'Admin abuse'], ['events', 'Events'], ['announcement', 'Announcement & countdown']], tab, (v) => { tab = v; draw(); }),
     body);
 }

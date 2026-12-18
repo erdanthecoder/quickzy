@@ -272,6 +272,9 @@ export default async function Play({ params }) {
       fill(reward, h('p', { class: 'muted-light small' }, 'Sign up to earn XP and coins, open boxes and collect blooks.'));
     }
     const inviteSlot = h('div', {});
+    // a quick star rating for the game just played
+    const rateSlot = h('div', {});
+    import('../services/feedback.js').then((m) => fill(rateSlot, m.rateGameCard(meta.mode, modeOf(meta.mode).name))).catch(() => {});
     // playing a game hosted by the founder earns a badge, once
     import('../config.js').then(async ({ OWNER_UID }) => {
       const session = await import('../services/session.js');
@@ -297,6 +300,7 @@ export default async function Play({ params }) {
       mineRow && mineRow.x ? h('p', { class: 'muted-light' }, mineRow.x) : null,
       h('ol', { class: 'mini-podium' }, ...top.map((r) => h('li', { class: r.u === uid ? 'is-me' : '' }, blook(r.b), h('b', {}, r.n), h('span', {}, r.s.toLocaleString())))),
       reward,
+      rateSlot,
       inviteSlot,
       h('div', { class: 'row', style: { justifyContent: 'center' } },
         h('a', { class: 'btn btn-main', href: '/join' }, 'Join another game'),

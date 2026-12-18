@@ -83,6 +83,8 @@ function sidebar(path) {
   const musicItem = h('button', { class: 'nav-item', type: 'button', role: 'menuitem' });
   const drawMusic = () => fill(musicItem, h('span', { class: 'nav-item-ic' }, icon(session.prefs().music ? 'volume' : 'mute', { size: 18 })), h('span', { class: 'grow' }, 'Music'), h('span', { class: 'nav-item-tag' }, session.prefs().music ? 'On' : 'Off'));
   drawMusic();
+  const feedbackItem = h('button', { type: 'button', class: 'nav-item nav-feedback', role: 'menuitem' }, h('span', { class: 'nav-item-ic' }, icon('mail', { size: 18 })), h('span', { class: 'grow' }, 'Send feedback'));
+  feedbackItem.addEventListener('click', () => { close(); import('./services/feedback.js').then((m) => m.openFeedback()); });
   musicItem.addEventListener('click', () => { session.setPrefs({ music: !session.prefs().music }); drawMusic(); });
   fill(more,
     signed ? item('/homework', 'Homework', icon('book', { size: 18 })) : null,
@@ -94,6 +96,7 @@ function sidebar(path) {
     owner ? item('/owner', 'Owner panel', verifiedBadge(null, 'owner'), null, 'nav-owner') : null,
     h('hr'),
     musicItem,
+    feedbackItem,
     item('/settings', 'Settings', icon('gear', { size: 18 })));
   const close = () => { more.hidden = true; moreBtn.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', away); };
   const away = (e) => { if (!more.contains(e.target) && e.target !== moreBtn && !moreBtn.contains(e.target)) close(); };
