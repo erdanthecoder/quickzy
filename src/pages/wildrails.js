@@ -18,7 +18,7 @@ import { wildSfx, stopMusic } from '../game/sound.js';
 import { OWNER_UID } from '../config.js';
 import * as session from '../services/session.js';
 import { me as progressMe } from '../services/progress.js';
-import { BASES, GOAL, WEAPONS, WEAPON_ORDER, SHOP, FINISH_COINS, newRun, wildOpen, wildDaysLeft, sellValue } from '../game/wildrails/data.js';
+import { BASES, GOAL, WEAPONS, WEAPON_ORDER, SHOP, FINISH_COINS, newRun, wildOpen, wildDaysLeft, haulRows, sellRow } from '../game/wildrails/data.js';
 import { createWildRails } from '../game/wildrails/engine.js';
 import * as films2D from '../game/wildrails/cutscene.js';
 import { loadThree, want3D } from '../game/arcade/three.js';
@@ -281,7 +281,7 @@ export default function WildRails() {
     let lastKey = '';
     function render(s) {
       const pct = (s.m / GOAL) * 100;
-      const key = [Math.round(pct * 4), s.next?.name, Math.round((s.next?.left || 0) / 50), s.night].join('|');
+      const key = [Math.round(pct * 4), s.next?.name, Math.round((s.next?.left || 0) / 50), s.night, s.dusk].join('|');
       if (key !== lastKey) {
         lastKey = key;
         fill(hudTop,
@@ -289,12 +289,12 @@ export default function WildRails() {
             h('div', { class: 'wr-route-bar' }, h('i', { style: { width: `${pct}%` } }),
               ...BASES.map((b, i) => h('span', { class: `wr-route-base${s.m >= b.km * 1000 ? ' is-done' : ''}`, style: { left: `${(b.km / 60) * 100}%` }, title: b.name }, i === 6 ? '🏁' : String(i))),
               h('em', { class: 'wr-route-train', style: { left: `${pct}%` } }, '🚂'))),
-          h('div', { class: 'wr-next' }, s.night ? '🌙 ' : '☀️ ', s.next ? h('span', {}, `${s.next.name} in `, h('b', {}, `${(s.next.left / 1000).toFixed(1)} km`)) : 'Haven!', room ? h('span', { class: 'wr-room' }, `👥 ${room.members.size} riders, room ${room.code}`) : null));
+          h('div', { class: 'wr-next' }, h('span', { class: `wr-clock${!s.night && s.dusk > 0 && s.dusk <= 60 ? ' is-late' : ''}` }, s.night || !s.dusk ? '🌙 Night' : `☀️ ${Math.floor(s.dusk / 60)}:${String(s.dusk % 60).padStart(2, '0')} till dark`), s.next ? h('span', {}, `${s.next.name} in `, h('b', {}, `${(s.next.left / 1000).toFixed(1)} km`)) : 'Haven!', room ? h('span', { class: 'wr-room' }, `👥 ${room.members.size} riders, room ${room.code}`) : null));
       }
       fill(hudLeft,
         bar('❤️', s.hp, 100, s.hp < 30 ? 'is-low' : 'is-hp'),
         bar('🔥', s.fuel, 100, s.fuel < 20 ? 'is-low' : 'is-fuel'),
-        h('div', { class: 'wr-money' }, h('span', {}, '$', h('b', {}, fmt(s.cash))), s.loot ? h('span', { class: 'wr-loot', title: 'Valuables: sold at the next base' }, '💰 ', fmt(s.loot)) : null),
+        h('div', { class: 'wr-money' }, h('span', {}, '$', h('b', {}, fmt(s.cash))), s.loot ? h('span', { class: 'wr-loot', title: 'Your haul: loot and bounties to sell at a base' }, '💰 ', fmt(s.loot)) : null),
         h('div', { class: 'wr-bag' }, chip('🪨', s.bag.coal || 0, 'Coal'), chip('🪵', (s.bag.wood || 0) + (s.bag.chair || 0) + (s.bag.scrap || 0), 'Wood and scrap'), chip('🛢️', s.bag.oil || 0, 'Lamp oil'), chip('🩹', s.bag.bandage || 0, 'Bandages'), chip('🧨', s.bag.dynamite || 0, 'Dynamite')));
       fill(hudRight,
         h('div', { class: 'wr-weapons' }, ...WEAPON_ORDER.map((id, i) => s.weapons.includes(id)
@@ -302,7 +302,8 @@ export default function WildRails() {
         h('div', { class: 'wr-ammo' }, s.mag === null ? 'Close range' : s.reloading ? 'Reloading…' : h('span', {}, h('b', {}, `${s.mag}`), ` / ${s.magMax}  `, h('small', {}, `(${s.ammo} spare)`))),
         h('div', { class: 'wr-tools' },
           tap('🔥 Fuel', () => game.feed(), '', 'C'), tap('🩹 Heal', () => game.heal(), '', 'H'),
-          tap('🧨 Throw', () => game.dynamite(), '', 'G'), tap('↻ Reload', () => game.reload(), '', 'R')),
+          tap('🧨 Throw', () => game.dynamite(), '', 'G'), tap('↻ Reload', () => game.reload(), '', 'R'),
+          game.trainCam ? tap(s.trainCam ? '🎥 Back' : '🎥 Train cam', () => game.trainCam(), s.trainCam ? 'is-on' : '', 'T') : null),
         h('div', { class: 'wr-kills' }, `🧟 ${fmt(s.kills)} stopped`));
       const driver = s.driver !== false;
       fill(drive, s.onTrain && driver
@@ -329,16 +330,14 @@ export default function WildRails() {
     function arrive(i, fromButton) {
       const data = load();
       if (!fromButton) {
-        // sell what you carried, heal, and save the run here
-        const sold = sellValue(run.loot);
-        run.cash += sold; run.loot = 0;
+        // heal and save the run here; selling happens at the counter
         game.healFull();
         if (!coop) data.run = JSON.parse(JSON.stringify(run));
         data.best = Math.max(data.best || 0, run.m);
         data.kills = Math.max(data.kills || 0, run.kills);
         save(data);
         if (i === 6) { bossFight(); return; }
-        toast(sold ? `Sold your valuables for $${fmt(sold)}.${coop ? '' : ' Run saved.'}` : coop ? 'Safe at the base.' : 'Run saved at this base.', 'good');
+        toast(`Welcome to ${BASES[i].name}! ${haulRows(run, i).length ? 'Sell your haul at the counter.' : ''}${coop ? '' : ' Run saved.'}`, 'good');
       }
       shop(i);
     }
@@ -349,8 +348,19 @@ export default function WildRails() {
       const b = BASES[i];
       const money = h('b', {}, `$${fmt(run.cash)}`);
       const list = h('div', { class: 'wr-shop-list' });
+      const sell = h('div', { class: 'wr-sell' });
       const draw = () => {
         money.textContent = `$${fmt(run.cash)}`;
+        const rows = haulRows(run, i);
+        const total = rows.reduce((t, r) => t + r.n * r.each, 0);
+        fill(sell,
+          h('div', { class: 'wr-sell-head' }, h('h3', {}, 'Sell your haul'), rows.length ? h('button', { class: 'btn btn-main', onclick: () => { let got = 0; for (const r of rows) got += sellRow(run, r); sold(got); } }, `Sell everything for $${fmt(total)}`) : null),
+          rows.length
+            ? h('div', { class: 'wr-sell-list' }, ...rows.map((r) => h('div', { class: `wr-sell-row${r.wanted ? ' is-wanted' : ''}` },
+              h('b', {}, r.name), h('span', { class: 'wr-sell-n' }, `×${r.n}`),
+              h('small', {}, r.wanted ? `$${r.each} each. Wanted here: half as much again!` : `$${r.each} each`),
+              h('button', { class: 'btn', onclick: () => sold(sellRow(run, r)) }, `Sell $${fmt(r.n * r.each)}`))))
+            : h('p', { class: 'wr-sell-empty' }, 'Nothing to sell. Search houses for valuables and stop zombies for bounties.'));
         fill(list, ...SHOP.map((it) => {
           const owned = it.weapon && run.weapons.includes(it.id);
           const maxed = it.upgrade && (run.up[it.id] || 0) >= it.max;
@@ -362,6 +372,13 @@ export default function WildRails() {
             it.upgrade ? h('em', {}, `${run.up[it.id] || 0} / ${it.max}`) : null);
         }));
       };
+      function sold(got) {
+        if (!got) return;
+        wildSfx('cash');
+        toast(`Sold for $${fmt(got)}`, 'good');
+        if (!coop) { const data = load(); data.run = JSON.parse(JSON.stringify(run)); save(data); }
+        draw();
+      }
       function buy(it) {
         if (run.cash < it.price) return;
         run.cash -= it.price;
@@ -381,6 +398,8 @@ export default function WildRails() {
         h('div', { class: 'wr-shop' },
           h('div', { class: 'wr-shop-head' }, h('div', {}, h('small', {}, `Base ${i} of 6, ${b.km} km`), h('h2', {}, b.name)), h('div', { class: 'wr-shop-cash' }, money)),
           h('p', { class: 'wr-shop-note' }, coop ? 'You are healed and safe here. Next stop: ' : 'Your run is saved here and you are healed. Next stop: ', h('b', {}, BASES[i + 1].name), ` (${BASES[i + 1].km} km).`),
+          sell,
+          h('h3', { class: 'wr-buy-head' }, 'Buy'),
           list,
           h('div', { class: 'wr-shop-foot' },
             h('button', { class: 'btn', onclick: () => { close(); exit(); } }, coop ? 'Leave the ride' : 'Save and leave'),

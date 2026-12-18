@@ -34,7 +34,7 @@ export function groundY(x, z) {
   const rough = [0.6, 1.4, 0.9, 0.25, 1.8, 1.1, 0.7][seg] ?? 1;
   const hills = smooth(26, 90, d) * (fbm(x * 0.01, z * 0.01) * 26 + fbm(x * 0.045, z * 0.045) * 4) * rough;
   const mountains = smooth(150, 380, d) * (fbm(x * 0.0035 + 9, z * 0.004) * 220 + 30) * (0.5 + rough * 0.5);
-  const bumps = smooth(6, 14, d) * (fbm(x * 0.2, z * 0.2) - 0.5) * 0.35;
+  const bumps = smooth(24, 32, d) * (fbm(x * 0.2, z * 0.2) - 0.5) * 0.35;
   return hills + mountains + bumps;
 }
 
@@ -97,12 +97,12 @@ function planks(base, dark, lines = 8) {
 
 export function makeWorld(T, canvas, { shadows = true, far = 900 } = {}) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+  renderer.setPixelRatio(Math.min(1.25, window.devicePixelRatio || 1));
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = shadows;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.type = T.PCFShadowMap;   // plain filtering: much cheaper than soft
 
   const scene = new T.Scene();
   scene.fog = new T.Fog(0xdde6f0, 60, far * 0.85);
@@ -150,6 +150,8 @@ export function makeWorld(T, canvas, { shadows = true, far = 900 } = {}) {
   const sun = new T.DirectionalLight(0xfff0d0, 2.4);
   sun.castShadow = shadows;
   sun.shadow.mapSize.set(2048, 2048);
+  const roomLamp = new T.PointLight(0xffc477, 0, 14, 1.6);
+  scene.add(roomLamp);
   const sc = sun.shadow.camera; sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 1; sc.far = 260;
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
@@ -182,6 +184,12 @@ export function makeWorld(T, canvas, { shadows = true, far = 900 } = {}) {
     paint: new T.MeshStandardMaterial({ color: 0x7a1d2a, metalness: 0.4, roughness: 0.45 }),
     brass: new T.MeshStandardMaterial({ color: 0xd4a640, metalness: 0.9, roughness: 0.3 }),
     lamp: new T.MeshStandardMaterial({ color: 0xfff1b0, emissive: 0xffd36b, emissiveIntensity: 2 }),
+    floor: new T.MeshStandardMaterial({ map: canvasTex(T, 256, 256, planks('#6b4428', '#3a2414')), roughness: 0.9 }),
+    cloth: new T.MeshStandardMaterial({ color: 0x9b2f2f, roughness: 1 }),
+    linen: new T.MeshStandardMaterial({ color: 0xe9e2cf, roughness: 1 }),
+    hay: new T.MeshStandardMaterial({ color: 0xd8b45a, roughness: 1 }),
+    felt: new T.MeshStandardMaterial({ color: 0x2f5a3a, roughness: 1 }),
+    bottle: new T.MeshStandardMaterial({ color: 0x3c6b3a, roughness: 0.2, metalness: 0.1 }),
   };
 
   /* ---------------------------------------------------------- land chunks */
@@ -290,11 +298,14 @@ export function makeWorld(T, canvas, { shadows = true, far = 900 } = {}) {
   const places = new Map();   // site id → { group, site, door, glow, lit }
   const stations = new Map();
   function updatePlaces(x, sitesFor) {
-    for (const s of sitesFor) {
-      if (Math.abs(s.x - x) > 420) continue;
-      if (!places.has(s.id)) { const p = makePlace(T, M, s); scene.add(p.group); places.set(s.id, p); }
+    let built = 0;
+    const want = sitesFor.filter((s) => Math.abs(s.x - x) < 380 && !places.has(s.id)).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x));
+    for (const s of want) {
+      // the nearest first, and only one a frame unless it is close (no hitches)
+      if (built >= 1 && Math.abs(s.x - x) > 90) break;
+      const p = makePlace(T, M, s); scene.add(p.group); places.set(s.id, p); built++;
     }
-    for (const [id, p] of places) if (Math.abs(p.site.x - x) > 520) { scene.remove(p.group); places.delete(id); }
+    for (const [id, p] of places) if (Math.abs(p.site.x - x) > 470) { scene.remove(p.group); p.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); places.delete(id); }
     for (const b of BASES) {
       const bx = b.km * 1000;
       if (Math.abs(bx - x) < 600 && !stations.has(b.km)) { const st = makeStation(T, M, b); scene.add(st); stations.set(b.km, st); }
@@ -431,6 +442,10 @@ export function makeWorld(T, canvas, { shadows = true, far = 900 } = {}) {
     sitesOf,
     update(focusX, sitesFor, all = false) { updateChunks(focusX, all); updatePlaces(focusX, sitesFor || []); },
     place: (id) => places.get(id),
+    /** doors near you swing open */
+    stepDoors(px, pz, dt) { for (const p of places.values()) if (Math.abs(p.site.x - px) < 30) p.stepDoor(px, pz, dt); },
+    /** a warm lamp in the room you are standing in (null: none) */
+    room(p, light) { if (p) { roomLamp.position.set(p.x, p.y, p.z); roomLamp.intensity = 5 + (1 - light) * 9; } else roomLamp.intensity = 0; },
     render() { renderer.render(scene, camera); },
     dispose() {
       scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
@@ -495,7 +510,13 @@ function gable(T, w, d, hgt) {
   g.translate(0, 0, -w / 2); g.rotateY(Math.PI / 2);
   return g;
 }
+const signCache = new Map();
 function signTex(T, text, bg = '#3b2416', fg = '#ffe9b0') {
+  const key = `${text}|${bg}|${fg}`;
+  if (!signCache.has(key)) signCache.set(key, makeSign(T, text, bg, fg));
+  return signCache.get(key);
+}
+function makeSign(T, text, bg, fg) {
   return canvasTex(T, 512, 128, (g, w, hh) => {
     g.fillStyle = bg; g.fillRect(0, 0, w, hh);
     g.strokeStyle = fg; g.lineWidth = 6; g.strokeRect(8, 8, w - 16, hh - 16);
@@ -525,12 +546,81 @@ export function stationSolids(x) {
   return out;
 }
 /** Where a place stands and where its door is, the same for the game rules and the drawing. */
+/** Buildings you can walk into. */
+export const ENTER = ['house', 'sheriff', 'store', 'bank', 'saloon', 'church', 'barn'];
+const WALL = 0.25;
+const GAP = { barn: 3.2, church: 1.6 };
+/**
+ * The inside of a building, built facing +z (the door): the furniture you
+ * bump into, as [x, z, w, d], and where the loot is kept (the last solid).
+ */
+export function interiorOf(kind, w, d) {
+  const b = -d / 2;
+  switch (kind) {
+    case 'house': return { loot: [2.5, b + 0.55], solids: [[-2.25, -1.7, 1.6, 2.2], [1.6, 0.5, 1.5, 0.9], [2.5, b + 0.55, 1.2, 0.6]] };
+    case 'store': return { loot: [2.4, -0.9], solids: [[0, b + 0.3, w - 1, 0.5], [-3.4, 2, 1, 1], [1.2, -0.9, 5, 0.8]] };
+    case 'saloon': return { loot: [-3.9, -2.2], solids: [[1.3, 0.9, 1.2, 1.2], [2.7, -1.5, 1.2, 1.2], [3.6, b + 0.55, 1.8, 0.8], [-3.9, -0.8, 0.9, 5]] };
+    case 'bank': return { loot: [2.8, b + 0.75], solids: [[-1.4, -0.7, 5.6, 0.7], [2.8, b + 0.75, 1.3, 1]] };
+    case 'sheriff': return { loot: [-2.9, b + 0.5], solids: [[-1.2, 0.3, 1.6, 0.8], [2.65, 0.4, 2.2, 0.15], [1.6, -1.2, 0.15, 3.2], [-2.9, b + 0.5, 1.1, 0.6]] };
+    case 'church': return { loot: [0, b + 1.3], solids: [...[3.5, 2, 0.5, -1].flatMap((z) => [[-2.1, z, 2.4, 0.5], [2.1, z, 2.4, 0.5]]), [0, b + 1.3, 2.2, 1]] };
+    case 'barn': return { loot: [-3.4, b + 0.9], solids: [[3.2, b + 1.1, 2.6, 1.6], [-1.6, -2.2, 0.2, 2.8], [-3.4, b + 0.9, 1.4, 1.2]] };
+    default: return null;
+  }
+}
 export function placeSpot(s) {
-  const [w, d] = SIZE[s.kind] || SIZE.house;
+  const [w, d, hgt] = SIZE[s.kind] || SIZE.house;
   const dist = s.kind === 'coalpile' ? 4.6 : s.kind === 'coalcar' ? 4.8 : s.kind === 'wagon' ? 7 : 11 + d / 2;
   const z = s.side * dist;
   const doorZ = s.kind === 'coalpile' || s.kind === 'graveyard' || s.kind === 'wagon' || s.kind === 'coalcar' ? z - s.side * (d / 2 + 0.6) : z - s.side * (d / 2 + 0.9);
-  return { x: s.x, z, w, d, doorX: s.x, doorZ, solid: !['coalpile', 'graveyard'].includes(s.kind) };
+  const enter = ENTER.includes(s.kind);
+  const out = { x: s.x, z, w, d, hgt, doorX: s.x, doorZ, solid: !enter && !['coalpile', 'graveyard'].includes(s.kind), enter, walls: [], lootX: s.x, lootZ: doorZ, inner: null };
+  if (enter) {
+    // built facing +z, then turned so the door looks at the track
+    const sg = -s.side;
+    const W = (lx, lz, lw, ld) => [s.x + sg * lx, z + sg * lz, lw, ld];
+    const g = GAP[s.kind] || 1.4; const t = WALL; const side = w / 2 - g / 2;
+    out.walls = [W(0, -d / 2 + t / 2, w, t), W(-w / 2 + t / 2, 0, t, d), W(w / 2 - t / 2, 0, t, d), W(-(w / 2 + g / 2) / 2, d / 2 - t / 2, side, t), W((w / 2 + g / 2) / 2, d / 2 - t / 2, side, t)];
+    const io = interiorOf(s.kind, w, d);
+    for (const so of io.solids) out.walls.push(W(...so));
+    out.lootX = s.x + sg * io.loot[0]; out.lootZ = z + sg * io.loot[1];
+    out.inner = { hw: w / 2 - t, hd: d / 2 - t };
+  }
+  return out;
+}
+/** Is a point inside a building's room? */
+export const insideOf = (sp, x, z) => !!sp.inner && Math.abs(x - sp.x) < sp.inner.hw && Math.abs(z - sp.z) < sp.inner.hd;
+
+/** Merge a group's plain meshes into one mesh per material: far fewer draw calls. */
+function bake(T, holder) {
+  const byMat = new Map();
+  for (const m of [...holder.children]) {
+    if (!m.isMesh || m.userData.keep || Array.isArray(m.material)) continue;
+    m.updateMatrix();
+    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+    g.applyMatrix4(m.matrix);
+    if (!byMat.has(m.material)) byMat.set(m.material, { list: [], shadow: false });
+    const e = byMat.get(m.material); e.list.push(g); e.shadow = e.shadow || m.castShadow;
+    holder.remove(m); m.geometry.dispose();
+  }
+  for (const [mat, { list, shadow }] of byMat) {
+    let n = 0; for (const g of list) n += g.attributes.position.count;
+    const pos = new Float32Array(n * 3); const nor = new Float32Array(n * 3); const uv = new Float32Array(n * 2);
+    let o = 0;
+    for (const g of list) {
+      const c = g.attributes.position.count;
+      pos.set(g.attributes.position.array, o * 3);
+      if (g.attributes.normal) nor.set(g.attributes.normal.array, o * 3);
+      if (g.attributes.uv) uv.set(g.attributes.uv.array, o * 2);
+      o += c; g.dispose();
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new T.BufferAttribute(nor, 3));
+    geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
+    geo.computeBoundingSphere();
+    const mesh = new T.Mesh(geo, mat); mesh.castShadow = shadow; mesh.receiveShadow = true;
+    holder.add(mesh);
+  }
 }
 
 function makePlace(T, M, s) {
@@ -540,53 +630,114 @@ function makePlace(T, M, s) {
   const face = -s.side;   // the side that looks at the track
   group.position.set(s.x, 0, spot.z);
   if (face < 0) group.rotation.y = Math.PI;   // build everything facing +z, then turn it
-  const add = (mesh, x, y, z, shadow = true) => { mesh.position.set(x, y, z); mesh.castShadow = shadow; mesh.receiveShadow = true; group.add(mesh); return mesh; };
+  const base = new T.Group(); const top = new T.Group();   // top: the roof and the front wall, hidden while you are inside
+  group.add(base, top);
+  let cur = base;
+  const add = (mesh, x, y, z, shadow = true) => { mesh.position.set(x, y, z); mesh.castShadow = shadow; mesh.receiveShadow = true; cur.add(mesh); return mesh; };
   const box = (bw, bh, bd, mat) => new T.Mesh(new T.BoxGeometry(bw, bh, bd), mat);
   const windows = [];
-  const win = (x, y, z, ww = 1, wh = 1.1) => { const m = add(box(ww, wh, 0.08, M.glassLit.clone()), x, y, z, false); windows.push(m); add(box(ww + 0.2, 0.12, 0.16, M.door), x, y - wh / 2 - 0.05, z, false); return m; };
+  const win = (x, y, z, ww = 1, wh = 1.1) => { const m = add(box(ww, wh, 0.08, M.glassLit), x, y, z, false); m.userData.keep = true; windows.push(m); add(box(ww + 0.2, 0.12, 0.16, M.door), x, y - wh / 2 - 0.05, z, false); return m; };
   let door = null;
-  const addDoor = (x, z, dh = 2.1) => { const pivot = new T.Group(); pivot.position.set(x - 0.55, 0, z); const dm = box(1.1, dh, 0.1, M.door); dm.position.set(0.55, dh / 2, 0); dm.castShadow = true; pivot.add(dm); group.add(pivot); door = pivot; };
+  const addDoor = (x, z, dh = 2.1, dw = 1.1) => { const pivot = new T.Group(); pivot.position.set(x - dw / 2, 0, z); const dm = box(dw, dh, 0.1, M.door); dm.position.set(dw / 2, dh / 2, 0); dm.castShadow = true; pivot.add(dm); group.add(pivot); door = pivot; };
   const frontZ = d / 2;
   const k = s.kind;
-  if (k === 'house' || k === 'sheriff' || k === 'store' || k === 'bank' || k === 'saloon') {
-    const mat = k === 'bank' ? M.brick : k === 'sheriff' ? M.greyWood : k === 'saloon' ? M.wood : (hash2(s.x, 1) < 0.5 ? M.wood : M.greyWood);
-    add(box(w, hgt, d, mat), 0, hgt / 2, 0);
-    if (k === 'house') add(new T.Mesh(gable(T, w + 0.6, d + 0.8, 2.2), M.roof), 0, hgt, 0);
-    else {
+  let lootMark = null;
+  if (ENTER.includes(k)) {
+    const mat = k === 'bank' ? M.brick : k === 'sheriff' ? M.greyWood : k === 'saloon' || k === 'store' ? M.wood : k === 'church' ? M.whiteWood : k === 'barn' ? M.redWood : (hash2(s.x, 1) < 0.5 ? M.wood : M.greyWood);
+    const t = WALL; const g = GAP[k] || 1.4; const side = w / 2 - g / 2;
+    const dh = k === 'barn' ? 3.2 : k === 'church' ? 2.6 : 2.2;
+    // the walls: back and sides stay, the front comes away when you step in
+    add(box(w, hgt, t, mat), 0, hgt / 2, -d / 2 + t / 2);
+    add(box(t, hgt, d, mat), -w / 2 + t / 2, hgt / 2, 0);
+    add(box(t, hgt, d, mat), w / 2 - t / 2, hgt / 2, 0);
+    add(box(w - 2 * t, 0.06, d - 2 * t, M.floor), 0, 0.03, 0, false);
+    cur = top;
+    add(box(side, hgt, t, mat), -(w / 2 + g / 2) / 2, hgt / 2, d / 2 - t / 2);
+    add(box(side, hgt, t, mat), (w / 2 + g / 2) / 2, hgt / 2, d / 2 - t / 2);
+    add(box(g, hgt - dh, t, mat), 0, dh + (hgt - dh) / 2, d / 2 - t / 2);
+    if (k === 'house' || k === 'barn') add(new T.Mesh(gable(T, w + 0.6, d + 0.8, k === 'barn' ? 3.4 : 2.2), M.roof), 0, hgt, 0);
+    else if (k === 'church') {
+      add(new T.Mesh(gable(T, d + 0.6, w + 0.8, 3), M.roof), 0, hgt, 0).rotation.y = Math.PI / 2;
+      add(box(2.6, 5, 2.6, M.whiteWood), 0, hgt + 2.5, frontZ - 1.6);
+      add(new T.Mesh(new T.ConeGeometry(2.1, 4.5, 4), M.roof), 0, hgt + 7.25, frontZ - 1.6).rotation.y = Math.PI / 4;
+      add(box(0.18, 1.6, 0.18, M.brass), 0, hgt + 10.2, frontZ - 1.6);
+      add(box(0.9, 0.18, 0.18, M.brass), 0, hgt + 10.4, frontZ - 1.6);
+    } else {
       // a tall false front with a sign, like an old town street
       add(box(w, 1.8, 0.3, mat), 0, hgt + 0.9, frontZ - 0.1);
       add(box(w, 0.2, d, M.tin), 0, hgt + 0.1, 0);
       const label = { sheriff: 'SHERIFF', store: 'GENERAL STORE', bank: 'BANK', saloon: 'SALOON' }[k];
       const sign = new T.Mesh(new T.PlaneGeometry(w * 0.8, 1.1), new T.MeshStandardMaterial({ map: signTex(T, label, k === 'bank' ? '#1f3b2c' : '#3b2416'), roughness: 0.8 }));
+      sign.userData.keep = true;
       add(sign, 0, hgt + 0.95, frontZ + 0.07, false);
     }
-    // porch
-    add(box(w, 0.25, 2.2, M.wood), 0, 0.12, frontZ + 1.1);
-    add(box(w, 0.15, 2.4, M.roof), 0, 2.9, frontZ + 1.2).rotation.x = 0.12;
-    for (const px of [-w / 2 + 0.2, w / 2 - 0.2]) add(box(0.18, 2.8, 0.18, M.wood), px, 1.4, frontZ + 2.1);
-    addDoor(0, frontZ + 0.06);
-    win(-w / 4 - 0.4, 1.6, frontZ + 0.05); win(w / 4 + 0.4, 1.6, frontZ + 0.05);
-    if (k === 'saloon') { addDoor(0, frontZ + 0.06, 1.3); }
-    // a chimney
     if (k === 'house') add(box(0.7, 2.2, 0.7, M.brick), w / 3, hgt + 1.4, -d / 5);
-  } else if (k === 'church') {
-    add(box(w, hgt, d, M.whiteWood), 0, hgt / 2, 0);
-    add(new T.Mesh(gable(T, d + 0.6, w + 0.8, 3), M.roof), 0, hgt, 0).rotation.y = Math.PI / 2;
-    // the steeple
-    add(box(2.6, 5, 2.6, M.whiteWood), 0, hgt + 2.5, frontZ - 1.6);
-    add(new T.Mesh(new T.ConeGeometry(2.1, 4.5, 4), M.roof), 0, hgt + 7.25, frontZ - 1.6).rotation.y = Math.PI / 4;
-    add(box(0.18, 1.6, 0.18, M.brass), 0, hgt + 10.2, frontZ - 1.6);
-    add(box(0.9, 0.18, 0.18, M.brass), 0, hgt + 10.4, frontZ - 1.6);
-    addDoor(0, frontZ + 0.06, 2.6);
-    for (const wx of [-2.5, 2.5]) win(wx, 2.6, frontZ + 0.05, 0.9, 2);
-    for (const wz of [-3, 0, 3]) { const m = win(w / 2 + 0.05, 2.6, wz, 0.9, 2); m.rotation.y = Math.PI / 2; }
-    add(box(w + 1, 0.3, 2, M.stone), 0, 0.15, frontZ + 1);
-  } else if (k === 'barn') {
-    add(box(w, hgt, d, M.redWood), 0, hgt / 2, 0);
-    add(new T.Mesh(gable(T, w + 0.6, d + 1, 3.4), M.roof), 0, hgt, 0);
-    add(box(3.2, 3.4, 0.1, M.whiteWood), 0, 1.7, frontZ + 0.05);
-    addDoor(0, frontZ + 0.12, 3.2);
-    for (let i = 0; i < 4; i++) add(new T.Mesh(new T.CylinderGeometry(0.6, 0.6, 1.1, 10), new T.MeshStandardMaterial({ color: 0xd8b45a, roughness: 1 })), -w / 2 - 1 + (i % 2) * 0.2, 0.6 + Math.floor(i / 2) * 1.1, 1 - i).rotation.z = Math.PI / 2;
+    if (k === 'church') { for (const wx of [-2.5, 2.5]) win(wx, 2.6, frontZ + 0.05, 0.9, 2); }
+    else if (k !== 'barn') { win(-w / 4 - 0.4, 1.6, frontZ + 0.05); win(w / 4 + 0.4, 1.6, frontZ + 0.05); }
+    if (k === 'barn') add(box(g + 0.3, 0.25, 0.3, M.whiteWood), 0, dh + 0.1, frontZ + 0.05);
+    if (k !== 'church' && k !== 'barn') {
+      // the porch roof (the porch boards stay)
+      add(box(w, 0.15, 2.4, M.roof), 0, 2.9, frontZ + 1.2).rotation.x = 0.12;
+      for (const px of [-w / 2 + 0.2, w / 2 - 0.2]) add(box(0.18, 2.8, 0.18, M.wood), px, 1.4, frontZ + 2.1);
+    }
+    cur = base;
+    if (k !== 'church' && k !== 'barn') add(box(w, 0.25, 2.2, M.wood), 0, 0.12, frontZ + 1.1);
+    if (k === 'church') { add(box(w + 1, 0.3, 2, M.stone), 0, 0.15, frontZ + 1); for (const wz of [-3, 0, 3]) { const m = win(w / 2 + 0.05, 2.6, wz, 0.9, 2); m.rotation.y = Math.PI / 2; } }
+    if (k === 'barn') for (let i = 0; i < 4; i++) add(new T.Mesh(new T.CylinderGeometry(0.6, 0.6, 1.1, 10), M.hay), -w / 2 - 1 + (i % 2) * 0.2, 0.6 + Math.floor(i / 2) * 1.1, 1 - i).rotation.z = Math.PI / 2;
+    addDoor(0, frontZ + 0.02, dh - 0.05, g - 0.1);
+    // the room: furniture, a lamp, and the loot
+    const io = interiorOf(k, w, d);
+    const F = (bw, bh, bd, m, x, y, z) => add(box(bw, bh, bd, m), x, y, z, false);
+    const table = (x, z, tw, td) => { F(tw, 0.08, td, M.wood, x, 0.8, z); for (const sx of [-1, 1]) for (const sz of [-1, 1]) F(0.08, 0.78, 0.08, M.door, x + sx * (tw / 2 - 0.1), 0.39, z + sz * (td / 2 - 0.1)); };
+    const chair = (x, z, r = 0) => { const c = F(0.5, 0.06, 0.5, M.wood, x, 0.48, z); const bk = F(0.5, 0.6, 0.06, M.wood, x - Math.sin(r) * 0.22, 0.8, z - Math.cos(r) * 0.22); bk.rotation.y = r; c.rotation.y = r; };
+    const counter = (x, z, cw, cd) => { F(cw, 1.0, cd, M.wood, x, 0.5, z); F(cw + 0.1, 0.08, cd + 0.12, M.door, x, 1.04, z); };
+    const [lx, lz] = io.loot;
+    if (k === 'house') {
+      F(1.6, 0.45, 2.2, M.wood, -2.25, 0.25, -1.7); F(1.45, 0.15, 2.0, M.linen, -2.25, 0.55, -1.7); F(1.5, 0.08, 1.2, M.cloth, -2.25, 0.62, -1.2); F(1.6, 0.9, 0.12, M.door, -2.25, 0.7, -2.75);
+      table(1.6, 0.5, 1.5, 0.9); chair(0.7, 0.5, Math.PI / 2); chair(2.5, 0.5, -Math.PI / 2);
+      F(2.2, 0.02, 1.6, M.cloth, 0.2, 0.07, -0.6);
+      F(1.2, 1.6, 0.6, M.door, lx, 0.8, lz);
+    } else if (k === 'store') {
+      F(w - 1, 2.6, 0.5, M.wood, 0, 1.3, -d / 2 + 0.3);
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 9; j++) F(0.35, 0.4, 0.3, [M.cloth, M.tin, M.linen, M.bottle][(i + j) % 4], -3.6 + j * 0.9, 0.7 + i * 0.75, -d / 2 + 0.55);
+      F(1, 1, 1, M.wood, -3.4, 0.5, 2); F(0.8, 0.8, 0.8, M.wood, -3.3, 1.4, 2.1);
+      counter(1.2, -0.9, 5, 0.8);
+      F(0.6, 0.45, 0.45, M.brass, lx, 1.3, lz);
+    } else if (k === 'saloon') {
+      counter(-3.9, -0.8, 0.9, 5);
+      for (let i = 0; i < 6; i++) F(0.14, 0.34, 0.14, M.bottle, -3.85, 1.25, 0.9 - i * 0.45);
+      F(0.3, 2.2, 4.8, M.wood, -4.5, 1.1, -0.8);
+      for (const [tx, tz] of [[1.3, 0.9], [2.7, -1.5]]) { F(1.2, 0.08, 1.2, M.felt, tx, 0.8, tz); F(0.15, 0.78, 0.15, M.door, tx, 0.39, tz); chair(tx - 0.9, tz, Math.PI / 2); chair(tx + 0.9, tz, -Math.PI / 2); }
+      F(1.8, 1.3, 0.8, M.door, 3.6, 0.65, -d / 2 + 0.55); F(1.7, 0.1, 0.3, M.linen, 3.6, 1.1, -d / 2 + 1.0);
+      F(0.5, 0.35, 0.4, M.iron, lx, 1.25, lz);
+    } else if (k === 'bank') {
+      counter(-1.4, -0.7, 5.6, 0.7);
+      for (let i = 0; i < 12; i++) F(0.05, 1.0, 0.05, M.brass, -4.1 + i * 0.5, 1.6, -0.7);
+      F(5.6, 0.06, 0.06, M.brass, -1.4, 2.1, -0.7);
+      F(1.3, 1.6, 1, M.iron, lx, 0.8, lz); F(0.5, 0.5, 0.05, M.brass, lx, 0.95, lz + 0.52);
+    } else if (k === 'sheriff') {
+      table(-1.2, 0.3, 1.6, 0.8); chair(-1.2, -0.5, 0);
+      for (let i = 0; i < 10; i++) F(0.06, hgt - 0.2, 0.06, M.iron, 1.6 + i * 0.22, (hgt - 0.2) / 2, 0.4);
+      for (let i = 0; i < 14; i++) F(0.06, hgt - 0.2, 0.06, M.iron, 1.6, (hgt - 0.2) / 2, 0.4 - i * 0.23);
+      F(1.8, 0.4, 0.8, M.linen, 2.9, 0.3, -2.2);
+      F(1.1, 1.8, 0.6, M.greyWood, lx, 0.9, lz); for (let i = 0; i < 3; i++) F(0.08, 1.1, 0.08, M.iron, lx - 0.3 + i * 0.3, 1.2, lz + 0.32);
+    } else if (k === 'church') {
+      for (const z of [3.5, 2, 0.5, -1]) for (const x of [-2.1, 2.1]) { F(2.4, 0.08, 0.45, M.wood, x, 0.45, z); F(2.4, 0.6, 0.06, M.wood, x, 0.75, z - 0.22); F(0.06, 0.45, 0.45, M.door, x - 1.2, 0.22, z); F(0.06, 0.45, 0.45, M.door, x + 1.2, 0.22, z); }
+      F(2.2, 1.0, 1, M.whiteWood, lx, 0.5, lz); F(2.3, 0.05, 1.1, M.linen, lx, 1.03, lz);
+      for (const cx of [-0.8, 0.8]) F(0.1, 0.5, 0.1, M.brass, lx + cx, 1.3, lz);
+      F(0.15, 1.6, 0.15, M.brass, lx, 2.6, -d / 2 + 0.3); F(0.9, 0.15, 0.15, M.brass, lx, 2.9, -d / 2 + 0.3);
+    } else if (k === 'barn') {
+      for (let i = 0; i < 6; i++) add(new T.Mesh(new T.BoxGeometry(1.3, 0.8, 0.8), M.hay), 2.6 + (i % 2) * 1.3, 0.4 + Math.floor(i / 4) * 0.8, -d / 2 + 0.7 + (Math.floor(i / 2) % 2) * 0.8, false);
+      F(0.2, 1.4, 2.8, M.wood, -1.6, 0.7, -2.2);
+      F(1.4, 0.9, 1.2, M.wood, lx, 0.45, lz); F(0.9, 0.6, 0.8, M.wood, lx + 0.1, 1.2, lz);
+    }
+    // a lamp hanging in the middle
+    F(0.3, 0.4, 0.3, M.lamp, 0, hgt - 0.7, 0); F(0.04, 0.5, 0.04, M.iron, 0, hgt - 0.25, 0);
+    // gold showing on the loot until it is taken
+    lootMark = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 0.1, 10), M.gold);
+    lootMark.userData.keep = true;
+    lootMark.position.set(lx, k === 'store' || k === 'saloon' ? 1.6 : k === 'bank' ? 1.75 : k === 'house' ? 1.7 : k === 'sheriff' ? 1.9 : k === 'church' ? 1.15 : 1.6, lz);
+    base.add(lootMark);
   } else if (k === 'mine') {
     const hill = new T.Mesh(new T.DodecahedronGeometry(4.5, 1), M.stone);
     hill.scale.set(1.4, 0.8, 1); add(hill, 0, 1.2, -1.5);
@@ -627,17 +778,28 @@ function makePlace(T, M, s) {
     add(new T.Mesh(gable(T, 2, 2, 1), M.roof), 4, 1.6, -2.5);
   }
   // a glowing ring at the door while there is still something inside
-  const glow = new T.Mesh(new T.RingGeometry(0.7, 0.95, 32), M.glow.clone());
+  const inside = ENTER.includes(k);
+  const glow = new T.Mesh(inside ? new T.RingGeometry(1.05, 1.3, 32) : new T.RingGeometry(0.7, 0.95, 32), M.glow.clone());
   glow.rotation.x = -Math.PI / 2;
-  glow.position.set(0, 0.08, (spot.d / 2 + (k === 'coalpile' || k === 'graveyard' || k === 'wagon' || k === 'coalcar' ? 0.6 : 0.9)));
+  if (inside) { const io = interiorOf(k, w, d); glow.position.set(io.loot[0], 0.09, io.loot[1]); }
+  else glow.position.set(0, 0.08, (spot.d / 2 + (k === 'coalpile' || k === 'graveyard' || k === 'wagon' || k === 'coalcar' ? 0.6 : 0.9)));
   group.add(glow);
-  group.traverse((o) => { if (o.isMesh && o !== glow) { o.castShadow = o.castShadow !== false; } });
+  bake(T, base); bake(T, top);
+  let looted = false; let isIn = false;
   return {
-    group, site: s, glow, door, windows,
+    group, site: s, spot, glow, door, windows,
     setLooted(v) {
+      looted = v;
       glow.visible = !v;
-      if (door) door.rotation.y = v ? -1.3 : 0;
-      for (const m of windows) m.material.emissiveIntensity = v ? 0 : m.material.emissiveIntensity;
+      if (lootMark) lootMark.visible = !v;
+      for (const m of windows) m.material = v ? M.glassDark : M.glassLit;
+    },
+    setInside(v) { if (v === isIn) return; isIn = v; top.visible = !v; },
+    /** doors swing open as you walk up, and stay open once it's been searched */
+    stepDoor(px, pz, dt) {
+      if (!door) return;
+      const want = looted || isIn || Math.hypot(spot.doorX - px, spot.doorZ - pz) < 3.6 ? -1.35 : 0;
+      door.rotation.y += (want - door.rotation.y) * Math.min(1, dt * 6);
     },
   };
 }

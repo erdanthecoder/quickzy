@@ -78,7 +78,41 @@ export const ITEMS = {
   scrap: { name: 'Scrap wood', fuel: 7, emoji: 'wood' },
   ring: { name: 'Gold ring', value: 55 },
   whiskey: { name: 'Old bottle', value: 15 },
+  painting: { name: 'Old painting', value: 60 },
+  teapot: { name: 'Silver teapot', value: 45 },
+  deed: { name: 'Land deed', value: 75 },
 };
+
+/** Bounties: every zombie you stop is worth money at a base's bounty office. */
+export const BOUNTY = { walker: 4, runner: 5, miner: 8, brute: 18, outlaw: 15 };
+/** What each base's buyer pays extra for (half as much again). */
+export const WANTED = { 1: ['watch', 'ring', 'whiskey'], 2: ['bounty'], 3: ['gold', 'silver', 'teapot'], 4: ['painting', 'candle', 'deed'], 5: ['bounty', 'gold'] };
+/** The price of one thing at a base: an item id, or 'bounty:walker'. */
+export function priceAt(id, base) {
+  const bounty = id.startsWith('bounty:');
+  const v = bounty ? BOUNTY[id.slice(7)] || 0 : ITEMS[id]?.value || 0;
+  const want = (WANTED[base] || []).includes(bounty ? 'bounty' : id);
+  return Math.round(v * (want ? 1.5 : 1));
+}
+/** Everything you could sell right now, as rows: [{ id, name, n, each, wanted }]. */
+export function haulRows(run, base) {
+  const rows = [];
+  for (const [id, n] of Object.entries(run.haul || {})) if (n > 0 && ITEMS[id]) rows.push({ id, name: ITEMS[id].name, n, each: priceAt(id, base), wanted: (WANTED[base] || []).includes(id) });
+  for (const [k, n] of Object.entries(run.bounty || {})) if (n > 0) rows.push({ id: `bounty:${k}`, name: `${ZOMBIES[k]?.name || k} bounty`, n, each: priceAt(`bounty:${k}`, base), wanted: (WANTED[base] || []).includes('bounty') });
+  if (run.loot > 0) rows.push({ id: 'old', name: 'Valuables', n: 1, each: Math.round(run.loot), wanted: false });
+  return rows;
+}
+/** What your haul is worth at plain prices (for the money counter). */
+export const haulValue = (run) => haulRows(run, 0).reduce((t, r) => t + r.n * r.each, 0);
+/** Sell one row (or all of it): takes it out of the run and returns the money. */
+export function sellRow(run, row) {
+  const got = row.n * row.each;
+  if (row.id === 'old') run.loot = 0;
+  else if (row.id.startsWith('bounty:')) delete run.bounty[row.id.slice(7)];
+  else delete run.haul[row.id];
+  run.cash += got;
+  return got;
+}
 
 export const SHOP = [
   { id: 'coal', name: 'Sack of coal', note: '+3 coal', price: 30 },
@@ -99,7 +133,7 @@ export function newRun() {
   return {
     m: 0, base: 0, cash: 40, hp: 100, fuel: 70,
     weapons: ['fists', 'revolver'], weapon: 'revolver', ammo: 18, mag: { revolver: 6 },
-    bag: { coal: 1, bandage: 1, dynamite: 0 }, loot: 0,
+    bag: { coal: 1, bandage: 1, dynamite: 0 }, loot: 0, haul: {}, bounty: {},
     up: { engine: 0, firebox: 0, plating: 0 },
     kills: 0, looted: 0, time: 60, started: Date.now(),
   };
@@ -133,10 +167,10 @@ function lootFor(kind, r, seg) {
     else if (kind === 'saloon') add(x < 0.25 ? 'whiskey' : x < 0.45 ? 'cash' : x < 0.6 ? 'chair' : x < 0.75 ? 'bandage' : x < 0.88 ? 'watch' : 'ammo', x >= 0.45 && x < 0.6 ? 2 : 1);
     else if (kind === 'graveyard') add(x < 0.4 ? 'ring' : x < 0.7 ? 'watch' : x < 0.85 ? 'silver' : 'gold');
     else if (kind === 'church') add(x < 0.35 ? 'candle' : x < 0.55 ? 'silver' : x < 0.7 ? 'bandage' : x < 0.85 ? 'gold' : 'oil');
-    else if (kind === 'bank') add(x < 0.45 ? 'gold' : x < 0.8 ? 'cash' : 'watch', 1);
+    else if (kind === 'bank') add(x < 0.4 ? 'gold' : x < 0.7 ? 'cash' : x < 0.85 ? 'deed' : 'watch', 1);
     else if (kind === 'sheriff') add(x < 0.5 ? 'ammo' : x < 0.75 ? 'dynamite' : 'bandage', x < 0.5 ? 2 : 1);
-    else if (kind === 'store') add(x < 0.3 ? 'ammo' : x < 0.5 ? 'bandage' : x < 0.7 ? 'oil' : x < 0.85 ? 'cash' : 'dynamite');
-    else add(x < 0.22 ? 'chair' : x < 0.38 ? 'coal' : x < 0.52 ? 'cash' : x < 0.64 ? 'watch' : x < 0.76 ? 'ammo' : x < 0.86 ? 'bandage' : x < 0.94 ? 'silver' : 'wood');
+    else if (kind === 'store') add(x < 0.28 ? 'ammo' : x < 0.45 ? 'bandage' : x < 0.62 ? 'oil' : x < 0.76 ? 'cash' : x < 0.88 ? 'teapot' : 'dynamite');
+    else add(x < 0.2 ? 'chair' : x < 0.34 ? 'coal' : x < 0.46 ? 'cash' : x < 0.56 ? 'watch' : x < 0.66 ? 'ammo' : x < 0.75 ? 'bandage' : x < 0.83 ? 'silver' : x < 0.89 ? 'painting' : x < 0.95 ? 'teapot' : 'wood');
   }
   for (const it of out) if (it.id === 'cash') it.n = int(r, 8, 20) + seg * 4;
   return out;
@@ -158,7 +192,7 @@ export function makeStretch(seg, seed = 7) {
   while (x < stop) {
     const kind = i % 3 === 1 && special.length ? special.shift() : i % 3 === 0 ? 'house' : pick(r, ['house', 'house', 'house', 'house', 'house', 'barn', 'wagon', 'saloon', 'coalcar', 'graveyard']);
     const side = r() < 0.5 ? -1 : 1;
-    const zombies = kind === 'wagon' || kind === 'coalcar' ? int(r, 0, 1) : kind === 'graveyard' ? int(r, 3, 5) + seg : kind === 'church' ? int(r, 3, 5) + seg : int(r, 1, 3) + Math.floor(seg / 2);
+    const zombies = kind === 'wagon' || kind === 'coalcar' ? int(r, 0, 1) : kind === 'graveyard' ? int(r, 3, 5) + seg : kind === 'church' ? int(r, 3, 5) + seg : int(r, 1, 2) + Math.floor(seg / 2);
     sites.push({ id: `${seg}-${i}`, kind, x: Math.round(x), side, loot: lootFor(kind, r, seg), zombies, weapon: kind === 'sheriff' && r() < 0.6 ? pick(r, ['shotgun', 'rifle', 'axe']) : kind === 'church' && r() < 0.4 ? 'shotgun' : null });
     x += 420 + r() * 620;
     i++;
@@ -183,13 +217,16 @@ export function zombieKind(seg, r = Math.random) {
 /** Selling what you carry at a base. */
 export const sellValue = (loot) => Math.round(loot || 0);
 
-/** One full day is 6 minutes: 4 of day, then dusk, 1.5 of night, then dawn. */
-export const DAY_LEN = 360;
+/** One full day is 12 minutes: 8 of day, a long dusk, 2.5 of night, then dawn. */
+export const DAY_LEN = 720;
+export const DUSK = 480;
 export function lightAt(time) {
   const t = ((time % DAY_LEN) + DAY_LEN) % DAY_LEN;
-  if (t < 220) return 1;
-  if (t < 250) return 1 - (t - 220) / 30;
-  if (t < 340) return 0;
-  return (t - 340) / 20;
+  if (t < DUSK) return 1;
+  if (t < DUSK + 60) return 1 - (t - DUSK) / 60;
+  if (t < 690) return 0;
+  return (t - 690) / 30;
 }
+/** Seconds until the sun starts going down (0 once it has). */
+export const untilDusk = (time) => { const t = ((time % DAY_LEN) + DAY_LEN) % DAY_LEN; return t < DUSK ? DUSK - t : 0; };
 export const isNight = (time) => lightAt(time) < 0.35;

@@ -8,7 +8,7 @@
 
 import {
   SEG, GOAL, BASES, LANDS, WEAPONS, WEAPON_ORDER, ZOMBIES, ITEMS,
-  makeStretch, zombieKind, segOf, topSpeed, burnRate, lightAt, isNight,
+  makeStretch, zombieKind, segOf, topSpeed, burnRate, lightAt, isNight, DAY_LEN, DUSK,
 } from './data.js';
 import { wildSfx } from '../sound.js';
 
@@ -557,9 +557,9 @@ export function createWildRails(canvas, opts) {
       g.globalAlpha = 1;
     }
     // sun or moon on its arc
-    const t = ((run.time % 360) + 360) % 360;
-    const day = t < 250 ? t / 250 : null;
-    const p = day !== null ? day : (t - 250) / 110;
+    const t = ((run.time % DAY_LEN) + DAY_LEN) % DAY_LEN;
+    const day = t < DUSK + 60 ? t / (DUSK + 60) : null;
+    const p = day !== null ? day : (t - DUSK - 60) / (DAY_LEN - DUSK - 60);
     const cx = W * (0.1 + 0.8 * p); const cy = gy() * (0.75 - Math.sin(p * Math.PI) * 0.6);
     if (day !== null) {
       const sun = g.createRadialGradient(cx, cy, 4, cx, cy, 70);

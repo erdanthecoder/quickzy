@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BASES, GOAL, SEG, WILD_START, WILD_ENDS, wildOpen, wildDaysLeft, makeStretch, zombieKind, ZOMBIES, newRun, topSpeed, burnRate, lightAt, SHOP, WEAPONS, FINISH_COINS } from '../../src/game/wildrails/data.js';
+import { BASES, GOAL, SEG, WILD_START, WILD_ENDS, wildOpen, wildDaysLeft, makeStretch, zombieKind, ZOMBIES, newRun, topSpeed, burnRate, lightAt, untilDusk, haulRows, sellRow, priceAt, SHOP, WEAPONS, FINISH_COINS } from '../../src/game/wildrails/data.js';
 import { addRaidCoins, takeRaidCoins, resetRaidCoins, RAID_CAP } from '../../src/game/raid-coins.js';
 
 test('six bases, 10 km apart, ending at Haven at 60 km', () => {
@@ -45,7 +45,8 @@ test('a new run, the train and the clock', () => {
   assert.ok(topSpeed({ engine: 3 }) > topSpeed({ engine: 0 }));
   assert.ok(burnRate({ firebox: 2 }, 1) < burnRate({ firebox: 0 }, 1));
   assert.equal(lightAt(0), 1);
-  assert.equal(lightAt(300), 0);
+  assert.equal(lightAt(300), 1);
+  assert.equal(lightAt(600), 0);
   for (const it of SHOP.filter((x) => x.weapon)) assert.ok(WEAPONS[it.id]);
 });
 
@@ -73,4 +74,38 @@ test('3D world: the line is flat, doors face the track, platforms are floors', a
   assert.ok(floorAt(5000, 4) < 0.2);
   assert.equal(stationSolids(0).length, 2);
   assert.equal(stationSolids(5000).length, 0);
+});
+
+test('walk-in buildings: a doorway, walls all round, the loot inside and reachable', async () => {
+  const { placeSpot, insideOf, ENTER } = await import('../../src/game/wildrails/world3d.js');
+  const hit = (sp, x, z, r = 0.45) => sp.walls.some(([wx, wz, ww, wd]) => Math.abs(x - wx) < ww / 2 + r && Math.abs(z - wz) < wd / 2 + r);
+  let n = 0;
+  for (let s = 0; s < 6; s++) for (const site of makeStretch(s)) {
+    if (!ENTER.includes(site.kind)) continue;
+    n++;
+    const sp = placeSpot(site);
+    assert.ok(sp.enter && sp.walls.length >= 5);
+    assert.ok(insideOf(sp, sp.lootX, sp.lootZ), 'the loot is inside');
+    // walk in from the porch through the doorway: nothing in the way
+    for (let k = 0; k <= 10; k++) { const z = sp.doorZ + (sp.z - sp.doorZ) * (k / 10) * 0.55; assert.ok(!hit(sp, sp.x, z), `${site.kind}: the doorway is open`); }
+    // somewhere to stand next to the loot
+    let ok = false;
+    for (let a = 0; a < 16 && !ok; a++) { const x = sp.lootX + Math.cos(a / 16 * Math.PI * 2) * 1.6; const z = sp.lootZ + Math.sin(a / 16 * Math.PI * 2) * 1.6; ok = insideOf(sp, x, z) && !hit(sp, x, z); }
+    assert.ok(ok, `${site.kind}: you can reach the loot`);
+  }
+  assert.ok(n > 20);
+});
+
+test('a long day, a warning before night, and selling at bases', () => {
+  assert.ok(untilDusk(60) > 300, 'over five minutes of daylight at the start');
+  assert.equal(untilDusk(600), 0);
+  const r = newRun();
+  r.haul = { gold: 2, watch: 1 }; r.bounty = { walker: 3 };
+  const rows = haulRows(r, 3);
+  assert.equal(rows.length, 3);
+  assert.ok(priceAt('gold', 3) > priceAt('gold', 1), 'base 3 pays extra for gold');
+  const before = r.cash;
+  let got = 0; for (const row of rows) got += sellRow(r, row);
+  assert.equal(r.cash, before + got);
+  assert.equal(haulRows(r, 3).length, 0);
 });
