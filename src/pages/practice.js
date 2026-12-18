@@ -21,13 +21,17 @@ import { confetti, celebrate } from '../ui/confetti.js';
 import { cover, authorLine, pageTitle } from './parts.js';
 import { getOffline, saveOffline } from '../services/offline.js';
 import NotFound from './notfound.js';
+import { MODES, modeScene, comingSoon } from '../game/modes/index.js';
 
 const BEST_KEY = 'quickzy.best';
 const bests = () => { try { return JSON.parse(localStorage.getItem(BEST_KEY) || '{}'); } catch { return {}; } };
 const saveBest = (id, score) => { try { localStorage.setItem(BEST_KEY, JSON.stringify({ ...bests(), [id]: score })); } catch { /* private mode */ } };
 const fmt = (n) => Number(n || 0).toLocaleString();
 
-// the ways to play alone: [id, emoji, name, how, colour]
+// the arcade games you can play alone, against computer players
+export const SOLO_GAMES = MODES.filter((m) => m.kind === 'arcade');
+
+// the quiz ways to play alone: [id, emoji, name, how, colour]
 export const SOLO_MODES = [
   ['classic', '🎯', 'Classic', 'Every question once. Faster answers score more.', '#6b4cff'],
   ['speed', '⚡', 'Speed Run', 'As many right answers as you can in 60 seconds.', '#ff8a2a'],
@@ -100,8 +104,17 @@ export default async function Practice({ params }) {
             h('span', { class: 'pill' }, icon('bolt', { size: 14 }), 'Faster = more points'),
             best ? h('span', { class: 'pill pill-zing' }, icon('trophy', { size: 14 }), `Your best: ${fmt(best)}`) : null,
             offline ? null : h('span', { class: 'pill pill-ok' }, icon('download', { size: 14 }), 'Saved for offline')),
-          offline ? h('h3', { class: 'app-pick' }, 'Choose a game mode') : null,
-          h('div', { class: 'solo-modes' }, ...SOLO_MODES.map(([id, emoji, name, text, col]) => {
+          h('h3', { class: 'solo-section' }, icon('play', { size: 18 }), 'Games', h('small', {}, 'Play against 4 computer players · 3 minutes')),
+          h('div', { class: 'solo-games' }, ...SOLO_GAMES.filter((m) => !comingSoon(m)).map((m) => {
+            const mb = bests()[`${quiz.id}:${m.id}`];
+            return h('button', { class: 'solo-game', type: 'button', 'data-mode': m.id, onclick: () => (m.id === 'grandprix' ? grandPrix() : arcadeGame(m)) },
+              h('span', { class: 'solo-game-art' }, modeScene(m.id)),
+              h('span', { class: 'solo-game-text' }, h('b', {}, m.name), h('small', {}, m.tagline)),
+              m.proOnly ? h('span', { class: 'pro-tag solo-pro' }, icon('star', { size: 12 }), 'PRO') : null,
+              mb ? h('span', { class: 'solo-mode-best' }, icon('trophy', { size: 12 }), fmt(mb)) : null);
+          })),
+          h('h3', { class: 'solo-section' }, icon('list', { size: 18 }), 'Quiz modes', h('small', {}, 'Just you and the questions')),
+          h('div', { class: 'solo-modes' }, ...SOLO_MODES.filter(([id]) => id !== 'grandprix').map(([id, emoji, name, text, col]) => {
             const ok = id !== 'bubble' || qs.some((q) => q.type === 'mc' || q.type === 'tf');
             const mb = bests()[id === 'classic' ? quiz.id : `${quiz.id}:${id}`];
             return h('button', { class: `solo-mode${ok ? '' : ' is-off'}`, style: { '--c': col }, disabled: !ok,
@@ -375,9 +388,31 @@ export default async function Practice({ params }) {
     finish(res.log, res.score, res.streak, 'grandprix');
   }
 
+  // the arcade games, against computer players, on this device
+  async function arcadeGame(m) {
+    if (m.proOnly) {
+      const pro = offline ? proNow() : await myPlan().then((p) => p.pro).catch(() => proNow());
+      if (!pro) {
+        fill(root, h('div', { class: 'page narrow' }, h('div', { class: 'card center stack', style: { justifyItems: 'center' } },
+          h('span', { class: 'solo-game-art is-big' }, modeScene(m.id)),
+          h('h2', {}, `${m.name} is a Quickzy Pro game`),
+          h('p', { class: 'muted' }, proOpen() ? 'Get Quickzy Pro to play every game, solo and live.' : `${m.tagline} ${PRO_COMING}`),
+          h('div', { class: 'row', style: { justifyContent: 'center' } },
+            offline || !proOpen() ? null : h('a', { class: 'btn btn-main', href: '/pro' }, icon('star', { size: 16 }), 'See Quickzy Pro'),
+            h('button', { class: 'btn', onclick: () => intro() }, 'Back')))));
+        return;
+      }
+    }
+    const me = myProfile() || {};
+    const { soloArcade } = await import('../game/solo-arcade.js');
+    const res = await soloArcade({ root, mode: m.id, qs, key, name: me.displayName || 'You', blookId: me.blook || 'dog' });
+    if (!res || stopped) { if (!stopped) intro(); return; }
+    finish(res.log, res.score, res.streak, m.id, res);
+  }
+
   /* --------------------------------------------------------------- end */
 
-  async function finish(log, score, bestStreak, mode = 'classic') {
+  async function finish(log, score, bestStreak, mode = 'classic', game = null) {
     stopMusic();
     const marked = log.filter((x) => !x.poll);
     const right = marked.filter((x) => x.ok).length;
@@ -417,7 +452,8 @@ export default async function Practice({ params }) {
     fill(root, h('div', { class: 'page narrow stack', style: { gap: '16px' } },
       h('div', { class: 'card center stack', style: { justifyItems: 'center' } },
         h('p', { class: 'muted', style: { margin: 0 } }, quiz.title),
-        h('div', { class: 'big-score' }, fmt(score)),
+        game ? h('span', { class: `pill ${game.place === 1 ? 'pill-zing' : ''}` }, icon('trophy', { size: 14 }), `${game.place === 1 ? 'Won' : `#${game.place} of ${game.of}`} in ${(MODES.find((x) => x.id === mode) || {}).name || mode}`) : null,
+        h('div', { class: 'big-score' }, fmt(Math.round(score))),
         record ? h('span', { class: 'pill pill-zing' }, icon('trophy', { size: 14 }), before ? 'New personal best' : 'First score') : h('span', { class: 'pill' }, `Best: ${fmt(before)}`),
         h('div', { class: 'row', style: { justifyContent: 'center' } },
           h('span', { class: 'pill' }, icon('check', { size: 14 }), `${right} of ${marked.length} right`),
@@ -425,8 +461,8 @@ export default async function Practice({ params }) {
         handIn,
         reward,
         h('div', { class: 'row', style: { justifyContent: 'center' } },
-          h('button', { class: 'btn btn-main', onclick: () => (mode === 'grandprix' ? grandPrix() : run()) }, icon('shuffle', { size: 18 }), mode === 'grandprix' ? 'Race again' : 'Play again'),
-          h('button', { class: 'btn', onclick: () => intro() }, icon('list', { size: 18 }), 'Other modes'),
+          h('button', { class: 'btn btn-main', onclick: () => (mode === 'grandprix' ? grandPrix() : game ? arcadeGame(MODES.find((x) => x.id === mode)) : run(SOLO_MODES.some(([id]) => id === mode) ? mode : 'classic')) }, icon('shuffle', { size: 18 }), mode === 'grandprix' ? 'Race again' : 'Play again'),
+          h('button', { class: 'btn', onclick: () => intro() }, icon('list', { size: 18 }), 'Other games'),
           linked ? h('a', { class: 'btn', href: homeHref }, icon('down', { size: 18 }), 'Back to Tədqiqat')
             : h('a', { class: 'btn', href: offline ? '/app' : '/discover' }, icon('compass', { size: 18 }), 'More quizzes'))),
       h('h2', {}, 'Review'),
