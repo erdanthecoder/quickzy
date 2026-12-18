@@ -104,7 +104,7 @@ export default async function Classes({ query }) {
         h('span', { class: 'cls-board' }, h('i'), h('i'), h('i')),
         ...['owl', 'fox', 'unicorn', 'panda', 'robot'].map((id, i) => h('span', { class: 'cls-kid', style: { '--i': i } }, blook(id, i === 0 ? 70 : 46)))),
       h('div', { class: 'grow cls-hero-copy' },
-        h('span', { class: 'pill' }, icon(teach ? 'book' : 'users', { size: 14 }), teach ? `Teacher${p.school ? ` · ${p.school}` : ''}` : 'Classes'),
+        h('span', { class: 'pill' }, icon(teach ? 'book' : 'users', { size: 14 }), teach ? `Teacher${p.school ? `, ${p.school}` : ''}` : 'Classes'),
         h('h1', {}, teach ? 'Your classroom' : 'Your classes'),
         h('p', {}, teach
           ? `Make a class, give students its code, then post announcements, game PINs, homework and quick questions. ${pro ? 'Pro: up to 50 classes of 300 students.' : 'Free: 2 classes of up to 100 students. Quickzy Pro: up to 50 classes of 300.'}`
@@ -135,7 +135,7 @@ export async function ClassPage({ params }) {
   pageTitle(c.name);
   if (!cls.inClass(c)) {
     return h('div', { class: 'page narrow' }, h('div', { class: 'card center stack' },
-      blook('owl', 72), h('h2', {}, c.name), h('p', { class: 'muted' }, `${c.ownerName}${c.school ? ` · ${c.school}` : ''}`),
+      blook('owl', 72), h('h2', {}, c.name), h('p', { class: 'muted' }, `${c.ownerName}${c.school ? `, ${c.school}` : ''}`),
       h('p', {}, 'Type the class code to join.'), joinClassBox({ compact: true })));
   }
   const teacher = cls.teaches(c);
@@ -209,7 +209,7 @@ export async function ClassPage({ params }) {
     return h('article', { class: `card cls-post is-${p.kind}${p.pinned ? ' is-pinned' : ''}` },
       h('div', { class: 'cls-post-head' },
         h('span', { class: 'cls-post-ic' }, icon(kind[0], { size: 16 })),
-        h('div', { class: 'grow' }, h('b', {}, p.byName), h('small', { class: 'muted' }, `${p.pinned ? 'Pinned \u00b7 ' : ''}${kind[1]} · ${p.at ? ago(p.at) : 'just now'}`)),
+        h('div', { class: 'grow' }, h('b', {}, p.byName), h('small', { class: 'muted' }, `${p.pinned ? 'Pinned, ' : ''}${kind[1]}, ${p.at ? ago(p.at) : 'just now'}`)),
         pin, del),
       ...body,
       reactBar(p));
@@ -229,7 +229,7 @@ export async function ClassPage({ params }) {
           h('span', {}, i === p.answer ? icon('check', { size: 14 }) : null, o), h('b', {}, String(counts[i])))));
         const right = rows.filter((r) => r.choice === p.answer);
         el.append(h('details', { class: 'cls-q-who' },
-          h('summary', {}, `${plural(rows.length, 'answer')} · ${right.length} right`),
+          h('summary', {}, `${plural(rows.length, 'answer')}, ${right.length} right`),
           h('ul', {}, ...rows.map((r) => h('li', { class: r.choice === p.answer ? 'is-right' : 'is-wrong' }, icon(r.choice === p.answer ? 'check' : 'close', { size: 14 }), r.name, h('small', { class: 'muted' }, p.options[r.choice] || ''))))));
       });
       return el;
@@ -420,7 +420,7 @@ export async function ClassPage({ params }) {
       h('div', { class: 'cls-banner-art', 'aria-hidden': 'true' }, blook('owl', 92)),
       h('span', { class: 'cls-banner-tag' }, icon(teacher ? 'book' : 'users', { size: 14 }), teacher ? 'You teach this class' : 'Your class'),
       h('h1', {}, c.name),
-      h('p', {}, `${c.ownerName}${c.school ? ` · ${c.school}` : ''} · ${plural((c.members || []).length, 'student')}`),
+      h('p', {}, `${c.ownerName}${c.school ? `, ${c.school}` : ''}, ${plural((c.members || []).length, 'student')}`),
       null),
     h('div', { class: 'cls-layout' },
       h('div', { class: 'stack', style: { gap: '14px' } }, teacher ? composer() : null, stream),
@@ -436,7 +436,7 @@ export async function sendPinDialog({ pin, title }) {
         h('div', { class: 'row end' }, h('button', { class: 'btn', onclick: () => close() }, 'Close'), h('a', { class: 'btn btn-main', href: '/classes?new=1', target: '_blank' }, 'Make a class'))];
     }
     const text = h('input', { class: 'input', maxlength: 200, placeholder: 'A message (optional)', value: 'Join the game now!' });
-    return [h('h2', {}, 'Send the PIN to a class'), h('p', { class: 'muted' }, `Game ${pin.slice(0, 3)} ${pin.slice(3)} · ${title}`), text,
+    return [h('h2', {}, 'Send the PIN to a class'), h('p', { class: 'muted' }, `Game ${pin.slice(0, 3)} ${pin.slice(3)}, ${title}`), text,
       h('div', { class: 'stack', style: { gap: '8px' } }, ...list.map((c) => {
         const b = h('button', { class: 'btn btn-block cls-send', style: { '--cls': colorOf(c) } }, h('i'), h('span', { class: 'grow' }, c.name), icon('arrowRight', { size: 16 }));
         b.addEventListener('click', busy(b, async () => {

@@ -33,7 +33,7 @@ export function createHost({ live, P, players, dirty }) {
     const e = p.extra;
     if (ev) seq += 1;
     p.meExtra = { ...(p.meExtra || {}), sb: { b: e.snow, g: e.gold, w: e.walls, x: e.splats }, ...(ev ? { ev: { ...ev, n: seq } } : {}) };
-    e.summary = `${e.splats} splats · ${e.walls} walls`;
+    e.summary = `${e.splats} splats, ${e.walls} walls`;
     dirty.add(p.uid);
   };
   return {

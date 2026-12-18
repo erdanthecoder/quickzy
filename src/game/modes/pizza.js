@@ -162,49 +162,72 @@ export function mountPlayer(game) {
     h('div', { class: 'pz-pantry-wrap' }, h('small', {}, 'Your kitchen'), pantry),
     oven));
 
-  const bars = [];
+  // one card per counter slot, rebuilt only when that customer changes; a
+  // customer who is already there never plays the "arrive" bounce again
+  const bars = new Map();
+  const slotEls = [0, 1, 2].map(() => h('div', { class: 'pz-order is-empty' }));
+  const slotKeys = ['', '', ''];
+  const slotWho = ['', '', ''];
+  fill(counter, ...slotEls);
+  const slotCard = (slot) => {
+    const o = z.o[slot];
+    if (!o) return h('div', { class: 'pz-order is-empty' });
+    const need = INGREDIENTS.map(() => 0);
+    for (const i of o.n) need[i] += 1;
+    const ready = need.every((n, i) => (z.s[i] || 0) >= n);
+    const bar = h('i');
+    bars.set(slot, [bar, o]);
+    const inOven = z.ov && z.ov.s === slot;
+    const busyOven = Boolean(z.ov);
+    const serve = h('button', { class: `pz-serve${ready && !busyOven ? ' is-ready' : ''}${inOven ? ' is-baking' : ''}`, disabled: !ready || busyOven },
+      inOven ? 'In the oven…' : ready ? (busyOven ? 'Oven busy' : 'Bake \u{1F355}') : 'Need more');
+    serve.addEventListener('click', () => {
+      serve.disabled = true;
+      game.sendAct({ k: 's', a: slot });
+      sfx('pick');
+    });
+    const who = `${o.w}:${o.a}`;
+    const fresh = who !== slotWho[slot];
+    slotWho[slot] = who;
+    return h('div', { class: `pz-order${ready ? ' is-ready' : ''}${fresh ? '' : ' is-staying'}`, 'data-slot': slot },
+      h('div', { class: 'pz-who' }, blook(o.w, 58)),
+      h('div', { class: 'pz-bubble' }, ...o.n.map((i, k) => {
+        const enough = (z.s[i] || 0) >= o.n.slice(0, k + 1).filter((x) => x === i).length;
+        return h('span', { class: enough ? 'is-have' : '' }, INGREDIENTS[i][1]);
+      })),
+      h('div', { class: 'pz-patience' }, bar),
+      serve);
+  };
   const drawOrders = () => {
-    bars.length = 0;
-    fill(counter, ...[0, 1, 2].map((slot) => {
+    for (const slot of [0, 1, 2]) {
       const o = z.o[slot];
-      if (!o) return h('div', { class: 'pz-order is-empty' });
-      const need = INGREDIENTS.map(() => 0);
-      for (const i of o.n) need[i] += 1;
-      const ready = need.every((n, i) => (z.s[i] || 0) >= n);
-      const bar = h('i');
-      bars.push([bar, o]);
-      const inOven = z.ov && z.ov.s === slot;
-      const busyOven = Boolean(z.ov);
-      const serve = h('button', { class: `pz-serve${ready && !busyOven ? ' is-ready' : ''}${inOven ? ' is-baking' : ''}`, disabled: !ready || busyOven },
-        inOven ? 'In the oven…' : ready ? (busyOven ? 'Oven busy' : 'Bake \u{1F355}') : 'Need more');
-      serve.addEventListener('click', () => {
-        serve.disabled = true;
-        game.sendAct({ k: 's', a: slot });
-        sfx('pick');
-      });
-      return h('div', { class: `pz-order${ready ? ' is-ready' : ''}`, 'data-slot': slot },
-        h('div', { class: 'pz-who' }, blook(o.w, 58)),
-        h('div', { class: 'pz-bubble' }, ...o.n.map((i, k) => {
-          const enough = (z.s[i] || 0) >= o.n.slice(0, k + 1).filter((x) => x === i).length;
-          return h('span', { class: enough ? 'is-have' : '' }, INGREDIENTS[i][1]);
-        })),
-        h('div', { class: 'pz-patience' }, bar),
-        serve);
-    }));
+      const key = JSON.stringify(o ? [o.w, o.n, o.a, Number.isFinite(o.u) ? o.u : 0, o.n.map((i) => z.s[i] || 0), z.ov ? z.ov.s : -1] : null);
+      if (key === slotKeys[slot]) continue;
+      slotKeys[slot] = key;
+      if (!o) { bars.delete(slot); slotWho[slot] = ''; }
+      const el = slotCard(slot);
+      slotEls[slot].replaceWith(el);
+      slotEls[slot] = el;
+    }
     tickBars();
   };
   const drawPantry = () => fill(pantry, ...INGREDIENTS.map(([name, pic], i) => h('div', { class: `pz-ing${z.s[i] ? '' : ' is-out'}`, title: name },
     h('span', {}, pic), h('b', {}, String(z.s[i] || 0)))));
+  // Updates arrive several times a second; rebuilding the customers each time
+  // restarted their pictures and animations and made them stutter. Only redraw
+  // what really changed.
+  let lastPantry = '';
   const draw = () => {
     servedEl.textContent = String(z.v || 0);
     comboEl.textContent = z.c > 1 ? `Combo ×${z.c}` : '';
     drawOrders();
-    drawPantry();
+    const pantryKey = JSON.stringify(z.s);
+    if (pantryKey !== lastPantry) { lastPantry = pantryKey; drawPantry(); }
   };
   // patience bars, smooth between the host's updates
   function tickBars() {
     const t = live.now();
-    for (const [bar, o] of bars) {
+    for (const [bar, o] of bars.values()) {
       const left = Math.max(0, Math.min(1, (o.u - t) / (o.u - o.a)));
       bar.style.width = `${left * 100}%`;
       if (!Number.isFinite(o.u)) { bar.style.width = '100%'; bar.style.background = '#12c9a6'; continue; }
@@ -268,7 +291,7 @@ export function mountScreen(el, { ref }) {
     fill(list, ...top.map((p, i) => h('div', { class: 'th-bar' },
       h('b', {}, String(i + 1)), blook(p.blook, 40), h('span', { class: 'grow' }, p.name),
       h('div', { class: 'th-bar-track' }, h('i', { style: { width: `${(p.score / max) * 100}%` } })),
-      h('b', { class: 'th-gold' }, `${(p.extra && p.extra.served) || 0} \u{1F355} · $${p.score}`))));
+      h('b', { class: 'th-gold' }, `${(p.extra && p.extra.served) || 0} \u{1F355}, $${p.score}`))));
   }, 500);
   return () => clearInterval(timer);
 }

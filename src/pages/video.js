@@ -135,7 +135,7 @@ export default async function VideoMaker({ params = {} }) {
   function drawTimeline() {
     const L = length();
     fill(timeline, h('div', { class: 'vq-track' },
-      ...stops.map((s) => h('button', { type: 'button', class: `vq-mark is-${s.type}${open === s ? ' is-open' : ''}`, style: { left: `${(s.at / L) * 100}%` }, title: `${fmtTime(s.at)} · ${KINDS[s.type][0]}`,
+      ...stops.map((s) => h('button', { type: 'button', class: `vq-mark is-${s.type}${open === s ? ' is-open' : ''}`, style: { left: `${(s.at / L) * 100}%` }, title: `${fmtTime(s.at)}, ${KINDS[s.type][0]}`,
         onclick: () => { if (player) player.seek(Math.max(0, s.at - 3)); open = s; drawList(); drawTimeline(); } }, KINDS[s.type][1])),
       playhead));
     drawPlayhead();
@@ -178,7 +178,7 @@ export default async function VideoMaker({ params = {} }) {
     } }, icon('trash', { size: 16 }));
     const head = h('div', { class: 'vq-stop-head', onclick: (e) => { if (e.target.closest('input, button')) return; open = isOpen ? null : s; drawList(); drawTimeline(); } },
       h('span', { class: `vq-stop-ic is-${s.type}` }, pic),
-      h('div', { class: 'grow' }, h('b', {}, s.text.trim() || (s.type === 'fact' ? 'New fact' : 'New question')), h('small', { class: 'muted' }, `Stop ${n + 1} · ${label}`)),
+      h('div', { class: 'grow' }, h('b', {}, s.text.trim() || (s.type === 'fact' ? 'New fact' : 'New question')), h('small', { class: 'muted' }, `Stop ${n + 1}, ${label}`)),
       time, here, del);
     if (!isOpen) return h('div', { class: 'vq-stop' }, head);
     const text = h('textarea', { class: 'input', rows: 2, maxlength: 240, placeholder: s.type === 'fact' ? 'Write the fact, e.g. "A blue whale\'s heart is as big as a small car!"' : 'Write the question' });

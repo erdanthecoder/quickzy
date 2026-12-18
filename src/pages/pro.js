@@ -68,7 +68,7 @@ function fakeCheckout() {
       setTimeout(() => close('paid'), 600);
     });
     return [h('div', { class: 'fc' },
-      h('div', { class: 'fc-top' }, h('b', {}, 'Quickzy Pay'), h('span', { class: 'fc-test' }, 'TEST · no real money')),
+      h('div', { class: 'fc-top' }, h('b', {}, 'Quickzy Pay'), h('span', { class: 'fc-test' }, 'TEST: no real money')),
       h('div', { class: 'fc-order' },
         h('div', {}, h('b', {}, 'Quickzy Pro'), h('small', {}, `7 days free, then ${PRICE} a year`)),
         h('div', { class: 'fc-today' }, h('small', {}, 'Today'), h('b', {}, '$0.00'))),

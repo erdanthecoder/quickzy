@@ -296,7 +296,7 @@ export default async function Play({ params }) {
       myTeam() ? h('div', { class: 'team-badge', style: { background: myTeam().colour } }, blook(myTeam().blook, 44),
         h('div', {}, h('small', {}, teamWon ? 'Your team won!' : `Your team came ${ordinal(teamRank())}`), h('b', {}, myTeam().name))) : null,
       mineRow ? h('div', { class: 'big-rank' }, ordinal(mineRow.r)) : null,
-      mineRow ? h('p', {}, `${mineRow.s.toLocaleString()} points · ${mineRow.c} right of ${mineRow.a}`) : h('p', {}, 'Thanks for playing!'),
+      mineRow ? h('p', {}, `${mineRow.s.toLocaleString()} points, ${mineRow.c} right of ${mineRow.a}`) : h('p', {}, 'Thanks for playing!'),
       mineRow && mineRow.x ? h('p', { class: 'muted-light' }, mineRow.x) : null,
       h('ol', { class: 'mini-podium' }, ...top.map((r) => h('li', { class: r.u === uid ? 'is-me' : '' }, blook(r.b), h('b', {}, r.n), h('span', {}, r.s.toLocaleString())))),
       reward,

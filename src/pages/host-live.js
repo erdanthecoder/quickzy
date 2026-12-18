@@ -432,7 +432,7 @@ export default async function HostLive({ params }) {
     const el = h('div', { class: 'host-screen end-screen pattern' },
       bar(),
       won ? h('div', { class: 'team-win', style: { '--tc': won.colour, '--td': won.dark, animationDelay: '3400ms' } },
-        blook(won.blook, 72), h('div', {}, h('small', {}, 'Winning team'), h('b', {}, won.name), h('span', {}, `${fmt(won.score)} points · ${won.members.length} players`))) : null,
+        blook(won.blook, 72), h('div', {}, h('small', {}, 'Winning team'), h('b', {}, won.name), h('span', {}, `${fmt(won.score)} points, ${won.members.length} players`))) : null,
       won ? teamStrip() : null,
       h('h1', { class: 'center' }, won ? 'Top players' : 'Podium'),
       h('div', { class: 'podium' }, ...podium.map((p, k) => {

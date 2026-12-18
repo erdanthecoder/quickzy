@@ -21,7 +21,7 @@ export function videoClip(v, { autoplay = true, cls = '' } = {}) {
     }),
     h('small', { class: 'q-video-time' }, `${fmtTime(c.start)} – ${fmtTime(c.end)}`,
       // some videos are not allowed to play on other sites: this always works
-      h('a', { href: `https://www.youtube.com/watch?v=${c.id}&t=${c.start}s`, target: '_blank', rel: 'noopener' }, ' · Open on YouTube')));
+      h('a', { href: `https://www.youtube.com/watch?v=${c.id}&t=${c.start}s`, target: '_blank', rel: 'noopener' }, ' (open on YouTube)')));
 }
 
 /**

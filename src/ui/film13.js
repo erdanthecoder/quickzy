@@ -112,7 +112,7 @@ function drawSlide(g, w, hh, k = 0) {
   if (k % 4 === 3) { g.strokeStyle = 'rgba(255,209,0,.9)'; g.lineWidth = 10; g.beginPath(); g.arc(w, hh, hh * 0.42, Math.PI, Math.PI * 1.5); g.stroke(); }
   g.fillStyle = th.acc; g.fillRect(60, 120, 90, 12);
   g.fillStyle = th.ink; g.font = `${th.serif ? '800' : '900'} 78px ${th.serif ? 'Georgia, serif' : FONT}`; g.fillText(th.title, 60, 230);
-  g.globalAlpha = 0.7; g.font = `700 34px ${FONT}`; g.fillText(`Presentation+ · ${th.sub}`, 60, 290); g.globalAlpha = 1;
+  g.globalAlpha = 0.7; g.font = `700 34px ${FONT}`; g.fillText(`Presentation+ | ${th.sub}`, 60, 290); g.globalAlpha = 1;
   const cols = ['#ff4772', '#2f9bff', '#ffb21f', '#12c9a6'];
   [0.6, 0.9, 0.35, 0.75].forEach((v, i) => { g.fillStyle = cols[i]; g.fillRect(60 + i * 130, hh - 50 - 150 * v, 100, 150 * v); });
 }

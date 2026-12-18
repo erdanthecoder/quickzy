@@ -67,5 +67,5 @@ export function quizCard(quiz, { href } = {}) {
 }
 
 export function pageTitle(text) {
-  document.title = text ? `${text} · Quickzy` : 'Quickzy — live quiz games';
+  document.title = text ? `${text} | Quickzy` : 'Quickzy — live quiz games';
 }

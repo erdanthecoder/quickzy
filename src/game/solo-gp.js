@@ -11,7 +11,7 @@ import { picture } from '../ui/picture.js';
 import { icon } from '../ui/icons.js';
 import { answerPad, verdict } from './answer-ui.js';
 import { check } from './questions.js';
-import { sfx, playMusic, stopMusic } from './sound.js';
+import { sfx, playMusic, stopMusic, setSoundTheme } from './sound.js';
 import { confetti, celebrate } from '../ui/confetti.js';
 import { blook } from '../ui/blooks.js';
 import { createHost, mountPlayer, LAP, fmtLap } from './modes/grandprix.js';
@@ -135,8 +135,7 @@ export function soloGrandPrix({ root, qs, key, name = 'You', blookId = 'dog' }) 
             push();
             sfx(ok ? 'right' : 'wrong');
             if (r.correct && streak >= 3) confetti({ y: 0.5, count: 60, power: 700 });
-            fill(overlay, h('div', { class: 'q-card' }, verdict({ ok: r.correct, poll: r.poll, display: r.display, streak }),
-              g ? h('p', { class: 'grant' }, `+${g}s fuel · +1 ⚡ boost`) : null));
+            fill(overlay, h('div', { class: 'q-card' }, verdict({ ok: r.correct, poll: r.poll, display: r.display, streak, reward: g ? `+${g}s fuel, +1 ⚡ boost` : '' })));
             setTimeout(close, ok ? 900 : 2200);
           } });
           fill(overlay, h('div', { class: 'q-card' }, h('p', { class: 'q-title' }, title), h('h2', { class: 'q-text-play' }, q.text), picture(q.img, { cls: 'q-pic-small' }), pad));
@@ -149,6 +148,7 @@ export function soloGrandPrix({ root, qs, key, name = 'You', blookId = 'dog' }) 
     function push() {
       for (const p of players.values()) if (p.uid === 'me' && p.meExtra) live.set('me/me', p.meExtra);
     }
+    setSoundTheme('grandprix');
     const unmount = mountPlayer(game);
 
     const startedAt = Date.now();
@@ -174,7 +174,7 @@ export function soloGrandPrix({ root, qs, key, name = 'You', blookId = 'dog' }) 
     function cleanup() {
       ended = true;
       clearInterval(pump); clearTimeout(flashT);
-      unmount();
+      unmount(); setSoundTheme(null);
       stopMusic();
     }
     function end() {
@@ -191,7 +191,7 @@ export function soloGrandPrix({ root, qs, key, name = 'You', blookId = 'dog' }) 
         h('h1', {}, place === 1 ? '\u{1F3C6} You win the Grand Prix!' : `You finished P${place}`),
         h('ol', { class: 'gp-results' }, ...table.map((p, i) => h('li', { class: p.uid === 'me' ? 'is-me' : '' },
           h('b', {}, `P${i + 1}`), blook(p.blook, 30), h('span', { class: 'grow' }, p.uid === 'me' ? `${p.name} (you)` : p.name),
-          h('small', {}, `${Math.min(SOLO_LAPS, p.extra.laps)} laps${p.extra.best ? ` · best ${fmtLap(p.extra.best)}` : ''}`)))),
+          h('small', {}, `${Math.min(SOLO_LAPS, p.extra.laps)} laps${p.extra.best ? `, best ${fmtLap(p.extra.best)}` : ''}`)))),
         h('button', { class: 'btn btn-main btn-lg', onclick: () => resolve({ place, of: table.length, laps: me.extra.laps, best: me.extra.best, score, log, streak: bestStreak }) }, 'See my results', icon('arrowRight')));
       fill(root, h('div', { class: 'page narrow' }, h('div', { class: 'card center stack', style: { justifyItems: 'center' } }, podium)));
       window.scrollTo(0, 0);

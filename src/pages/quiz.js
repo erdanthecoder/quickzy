@@ -48,7 +48,7 @@ export default async function Quiz({ params }) {
         h('span', { class: 'q-thumb', style: { width: 'auto', border: 0, padding: 0, background: 'none' } }, h('span', { class: 'n' }, String(i + 1))),
         h('div', { class: 'grow' },
           h('b', {}, q.text),
-          h('div', { class: 'small muted', style: { marginTop: '2px' } }, `${TYPE_BY_ID.get(q.type)?.label || ''} · ${q.time} s`),
+          h('div', { class: 'small muted', style: { marginTop: '2px' } }, `${TYPE_BY_ID.get(q.type)?.label || ''}, ${q.time} s`),
           q.options && q.type !== 'order' ? h('div', { class: 'row', style: { marginTop: '8px', gap: '6px' } },
             ...q.options.map((o, k) => h('span', { class: `pill c${k % 6}`, style: { boxShadow: 'none', color: k % 6 === 2 ? 'var(--night)' : '#fff' } }, shape(k, 14), o))) : null))))),
     h('p', { class: 'small muted center' }, 'Answers are hidden here, so nobody can look them up before a game.'));

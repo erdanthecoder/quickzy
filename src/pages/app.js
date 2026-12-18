@@ -67,7 +67,7 @@ export default async function QuickzyApp() {
       cover(q),
       h('div', { class: 'app-tile-text' },
         h('b', {}, q.title),
-        h('small', {}, `${q.questionCount || q.questions.length} questions`, best ? ` · best ${Number(best).toLocaleString()}` : '')));
+        h('small', {}, `${q.questionCount || q.questions.length} questions`, best ? `, best ${Number(best).toLocaleString()}` : '')));
     if (!mine) return el;
     const rm = h('button', { class: 'app-tile-rm', type: 'button', title: 'Remove from this device', 'aria-label': `Remove ${q.title}`, onclick: (e) => { e.stopPropagation(); removeOffline(q.id); draw(); } }, icon('close', { size: 14 }));
     return h('div', { class: 'app-tile-wrap' }, el, rm);
@@ -112,11 +112,11 @@ export default async function QuickzyApp() {
       h('div', { class: 'app-sec-head' }, h('h2', {}, 'Play offline'), h('span', { class: 'app-sec-note' }, 'Works with or without internet. Pick a quiz, then choose a game.')),
       h('a', { class: 'app-lang', href: '/app/languages', onclick: (e) => { e.preventDefault(); sfx('pick'); navigate('/app/languages'); } },
         h('span', { class: 'app-lang-globe', 'aria-hidden': 'true' }, icon('globe', { size: 30 })),
-        h('span', { class: 'grow' }, h('small', {}, 'New · 16 levels'), h('b', {}, 'Languages of the World'), h('span', {}, 'Match, flip, spell and sort your way around the world. Works with no internet.')),
+        h('span', { class: 'grow' }, h('small', {}, 'New: 16 levels'), h('b', {}, 'Languages of the World'), h('span', {}, 'Match, flip, spell and sort your way around the world. Works with no internet.')),
         h('span', { class: 'app-lang-go' }, 'Play', icon('arrowRight', { size: 16 }))),
       h('a', { class: 'app-lang app-acts', href: '/app/activities', onclick: (e) => { e.preventDefault(); sfx('pick'); navigate('/app/activities'); } },
         h('span', { class: 'app-lang-globe', 'aria-hidden': 'true' }, '🎯'),
-        h('span', { class: 'grow' }, h('small', {}, 'New · 8 games · daily challenge'), h('b', {}, 'Activities'), h('span', {}, 'Math Blitz, Memory Match, Word Scramble, Tap Rush, Echo, Colour Clash, Higher or Lower and Word Rain.')),
+        h('span', { class: 'grow' }, h('small', {}, 'New: 8 games and a daily challenge'), h('b', {}, 'Activities'), h('span', {}, 'Math Blitz, Memory Match, Word Scramble, Tap Rush, Echo, Colour Clash, Higher or Lower and Word Rain.')),
         h('span', { class: 'app-lang-go' }, 'Play', icon('arrowRight', { size: 16 }))),
       h('div', { class: 'app-sec-head' }, h('h2', {}, 'Quizzes'), h('span', { class: 'app-sec-note' }, 'Pick one, then choose a game, Boss Battle or a Tournament.')),
       h('div', { class: 'app-tools' }, tabs, search),

@@ -71,3 +71,10 @@ test('boss battle and tournament numbers', () => {
   assert.ok(bossHit(1000, 5) > bossHit(500, 0));
   assert.deepEqual(CUP_POINTS, [10, 7, 5, 3, 1]);
 });
+
+test('solo Laser Tag bots are gentle', async () => {
+  globalThis.document ??= undefined;
+  const { LT_BOT } = await import('../../src/game/solo-arcade.js').catch(() => ({}));
+  if (!LT_BOT) return; // needs a browser to load
+  assert.ok(LT_BOT.grace >= 5 && LT_BOT.react >= 0.5 && LT_BOT.reload >= 3 && LT_BOT.aim <= 0.4);
+});

@@ -102,7 +102,7 @@ async function review() {
   const box = h('div', { class: 'stack', style: { gap: '8px' } });
   const draw = () => fill(box, ...(list.length ? list.map((q) => {
     const row = h('div', { class: 'card row owner-row' },
-      h('div', { class: 'grow' }, h('b', {}, q.title), h('small', { class: 'muted' }, ` · @${q.authorUsername || '?'} · ${q.questionCount || 0} questions · goes live ${new Date(q.liveAt).toLocaleDateString()} by itself`)),
+      h('div', { class: 'grow' }, h('b', {}, q.title), h('small', { class: 'muted' }, ` by @${q.authorUsername || '?'}, ${q.questionCount || 0} questions, goes live ${new Date(q.liveAt).toLocaleDateString()} by itself`)),
       h('a', { class: 'btn btn-sm', href: `/quiz/${q.id}`, target: '_blank' }, icon('eye', { size: 14 }), 'Look'),
       act(h('button', { class: 'btn btn-sm btn-main' }, icon('check', { size: 14 }), 'Approve'), async () => {
         await net.store.update('quizzes', q.id, { liveAt: Date.now() - 1000 });
@@ -150,7 +150,7 @@ async function quizzes() {
         draw();
       });
       return h('div', { class: 'owner-row' },
-        h('a', { href: `/quiz/${q.id}`, class: 'grow owner-row-main' }, h('b', {}, q.title), h('small', { class: 'muted' }, `by ${q.authorName} · ${fmt(q.plays)} plays · ${q.questionCount} questions`)),
+        h('a', { href: `/quiz/${q.id}`, class: 'grow owner-row-main' }, h('b', {}, q.title), h('small', { class: 'muted' }, `by ${q.authorName}, ${fmt(q.plays)} plays, ${q.questionCount} questions`)),
         feat, unpub, del);
     }));
   };
@@ -229,7 +229,7 @@ async function users() {
       blook(u.blook || 'dog', 40),
       h('a', { href: `/u/${u.username}`, class: 'grow owner-row-main' },
         h('b', { class: 'row', style: { gap: '6px' } }, u.displayName, badgeSlot),
-        h('small', { class: 'muted' }, `@${u.username} · level ${levelOf(u.xp || 0)} · ${fmt(u.coins)} coins${u.createdAt ? ` · joined ${ago(u.createdAt)}` : ''}`)),
+        h('small', { class: 'muted' }, `@${u.username}, level ${levelOf(u.xp || 0)}, ${fmt(u.coins)} coins${u.createdAt ? `, joined ${ago(u.createdAt)}` : ''}`)),
       coins, gift, proBtn, verifyBtn, banBtn);
   };
   const draw = () => {
@@ -360,7 +360,7 @@ async function feedback() {
         h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } },
           h('span', { class: `pill fb-kind is-${f.kind}` }, f.kind === 'game' && f.mode ? modeName[f.mode] || f.mode : kindName[f.kind] || f.kind),
           f.stars ? stars(f.stars) : null,
-          h('small', { class: 'muted' }, `${f.name || 'Guest'} · ${f.page || '/'}${f.at ? ` · ${ago(f.at)}` : ''}`)),
+          h('small', { class: 'muted' }, `${f.name || 'Guest'}, ${f.page || '/'}${f.at ? `, ${ago(f.at)}` : ''}`)),
         f.text ? h('p', { class: 'fb-row-text' }, f.text) : null),
       del);
   };
@@ -375,7 +375,7 @@ async function feedback() {
       h('div', { class: 'fb-tile' }, h('b', {}, fmt(all.length)), h('small', {}, 'messages')),
       h('div', { class: 'fb-tile' }, h('b', {}, avg), h('small', {}, 'average stars')),
       ...Object.entries(per).sort((a, b) => b[1].length - a[1].length).map(([m, v]) => h('div', { class: 'fb-tile' },
-        h('b', {}, (v.reduce((a, x) => a + x, 0) / v.length).toFixed(1)), h('small', {}, `${modeName[m] || m} · ${v.length} rating${v.length === 1 ? '' : 's'}`))));
+        h('b', {}, (v.reduce((a, x) => a + x, 0) / v.length).toFixed(1)), h('small', {}, `${modeName[m] || m}, ${v.length} rating${v.length === 1 ? '' : 's'}`))));
     fill(box, list.length ? list.map(row) : h('p', { class: 'muted' }, 'No feedback yet.'));
   };
   fb.listFeedback().then((r) => { all = r; draw(); }).catch((e) => fill(box, h('p', { class: 'error-text' }, explain(e))));

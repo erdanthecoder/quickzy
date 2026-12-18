@@ -673,3 +673,31 @@ a.app-on-card:hover { transform: translateY(-3px); box-shadow: 0 16px 34px -12px
 @media (prefers-reduced-motion: reduce) { .act *, .boss-face, .boss-big { animation: none !important; } }
 .act-score b { color: #fff; }
 .act-float { top: -6px; font-size: 22px; }
+/* Pizza Party: a customer who is already at the counter doesn't bounce in again */
+.pz-order.is-staying { animation: none; }
+.jx .join-logo .logo-word { color: var(--ink); }
+
+/* ---------------------------------------- feature pass (1.6): play today, empty pages */
+.hx-today { margin-top: 18px; }
+.hx-today .hm-h2 { margin: 0 0 10px; }
+.hx-today-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+@media (max-width: 820px) { .hx-today-row { grid-template-columns: 1fr; } }
+.hx-today-card { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 20px; color: #fff; text-decoration: none !important; transition: transform .15s, box-shadow .15s; box-shadow: 0 14px 28px -18px rgba(23,19,63,.6); }
+.hx-today-card:hover { transform: translateY(-3px); }
+.hx-today-card .grow { display: grid; gap: 1px; min-width: 0; }
+.hx-today-card small { font-weight: 800; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; opacity: .85; }
+.hx-today-card b { font: 800 18px var(--display); }
+.hx-today-card span:not(.hx-today-ic) { font-size: 13px; opacity: .92; }
+.hx-today-ic { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: rgba(255,255,255,.22); font-size: 28px; flex: none; }
+.hx-today-card.is-daily { background: linear-gradient(125deg, var(--c), color-mix(in srgb, var(--c) 55%, #17133f)); }
+.hx-today-card.is-daily.is-done { filter: saturate(.7); }
+.hx-today-card.is-lang { background: linear-gradient(125deg, #12a873, #1aa6c9); }
+.hx-today-card.is-surprise { background: linear-gradient(125deg, #ff8a2a, #ff4772 60%, #7b2ff7); }
+.hx-today-card.is-surprise:hover .hx-today-ic { animation: actShake .4s; }
+.fun-empty { text-align: center; }
+.fun-empty-art { display: flex; justify-content: center; align-items: flex-end; gap: 6px; margin: 8px 0 -4px; }
+.fun-empty-art > * { animation: actBob 2s ease-in-out infinite; }
+.fun-empty-art > *:nth-child(2) { animation-delay: .3s; }
+.fun-empty-art > *:nth-child(3) { animation-delay: .6s; }
+@media (min-width: 760px) { .page.narrow:has(> .create-kinds) { max-width: 900px; } .create-kinds { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+@media (prefers-reduced-motion: reduce) { .fun-empty-art > * { animation: none; } }

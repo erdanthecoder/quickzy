@@ -11,6 +11,9 @@ import { signedIn } from '../services/session.js';
 import { popularQuizzes, quizzesBy, badgeOf } from '../services/quizzes.js';
 import { OFFICIAL_UID } from '../config.js';
 import { quizCard, cover, authorLine } from './parts.js';
+import { ACTIVITIES, dailyFor, liveStreak, dayKey } from '../game/activities.js';
+import { LEVELS } from '../game/lang-data.js';
+import { library } from '../services/offline.js';
 
 export function joinBox() {
   const pin = h('input', {
@@ -232,7 +235,8 @@ function dashboard() {
             h('a', { class: 'hx-stat', href: '/blooks' }, h('span', {}, '\u{1FA99}'), h('b', {}, String(p.coins || 0)), h('small', {}, 'coins')),
             h('div', { class: 'hx-stat' }, h('span', {}, '\u{1F525}'), h('b', {}, String(streak)), h('small', {}, 'day streak')),
             h('a', { class: 'hx-stat', href: '/blooks' }, h('span', {}, '⭐'), h('b', {}, String(Object.keys(p.owned || {}).length)), h('small', {}, 'blooks')))),
-        deskTiles(p));
+        deskTiles(p),
+        playToday());
     }).catch(() => {});
   return slot;
 }
@@ -256,6 +260,36 @@ function deskTiles(p) {
       h('b', {}, 'Open a box'), h('p', {}, p ? `You have ${p.coins || 0} coins to spend.` : 'Spend your coins on new blooks.'),
       h('span', { class: 'hx-tile-go' }, icon('arrowRight', { size: 18 }))));
 }
+/** Something fun to do right now: the daily challenge, Languages, a surprise quiz. */
+function playToday() {
+  let acts = {}; let langs = [];
+  try { acts = JSON.parse(localStorage.getItem('quickzy.acts') || '{}'); } catch { /* none yet */ }
+  try { langs = JSON.parse(localStorage.getItem('quickzy.lang') || '{}').stars || []; } catch { /* none yet */ }
+  const d = dailyFor(); const a = ACTIVITIES.find((x) => x.id === d.id);
+  const done = (acts.daily || {}).last === dayKey();
+  const streak = liveStreak(acts.daily || {});
+  const stars = langs.reduce((n, x) => n + (x || 0), 0);
+  const surprise = async (e) => {
+    e.preventDefault();
+    const lib = await library().catch(() => []);
+    if (!lib.length) { navigate('/discover'); return; }
+    navigate(`/app/play/${encodeURIComponent(lib[Math.floor(Math.random() * lib.length)].quiz.id)}`);
+  };
+  return h('section', { class: 'hx-today' },
+    h('h2', { class: 'hm-h2' }, 'Play today'),
+    h('div', { class: 'hx-today-row' },
+      h('a', { class: `hx-today-card is-daily${done ? ' is-done' : ''}`, href: '/activities', style: { '--c': a.col } },
+        h('span', { class: 'hx-today-ic' }, a.emoji),
+        h('span', { class: 'grow' }, h('small', {}, done ? 'Daily challenge done ✓' : 'Daily challenge'), h('b', {}, `${a.name}: score ${d.target.toLocaleString()}`),
+          h('span', {}, streak ? `🔥 ${streak}-day streak` : 'Start a streak today'))),
+      h('a', { class: 'hx-today-card is-lang', href: '/languages' },
+        h('span', { class: 'hx-today-ic' }, '🌍'),
+        h('span', { class: 'grow' }, h('small', {}, 'Languages of the World'), h('b', {}, stars ? `⭐ ${stars} of ${LEVELS.length * 3} stars` : 'Say hello in 14 languages'),
+          h('span', {}, stars ? 'Keep going around the world' : '16 short levels'))),
+      h('a', { class: 'hx-today-card is-surprise', href: '/discover', onclick: surprise },
+        h('span', { class: 'hx-today-ic' }, '🎲'),
+        h('span', { class: 'grow' }, h('small', {}, 'Surprise me'), h('b', {}, 'A random quiz'), h('span', {}, 'Play it as any game, Boss Battle or Tournament')))));
+}
 const greet = () => { const hr = new Date().getHours(); return hr < 5 ? 'Up late?' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'; };
 
 /** Classes on the home page: your classroom (teachers), or join with a code. */
@@ -263,7 +297,7 @@ async function classesCard(c) {
   if (!c.classesOpen()) return null;
   const [{ joinClassBox }, list] = await Promise.all([import('./classes.js'), c.myClasses()]);
   const teach = c.canTeach();
-  const items = list.slice(0, 4).map((k) => h('a', { class: 'hm-class', href: `/class/${k.id}` }, h('b', {}, k.name), h('small', {}, c.teaches(k) ? `${(k.members || []).length} students · code ${k.code}` : k.ownerName)));
+  const items = list.slice(0, 4).map((k) => h('a', { class: 'hm-class', href: `/class/${k.id}` }, h('b', {}, k.name), h('small', {}, c.teaches(k) ? `${(k.members || []).length} students, code ${k.code}` : k.ownerName)));
   return h('section', { class: 'hm-classes hx-reveal' },
     h('div', { class: 'hm-classes-head' },
       h('div', {}, h('span', { class: 'cl-ver' }, 'New in 1.4'), h('h2', { class: 'hm-h2' }, teach ? 'Your classroom' : 'Your classes')),

@@ -93,7 +93,7 @@ export function createHost({ players, dirty, rnd = Math.random }) {
         if (t >= e.rushAt) { e.rushUntil = t + RUSH.ms; e.rushLeft = RUSH.max; e.rushAt = nextRush(t + RUSH.ms); send(p); }
         const r = rateNow(e);
         p.score += Math.round(r * secs);
-        e.summary = `${p.score} candy · ${r}/s`;
+        e.summary = `${p.score} candy, ${r}/s`;
         dirty.add(p.uid);
       }
     },

@@ -124,11 +124,20 @@ function countUp(el, to) {
   requestAnimationFrame(step);
 }
 
-export function verdict({ ok, poll, pts, display, streak, fact }) {
+/**
+ * The answer card. `reward` is what a game gives instead of points (like
+ * "+2 coal" or "+5s fuel"): when there are no points to show, it takes their
+ * place, so the card never says "+undefined" or "+0".
+ */
+export function verdict({ ok, poll, pts, display, streak, fact, reward }) {
   if (fact) return h('div', { class: 'verdict is-poll' }, icon('info', { size: 56 }), h('h2', {}, 'Got it'), h('p', { class: 'verdict-cheer' }, 'On with the video!'));
-  if (poll) return h('div', { class: 'verdict is-poll' }, icon('chart', { size: 56 }), h('h2', {}, 'Vote counted'));
-  const ptsEl = ok ? h('div', { class: 'verdict-pts' }, `+${pts}`) : null;
-  if (ptsEl) countUp(ptsEl, pts);
+  if (poll) return h('div', { class: 'verdict is-poll' }, icon('chart', { size: 56 }), h('h2', {}, 'Vote counted'), reward ? h('div', { class: 'verdict-pts is-reward' }, reward) : null);
+  const n = Number(pts);
+  const hasPts = Number.isFinite(n) && n > 0;
+  const ptsEl = !ok ? null
+    : hasPts ? h('div', { class: 'verdict-pts' }, `+${n}`)
+      : reward ? h('div', { class: 'verdict-pts is-reward' }, reward) : null;
+  if (ptsEl && hasPts) countUp(ptsEl, n);
   const fire = ok && streak > 1 ? Math.min(streak, 5) : 0;
   return h('div', { class: `verdict ${ok ? 'is-ok' : 'is-bad'}` },
     h('div', { class: 'verdict-icon' }, icon(ok ? 'check' : 'close', { size: 60, stroke: 3.6 })),

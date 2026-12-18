@@ -46,7 +46,7 @@ function heroCarousel(list) {
       h('div', { class: 'row', style: { gap: '10px', alignItems: 'center' } },
         h('a', { class: 'btn btn-main', href: `/practice/${q.id}`, onclick: (e) => e.stopPropagation() }, icon('play', { size: 16 }), 'Play solo'),
         h('a', { class: 'btn', href: `/host/${q.id}`, onclick: (e) => e.stopPropagation() }, 'Host it'),
-        h('span', { class: 'hero-meta' }, plural(q.questionCount || 0, 'question'), ' · ', `${q.plays || 0} plays`)))));
+        h('span', { class: 'hero-meta' }, plural(q.questionCount || 0, 'question'), ', ', `${q.plays || 0} plays`)))));
   const track = h('div', { class: 'hero-track' }, ...slides);
   const dots = h('div', { class: 'hero-dots' }, ...list.map((_, k) => h('button', { 'aria-label': `Slide ${k + 1}`, onclick: () => go(k) })));
   const go = (k) => {

@@ -86,7 +86,7 @@ export default async function Profile({ params }) {
         star && (star.plays || 0) > 0 ? h('a', { class: 'pf-star', href: `/quiz/${star.id}` },
           h('span', { class: 'pf-star-tag' }, icon('trophy', { size: 14 }), 'Most played'),
           h('b', {}, star.title),
-          h('small', {}, `${fmt(star.plays || 0)} plays · ${plural((star.questions || []).length || star.count || 0, 'question')}`)) : null,
+          h('small', {}, `${fmt(star.plays || 0)} plays, ${plural((star.questions || []).length || star.count || 0, 'question')}`)) : null,
         quizzes.length > 1 ? h('div', { class: 'row', style: { gap: '6px' } },
           ...[['top', 'Most played'], ['new', 'Newest']].map(([id, label]) => h('button', { class: `chip${sort === id ? ' is-on' : ''}`, onclick: () => { sort = id; drawBody(); } }, label))) : null,
         quizzes.length ? h('div', { class: 'grid' }, ...list.map((q) => quizCard(q)))
@@ -180,7 +180,7 @@ export async function ChannelsPage() {
   const card = (c) => h('a', { class: 'channel-card', href: `/u/${c.username}` },
     h('div', { class: 'channel-card-top', style: { background: COVER_BG[(Number(c.covers[0]?.cover) || 0) % COVER_BG.length] } }, blook(c.blook || 'dog', 72)),
     h('b', { class: 'row', style: { gap: '6px', justifyContent: 'center' } }, c.name || c.username, badgeSlot(c.uid)),
-    h('small', { class: 'muted' }, `${plural(c.quizzes, 'quiz', 'quizzes')} · ${fmt(c.plays)} plays`),
+    h('small', { class: 'muted' }, `${plural(c.quizzes, 'quiz', 'quizzes')}, ${fmt(c.plays)} plays`),
     mineFollow.includes(c.uid) ? h('span', { class: 'pill pill-ok' }, icon('check', { size: 12 }), 'Following') : null);
   return h('div', { class: 'page stack', style: { gap: '22px' } },
     h('section', { class: 'channels-hero' },

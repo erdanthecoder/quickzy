@@ -385,6 +385,172 @@ const SOUNDS = {
   },
 };
 
+/* ------------------------------------------------------- game sound sets */
+
+// Every game has its own sound for a right answer, a coin, a wrong answer
+// and a win, and each comes in a few versions, picked at random, so the same
+// thing never sounds the same twice in a row. `k` shifts the key: it climbs
+// as you get answers right in a row.
+const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
+const lastPick = {};
+/** One of the versions, never the one that played last time. */
+function vary(key, list) {
+  let i = Math.floor(Math.random() * list.length);
+  if (list.length > 1 && i === lastPick[key]) i = (i + 1) % list.length;
+  lastPick[key] = i;
+  return list[i];
+}
+/** A plain chiptune note: square or triangle, short and bright. */
+function chip(type, f, t, d = 0.09, gain = 0.07, wet = 0.08) {
+  const o = osc(type, f, t, t + d * 3 + 0.05);
+  const g = env(t, { a: 0.002, peak: gain, d });
+  o.connect(g); send(g, fx, wet);
+  return o;
+}
+const chips = (type, notes, step, k = 0, d = 0.09, gain = 0.07) => { const t = now(); notes.forEach((n, i) => chip(type, midi(n + k), t + i * step, d, gain)); };
+/** Sleigh bells: bursts of bright, filtered noise. */
+function jingle(t, n = 4, gain = 0.12) {
+  for (let i = 0; i < n; i++) {
+    const at = t + i * rnd(0.035, 0.06);
+    const s = noiseSrc(at, at + 0.2); const hp = filter('bandpass', rnd(6500, 9000), 4);
+    const g = env(at, { a: 0.001, peak: gain * rnd(0.6, 1), d: 0.06 }); s.connect(hp).connect(g); send(g, fx, 0.2);
+  }
+}
+/** A soap-bubble pop: a quick upward blip. */
+const bubble = (f, t, gain = 0.25) => sweep('sine', f, f * 2.4, t, 0.07, { gain, wet: 0.12 });
+/** An engine: a buzzy saw that revs up. */
+function rev(t, from = 70, to = 190, dur = 0.45, gain = 0.06) {
+  const o = sweep('sawtooth', from, to, t, dur, { gain, lp: 900, wet: 0.05 });
+  return o;
+}
+
+const THEMES = {
+  // neon arena: synth zaps and rising arpeggios
+  lasertag: {
+    right: (k) => vary('lt-r', [
+      () => { chips('square', [72, 76, 79, 84], 0.05, k, 0.08, 0.05); sweep('sine', 900, 2400, now(), 0.18, { gain: 0.12 }); },
+      () => { chips('sawtooth', [67, 74, 79, 86], 0.045, k, 0.07, 0.035); },
+      () => { const t = now(); sweep('square', 400, 1600, t, 0.12, { gain: 0.05, lp: 3000 }); chips('triangle', [84, 91], 0.09, k, 0.12, 0.12); },
+    ])(),
+    coin: (k) => vary('lt-c', [
+      () => chips('square', [88, 95], 0.04, k, 0.05, 0.05),
+      () => sweep('sine', 1800 * 2 ** (k / 12), 3600, now(), 0.08, { gain: 0.15 }),
+      () => chips('triangle', [91, 96, 100], 0.03, k, 0.05, 0.1),
+    ])(),
+    wrong: () => vary('lt-w', [
+      () => sweep('sawtooth', 300, 70, now(), 0.35, { gain: 0.08, lp: 1200 }),
+      () => chips('square', [52, 47], 0.12, 0, 0.12, 0.05),
+    ])(),
+    win: () => { chips('square', [60, 64, 67, 72, 76, 79, 84], 0.07, 0, 0.1, 0.05); const t = now(); sweep('sine', 600, 2400, t + 0.5, 0.4, { gain: 0.1 }); cymbal(t + 0.5, fx, 0.5, 1.4); },
+  },
+  // a robot: 8-bit bleeps and bloops
+  robotrun: {
+    right: (k) => vary('rr-r', [
+      () => chips('square', [72, 79, 84], 0.06, k),
+      () => chips('triangle', [76, 72, 79, 84], 0.05, k, 0.07, 0.12),
+      () => chips('square', [60, 72, 67, 79], 0.045, k, 0.06, 0.05),
+    ])(),
+    coin: (k) => vary('rr-c', [() => chips('square', [83, 88], 0.05, k, 0.06, 0.05), () => chips('triangle', [84, 91], 0.04, k, 0.05, 0.12)])(),
+    wrong: () => vary('rr-w', [() => chips('square', [55, 50, 45], 0.09, 0, 0.1, 0.05), () => chips('triangle', [48, 47, 46], 0.1, 0, 0.12, 0.12)])(),
+    win: () => chips('square', [72, 72, 72, 76, 79, 76, 79, 84], 0.09, 0, 0.1, 0.05),
+  },
+  // floating islands: airy bells, wind and a high flute
+  obby: {
+    right: (k) => vary('ob-r', [
+      () => play('glock', [79 + k, 83 + k, 86 + k, 91 + k], 0.07, 0.6),
+      () => { play('bell', [74 + k, 79 + k, 86 + k], 0.09, 0.6); whoosh(now(), 0.4, { from: 800, to: 3000, gain: 0.06 }); },
+      () => play('flute', [79 + k, 84 + k], 0.12, 0.7),
+    ])(),
+    coin: (k) => vary('ob-c', [() => INST.glock(midi(96 + k), now(), 0.5), () => play('bell', [91 + k, 96 + k], 0.06, 0.5)])(),
+    wrong: () => { whoosh(now(), 0.35, { from: 1800, to: 300, gain: 0.08 }); INST.marimba(midi(55), now() + 0.05, 0.6); },
+    win: () => { play('bell', [72, 76, 79, 84, 88, 91, 96], 0.08, 0.6); whoosh(now(), 1, { from: 400, to: 4000, gain: 0.08 }); },
+  },
+  // the railway: station bells and a little whistle
+  train: {
+    right: (k) => vary('tr-r', [
+      () => { play('bell', [76 + k, 76 + k], 0.16, 0.7); },
+      () => { play('marimba', [67 + k, 71 + k, 74 + k, 79 + k], 0.08, 0.9); },
+      () => { const t = now(); [523, 659].forEach((f) => sweep('sine', f * 0.95 * 2 ** (k / 12), f * 2 ** (k / 12), t, 0.3, { gain: 0.06, wet: 0.3 })); },
+    ])(),
+    coin: (k) => vary('tr-c', [() => INST.bell(midi(84 + k), now(), 0.7), () => play('wood', [84 + k, 89 + k], 0.06, 1.2)])(),
+    wrong: () => { const t = now(); thud(t, { f: 60, gain: 0.3, cut: 500 }); thud(t + 0.15, { f: 55, gain: 0.25, cut: 500 }); },
+  },
+  // the sky: jet whooshes and bright brass
+  skyrace: {
+    right: (k) => vary('sr-r', [
+      () => { whoosh(now(), 0.3, { from: 400, to: 4000, gain: 0.12 }); play('pluck', [72 + k, 79 + k, 84 + k], 0.05, 0.7, { bright: 0.8 }); },
+      () => { brass([67 + k, 71 + k, 74 + k], now(), 0.2, 0.04); },
+      () => { sweep('sine', 500, 1500, now(), 0.25, { gain: 0.12 }); play('glock', [84 + k, 88 + k], 0.07, 0.5); },
+    ])(),
+    coin: (k) => vary('sr-c', [() => whoosh(now(), 0.15, { from: 2000, to: 6000, gain: 0.1 }), () => play('glock', [88 + k, 91 + k], 0.05, 0.5)])(),
+    wrong: () => { const t = now(); whoosh(t, 0.5, { from: 3000, to: 200, gain: 0.12 }); thud(t + 0.3, { f: 60, gain: 0.25 }); },
+  },
+  // a pizzeria: a mandolin and a cash register
+  pizza: {
+    right: (k) => vary('pz-r', [
+      () => { const t = now(); [0, 0.06, 0.12, 0.18].forEach((a, i) => INST.pluck(midi([67, 71, 74, 79][i] + k), t + a, 0.6, { bright: 0.9 })); },
+      () => { const t = now(); for (let i = 0; i < 6; i++) INST.pluck(midi(76 + k), t + i * 0.045, 0.4, { bright: 0.9 }); INST.pluck(midi(72 + k), t, 0.5); },
+      () => play('marimba', [72 + k, 76 + k, 79 + k, 76 + k, 84 + k], 0.06, 0.8),
+    ])(),
+    coin: (k) => vary('pz-c', [
+      () => { const t = now(); INST.bell(midi(91 + k), t, 0.6, { d: 0.6 }); const s = noiseSrc(t, t + 0.1); const bp = filter('bandpass', 4000, 2); const g = env(t, { a: 0.001, peak: 0.15, d: 0.05 }); s.connect(bp).connect(g); send(g, fx, 0.1); },
+      () => play('bell', [88 + k, 91 + k, 96 + k], 0.05, 0.5),
+    ])(),
+    wrong: () => { play('pluck', [62, 61, 60], 0.12, 0.6, { bright: 0.3 }); },
+  },
+  // snow: sleigh bells and a music box
+  snowball: {
+    right: (k) => vary('sb-r', [
+      () => { jingle(now(), 5); play('glock', [79 + k, 84 + k, 88 + k], 0.07, 0.5); },
+      () => { jingle(now(), 3); play('bell', [76 + k, 83 + k], 0.08, 0.6); },
+      () => play('glock', [84 + k, 79 + k, 88 + k, 91 + k], 0.06, 0.5),
+    ])(),
+    coin: (k) => vary('sb-c', [() => jingle(now(), 3, 0.1), () => INST.glock(midi(91 + k), now(), 0.5)])(),
+    wrong: () => { const t = now(); const s = noiseSrc(t, t + 0.3); const lp = filter('lowpass', 900); const g = env(t, { a: 0.002, peak: 0.25, d: 0.12 }); s.connect(lp).connect(g); send(g, fx, 0.1); },
+    win: () => { jingle(now(), 12, 0.1); play('glock', [72, 76, 79, 84, 88, 91, 96], 0.09, 0.5); },
+  },
+  // pirates: a minor-key marimba and clinking gold
+  treasure: {
+    right: (k) => vary('tc-r', [
+      () => play('marimba', [69 + k, 72 + k, 76 + k, 81 + k], 0.07, 0.9),
+      () => play('marimba', [64 + k, 69 + k, 72 + k], 0.09, 1),
+      () => { play('pluck', [57 + k, 64 + k, 69 + k], 0.06, 0.7, { bright: 0.5 }); INST.bell(midi(88 + k), now() + 0.2, 0.5); },
+    ])(),
+    coin: (k) => { const t = now(); const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) INST.bell(midi(pickOne([88, 91, 93, 96]) + k), t + i * rnd(0.04, 0.08), 0.5, { d: 0.25 }); },
+    wrong: () => play('marimba', [57, 56], 0.18, 0.9),
+  },
+  // a sweet shop: bubbly pops and a music box
+  candy: {
+    right: (k) => vary('cd-r', [
+      () => { const t = now(); [0, 0.06, 0.12].forEach((a, i) => bubble(500 * 2 ** ((k + i * 4) / 12), t + a)); },
+      () => play('glock', [84 + k, 88 + k, 91 + k, 96 + k], 0.05, 0.45),
+      () => { bubble(700 * 2 ** (k / 12), now()); play('epiano', [72 + k, 76 + k], 0.08, 0.6); },
+    ])(),
+    coin: (k) => vary('cd-c', [() => bubble(900 * 2 ** (k / 12), now()), () => INST.glock(midi(96 + k), now(), 0.4)])(),
+    wrong: () => { const t = now(); sweep('sine', 500, 180, t, 0.25, { gain: 0.2 }); },
+  },
+  // the race track: engine revs
+  grandprix: {
+    right: (k) => vary('gp-r', [
+      () => { rev(now()); play('pluck', [72 + k, 79 + k], 0.08, 0.6, { bright: 0.8 }); },
+      () => { rev(now(), 90, 260, 0.35); },
+      () => { play('marimba', [72 + k, 76 + k, 79 + k], 0.05, 0.8); rev(now() + 0.1, 80, 200, 0.3, 0.04); },
+    ])(),
+    wrong: () => { const t = now(); sweep('sawtooth', 160, 60, t, 0.5, { gain: 0.06, lp: 700 }); },
+  },
+};
+// The quiz itself (no game): a few versions of each, so it never sounds stuck.
+const QUIZ = {
+  right: [() => SOUNDS.right(), (k) => play('marimba', [67 + k, 72 + k, 76 + k, 79 + k], 0.05, 0.9), (k) => { play('pluck', [72 + k, 76 + k, 79 + k, 84 + k], 0.05, 0.7, { bright: 0.8 }); INST.bell(midi(88 + k), now() + 0.2, 0.5); }],
+  coin: [() => SOUNDS.coin(), (k) => play('bell', [84 + k, 91 + k], 0.06, 0.6), (k) => INST.glock(midi(91 + k), now(), 0.5)],
+};
+let theme = null;
+/** Which game's sounds to use (a mode id), or null for the quiz's own. */
+export function setSoundTheme(id) { theme = id && THEMES[id] ? id : null; }
+export const soundThemes = () => Object.keys(THEMES);
+/** For the tests: play one game sound directly (errors are not hidden). */
+export function playThemed(id, name, k = 0) { if (!audio()) return false; const f = id ? THEMES[id][name] : QUIZ[name] && vary(`q-${name}`, QUIZ[name]); if (!f) return false; f(k); return true; }
+
 // a little buzz on phones for the moments that matter (Android; iPhones ignore it)
 const BUZZ = { right: 35, wrong: [60, 50, 60], win: [30, 40, 30, 40, 90], boom: 70, tagged: [40, 30, 40], checkpoint: 25 };
 
@@ -438,6 +604,10 @@ export function sfx(name) {
   if (!prefs().sound) return;
   if (!audio()) return;
   loadClips();
+  // a game's own sound, or one of a few versions of the quiz's
+  const own = theme && THEMES[theme][name];
+  if (own) { try { own(pitchOf(name)); return; } catch { /* fall back */ } }
+  if (!theme && QUIZ[name] && Math.random() < 0.6) { try { vary(`q-${name}`, QUIZ[name])(pitchOf(name)); return; } catch { /* fall back */ } }
   try { if (playClip(name)) return; } catch { /* fall back */ }
   const fn = SOUNDS[name];
   if (fn) { try { fn(); } catch { /* audio not available */ } }

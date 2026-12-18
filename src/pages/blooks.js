@@ -97,7 +97,7 @@ function boxes(redraw) {
         .map((id) => { const el = blook(id); if (!progress.owns(id)) el.classList.add('is-unknown'); return el; }));
     return h('div', { class: `box-card pk-${box.id}${locked ? ' is-locked' : ''}${box.limited ? ' is-limited' : ''}`, style: { background: box.colour } },
       box.limited ? h('div', { class: 'snow', 'aria-hidden': 'true' }) : null,
-      box.limited ? h('span', { class: 'limited-tag' }, icon('star', { size: 12 }), box.blurb, ' · ', daysLeft(box.ends)) : null,
+      box.limited ? h('span', { class: 'limited-tag' }, icon('star', { size: 12 }), box.blurb, ', ', daysLeft(box.ends)) : null,
       h('div', { class: 'box-art' }, boxArt(box)),
       h('h3', {}, box.name),
       peek,
@@ -256,7 +256,7 @@ function packShow(box, n) {
         stage.replaceChildren(h('div', { class: 'pk-glow' }), card);
         fill(hint,
           h('b', { class: 'pk-rarity', style: { color: r.colour } }, r.name),
-          res.duplicate ? h('span', {}, ' · repeat, ', coin(), `+${res.refund}`) : h('span', { class: 'pk-new' }, 'NEW'));
+          res.duplicate ? h('span', {}, ' (repeat) ', coin(), `+${res.refund}`) : h('span', { class: 'pk-new' }, 'NEW'));
         sfx(`card-${rank}`);
         if (!calm && rank >= 3) setTimeout(() => celebrate([r.colour, '#ffffff', '#ffcd1f']), 200);
         if (n > 1) {
@@ -298,9 +298,9 @@ function packShow(box, n) {
       if (got.length === 1) {
         const r = rarityOf(got[0].id);
         fill(hint, h('b', { class: 'pk-rarity', style: { color: r.colour } }, r.name),
-          got[0].duplicate ? h('span', {}, ' · repeat, ', coin(), `+${got[0].refund}`) : h('span', { class: 'pk-new' }, 'NEW'));
-      } else fill(hint, h('b', {}, `${fresh} new`), ` · ${got.length - fresh} repeat${got.length - fresh === 1 ? '' : 's'}`,
-        back ? h('span', {}, ' · ', coin(), `+${back} back`) : '');
+          got[0].duplicate ? h('span', {}, ' (repeat) ', coin(), `+${got[0].refund}`) : h('span', { class: 'pk-new' }, 'NEW'));
+      } else fill(hint, h('b', {}, `${fresh} new`), `, ${got.length - fresh} repeat${got.length - fresh === 1 ? '' : 's'}`,
+        back ? h('span', {}, ', ', coin(), `+${back} back`) : '');
       const coins = progress.me().coins;
       const again = progress.boxOpen(box) ? COUNTS.filter((c) => c * box.price <= coins)
         .map((c) => h('button', { class: 'btn', onclick: () => { pickCount[box.id] = c; close(c); } }, `Open ${c} more`, coin(), String(c * box.price))) : [];
