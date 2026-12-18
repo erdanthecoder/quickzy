@@ -3,6 +3,7 @@
 import { h, fill, ago, plural } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { busy, toast, confirm, empty, segmented } from '../ui/kit.js';
+import { blook } from '../ui/blooks.js';
 import { explain } from '../net/index.js';
 import { myQuizzes, deleteQuiz, duplicateQuiz, myReports, deleteReport, isLive, sharedWithMe } from '../services/quizzes.js';
 import { modeOf } from '../game/modes/index.js';
@@ -26,7 +27,7 @@ function quizRow(q, redraw) {
     h('div', { class: 'grow', style: { minWidth: '180px' } },
       h('a', { href: `/edit/${q.id}`, class: 'quiz-title' }, q.title),
       h('div', { class: 'row small muted', style: { gap: '10px', marginTop: '4px' } },
-        q.public && !isLive(q) ? h('span', { class: 'pill pill-zing', title: 'Every quiz is checked before it goes live: Pro quizzes within a day, free ones in 3-5 days.' }, icon('clock', { size: 12 }), `In review · live ${new Date(q.liveAt).toLocaleDateString()}`)
+        q.public && !isLive(q) ? h('span', { class: 'pill pill-zing', title: 'Every quiz is checked before it goes live: Pro quizzes within a day, free ones in 3-5 days.' }, icon('clock', { size: 12 }), `In review, live ${new Date(q.liveAt).toLocaleDateString()}`)
           : q.public ? h('span', { class: 'pill pill-ok' }, icon('globe', { size: 12 }), 'Published') : h('span', { class: 'pill' }, icon('lock', { size: 12 }), 'Draft'),
         h('span', {}, plural(q.questionCount || 0, 'question')),
         h('span', {}, plural(q.plays || 0, 'play')),
@@ -67,8 +68,12 @@ export default async function Library({ query }) {
     try {
       if (tab === 'quizzes') {
         const [list, shared] = await Promise.all([myQuizzes(), sharedWithMe()]);
-        fill(body, list.length ? list.map((q) => quizRow(q, draw)) : h('div', { class: 'card' }, empty('No quizzes yet', 'Make your first one. It takes a couple of minutes.',
-          h('a', { class: 'btn btn-main', href: '/create' }, icon('plus'), 'Make a quiz'))),
+        fill(body, list.length ? list.map((q) => quizRow(q, draw)) : h('div', { class: 'card fun-empty' },
+          h('div', { class: 'fun-empty-art', 'aria-hidden': 'true' }, blook('fox', 64), blook('owl', 76), blook('panda', 64)),
+          empty('Your quiz shelf is empty', 'Make your first quiz in a couple of minutes: ask your friends about your favourite film, a school topic, or yourself.',
+            h('div', { class: 'row', style: { justifyContent: 'center' } },
+              h('a', { class: 'btn btn-main', href: '/create' }, icon('plus'), 'Make a quiz'),
+              h('a', { class: 'btn', href: '/discover' }, icon('compass'), 'Play one first')))),
           shared.length ? h('h2', { style: { marginTop: '10px' } }, 'Made together with you') : null,
           ...shared.map((q) => h('div', { class: 'card lib-row' },
             h('div', { class: 'grow', style: { minWidth: '180px' } },

@@ -104,7 +104,7 @@ export function createHost({ live, P, players, dirty }) {
   const seen = new Map();
   return {
     watch: ['prog'],
-    join(p) { if (p.extra.f === undefined) Object.assign(p.extra, { f: 0, summary: 'Level 1 · ledge 0' }); },
+    join(p) { if (p.extra.f === undefined) Object.assign(p.extra, { f: 0, summary: 'Level 1, ledge 0' }); },
     // a wrong answer gives nothing: the player gets another question instead
     grant(p, ok) { return ok ? REFUEL : 0; },
     data(path, val) {
@@ -120,7 +120,7 @@ export function createHost({ live, P, players, dirty }) {
         seen.set(uid, { f, at: now });
         p.extra.f = f;
         p.extra.h = Math.max(0, Number(v.h) || 0);
-        p.extra.summary = f >= TOP ? 'Reached the summit!' : `Level ${levelOfFloor(f) + 1} · ledge ${f}`;
+        p.extra.summary = f >= TOP ? 'Reached the summit!' : `Level ${levelOfFloor(f) + 1}, ledge ${f}`;
         if (gained > 0) { p.score += gained; dirty.add(uid); }
       }
     },
@@ -291,7 +291,7 @@ function drawLedge(ctx, f, x, y, t, alpha = 1) {
     if (f.kind !== 'ground') {
       ctx.font = '800 15px "Rubik", system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = f.kind === 'summit' ? '#17133f' : '#fff';
-      ctx.fillText(f.kind === 'summit' ? 'SUMMIT' : `LEVEL ${f.level + 1} · ${WORLDS[f.level].name.toUpperCase()}`, x + f.w / 2, y + 12);
+      ctx.fillText(f.kind === 'summit' ? 'SUMMIT' : `LEVEL ${f.level + 1}, ${WORLDS[f.level].name.toUpperCase()}`, x + f.w / 2, y + 12);
     }
     ctx.globalAlpha = 1;
     return;
@@ -702,7 +702,7 @@ export function mountPlayer(game) {
     }
     me.squash = lerp(me.squash, 1, 0.2);
     cam = lerp(cam, Math.max(0, me.y - 170), me.vy < -900 ? 0.18 : 0.08);
-    game.setMeter('Energy', Math.min(1, energy / 12), summitDone ? 'free' : feathers > 0 ? `${energy} · feather x${feathers}` : `${energy}`);
+    game.setMeter('Energy', Math.min(1, energy / 12), summitDone ? 'free' : feathers > 0 ? `${energy}, feather x${feathers}` : `${energy}`);
     const now = live.now();
     if (now - lastProg > 600) { lastProg = now; game.sendProg({ f: best, h: Math.round(me.y) }); }
   }, () => {
@@ -789,12 +789,12 @@ export function mountPlayer(game) {
     ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     ctx.font = '800 26px "Rubik", system-ui';
     ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 6;
-    ctx.fillText(`Level ${levelOfFloor(best) + 1} · ${best}/${TOP}`, 16, 12);
+    ctx.fillText(`Level ${levelOfFloor(best) + 1}, ${best}/${TOP}`, 16, 12);
     // this world's clock, against the gold time, and the medals so far
     if (!summitDone) {
       const secs = Math.max(0, Math.floor(tSec - levelStart));
       ctx.font = '800 16px "Rubik", system-ui';
-      const label = `\u23F1 ${secs} s  ·  gold under ${MEDAL_PAR[0]} s`;
+      const label = `\u23F1 ${secs} s, gold under ${MEDAL_PAR[0]} s`;
       ctx.shadowBlur = 0;
       ctx.fillStyle = 'rgba(23,19,63,.6)';
       rr(ctx, 10, 40, ctx.measureText(label).width + 14, 26, 13); ctx.fill();
@@ -869,7 +869,7 @@ export function mountScreen(el, { ref }) {
       ctx.fillRect(0, y1 - 3, w, 3);
       ctx.font = '800 18px "Rubik", system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
       ctx.fillStyle = WORLDS[l].ink;
-      ctx.fillText(`${l + 1} · ${WORLDS[l].name}`, 14, y0 + 8);
+      ctx.fillText(`${l + 1}, ${WORLDS[l].name}`, 14, y0 + 8);
     }
     ctx.fillStyle = '#17133f';
     ctx.fillRect(0, 0, w, top);
@@ -889,7 +889,7 @@ export function mountScreen(el, { ref }) {
       ctx.beginPath(); ctx.moveTo(x, bottom); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]);
       const size = Math.min(54, colW * 0.75);
       drawBlook(ctx, p.blook, x, y - size / 2 + Math.sin(t * 3 + i) * 3, size);
-      nameTag(ctx, `${p.name} · ${f}`, x, y - size - 4, { size: 12, bg: i === 0 ? '#ffcd1f' : 'rgba(23,19,63,.85)', fg: i === 0 ? '#17133f' : '#fff' });
+      nameTag(ctx, `${p.name}, ${f}`, x, y - size - 4, { size: 12, bg: i === 0 ? '#ffcd1f' : 'rgba(23,19,63,.85)', fg: i === 0 ? '#17133f' : '#fff' });
       if (f >= TOP) drawFlag(ctx, x + size / 2, y - size / 2, t, '#6b4cff');
     });
   });

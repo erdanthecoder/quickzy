@@ -29,7 +29,7 @@ export const MAX_SLIDES = 40;
 
 export function blank(t = 'content', th = 'clean') {
   const base = { th, fx: 'fade', notes: '' };
-  if (t === 'title') return { ...base, t, head: 'My presentation', body: 'Your name · Today', img: '', bg: 0 };
+  if (t === 'title') return { ...base, t, head: 'My presentation', body: 'Your name, today', img: '', bg: 0 };
   if (t === 'section') return { ...base, t, head: 'Part one', body: 'What this part is about', bg: 0 };
   if (t === 'two') return { ...base, t, head: 'Two sides', body: 'First point\nSecond point', body2: 'Another point\nOne more', bg: 0 };
   if (t === 'image') return { ...base, t, head: 'A picture says it all', img: '', bg: 0 };

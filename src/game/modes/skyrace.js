@@ -40,7 +40,7 @@ export function createHost({ live, P, players, dirty }) {
   const seen = new Map();
   return {
     watch: ['prog'],
-    join(p) { if (p.extra.d === undefined) Object.assign(p.extra, { d: 0, b: 0, g: START_GAP, summary: '0 m · 0 boosts' }); },
+    join(p) { if (p.extra.d === undefined) Object.assign(p.extra, { d: 0, b: 0, g: START_GAP, summary: '0 m, 0 boosts' }); },
     // a wrong answer charges nothing: the player answers another
     grant(p, ok) { return ok ? 1 : 0; },
     data(path, val) {
@@ -56,7 +56,7 @@ export function createHost({ live, P, players, dirty }) {
         const b = Math.max(was.b, Math.min(Math.floor(Number(v.b) || 0), earned));
         const gained = pointsFor(Math.max(d, was.d), b) - pointsFor(was.d, was.b);
         seen.set(uid, { d: Math.max(d, was.d), b, at: now });
-        Object.assign(p.extra, { d: Math.max(d, was.d), b, g: Math.max(0, Math.min(400, Number(v.g) || 0)), summary: `${Math.floor(Math.max(d, was.d))} m · ${b}/${BOOSTS} boosts` });
+        Object.assign(p.extra, { d: Math.max(d, was.d), b, g: Math.max(0, Math.min(400, Number(v.g) || 0)), summary: `${Math.floor(Math.max(d, was.d))} m, ${b}/${BOOSTS} boosts` });
         if (gained > 0) { p.score += gained; dirty.add(uid); }
       }
     },
@@ -193,7 +193,7 @@ export function mountPlayer(game) {
   stage.append(h('div', { class: 'sr-bar' }, h('div', { class: 'sr-charge' }, pips, left), answerBtn, boostBtn));
   const drawBar = () => {
     pips.replaceChildren(...Array.from({ length: PER_BOOST }, (_, i) => h('i', { class: i < charge ? 'is-on' : '' })));
-    left.textContent = `${BOOSTS - used} boosts left${ready ? ` · ${ready} ready` : ''}`;
+    left.textContent = `${BOOSTS - used} boosts left${ready ? `, ${ready} ready` : ''}`;
     boostBtn.disabled = !ready || me.down > 0;
     boostBtn.classList.toggle('is-ready', ready > 0);
     answerBtn.disabled = asking || used + ready >= BOOSTS;
@@ -404,7 +404,7 @@ export function mountScreen(el, { ref }) {
       const g = p.extra.g ?? START_GAP;
       drawJet(ctx, x - 40 - Math.min(200, (g / START_GAP) * 120), y + 4, Math.min(0.6, lane / 90), t);
       drawPlane(ctx, x, y, Math.min(0.75, lane / 70), { blookId: p.blook, t });
-      nameTag(ctx, `${p.name} · ${p.extra.b || 0}/${BOOSTS}`, x, y - Math.min(30, lane / 2), { size: 12, bg: i === 0 ? '#ffcd1f' : 'rgba(23,19,63,.8)', fg: i === 0 ? '#17133f' : '#fff' });
+      nameTag(ctx, `${p.name}, ${p.extra.b || 0}/${BOOSTS}`, x, y - Math.min(30, lane / 2), { size: 12, bg: i === 0 ? '#ffcd1f' : 'rgba(23,19,63,.8)', fg: i === 0 ? '#17133f' : '#fff' });
     });
   });
   return () => { stop(); view.destroy(); };

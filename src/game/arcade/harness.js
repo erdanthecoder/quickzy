@@ -9,7 +9,7 @@ import { picture } from '../../ui/picture.js';
 import { h, fill } from '../../ui/dom.js';
 import { icon } from '../../ui/icons.js';
 import { answerPad, verdict } from '../answer-ui.js';
-import { sfx, playMusic } from '../sound.js';
+import { sfx, playMusic, setSoundTheme } from '../sound.js';
 import { confetti } from '../../ui/confetti.js';
 
 function shuffled(n) {
@@ -19,6 +19,7 @@ function shuffled(n) {
 }
 
 export function createHarness(root, { live, P, uid, meta, qs, name, blook }) {
+  setSoundTheme(meta.mode);
   const showText = meta.settings.showText !== false;
   const stage = h('div', { class: 'arcade-stage' });
   const timeEl = h('b', {}, '–:––');
@@ -145,8 +146,12 @@ export function createHarness(root, { live, P, uid, meta, qs, name, blook }) {
               setTimeout(() => game.flash(`On fire! ${result.st} in a row`, 'is-ok'), 1050);
               confetti({ y: 0.5, count: 60 + Math.min(result.st, 10) * 10, power: 750 });
             }
-            fill(overlay, h('div', { class: 'q-card' }, verdict({ ok: result.ok, poll: result.poll, pts: result.pts, display: result.d, streak: result.st }),
-              result.g && (result.ok || result.poll) ? h('p', { class: 'grant' }, game.grantText ? game.grantText(result.g) : '') : null));
+            // a game's reward (coal, fuel, energy…) instead of points when it has no points;
+            // alongside them when it has both
+            const reward = result.g && (result.ok || result.poll) && game.grantText ? game.grantText(result.g) : '';
+            const hasPts = Number(result.pts) > 0;
+            fill(overlay, h('div', { class: 'q-card' }, verdict({ ok: result.ok, poll: result.poll, pts: result.pts, display: result.d, streak: result.st, reward: hasPts ? '' : reward }),
+              hasPts && reward ? h('p', { class: 'grant' }, reward) : null));
             setTimeout(() => finish(result), result.ok || result.poll ? 1000 : 2300);
           },
         });
@@ -159,6 +164,7 @@ export function createHarness(root, { live, P, uid, meta, qs, name, blook }) {
       return asking;
     },
     destroy() {
+      setSoundTheme(null);
       if (window.__quickzyAsk) delete window.__quickzyAsk;
       clearInterval(clock);
       unsubs.forEach((u) => u());

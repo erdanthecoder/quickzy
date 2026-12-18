@@ -441,7 +441,7 @@ function mountPlayer2D(game) {
         const info = names.get(p.u);
         if (info && s > 1.2) {
           drawBlook(ctx, info.blook, x, y - th - Math.min(40, s * 1.6), Math.min(44, Math.max(18, s * 1.6)));
-          nameTag(ctx, `${info.name} · ${p.dm >= 0 ? '+' : ''}${km(p.dm)}`, x, y - th - Math.min(66, s * 3.2), { size: 11, bg: p.dm > 0 ? 'rgba(232,17,45,.85)' : 'rgba(18,201,166,.9)' });
+          nameTag(ctx, `${info.name}, ${p.dm >= 0 ? '+' : ''}${km(p.dm)}`, x, y - th - Math.min(66, s * 3.2), { size: 11, bg: p.dm > 0 ? 'rgba(232,17,45,.85)' : 'rgba(18,201,166,.9)' });
         }
       }
     }
@@ -538,7 +538,7 @@ function mountPlayer2D(game) {
     ctx.font = `800 ${Math.round(phh * 0.5)}px "Rubik", system-ui`;
     ctx.fillText(km(myM), plx + pw / 2, ply + phh * 0.62);
     ctx.font = `800 ${Math.round(phh * 0.17)}px Nunito, system-ui`;
-    ctx.fillText(moving ? 'FULL STEAM' : 'STOPPED · NEED COAL', plx + pw / 2, ply + phh * 0.88);
+    ctx.fillText(moving ? 'FULL STEAM' : 'STOPPED: NEED COAL', plx + pw / 2, ply + phh * 0.88);
     // who is just ahead and just behind
     let ahead = null; let behind = null;
     for (const [u, d] of Object.entries(race)) {
@@ -609,7 +609,7 @@ function mountScreen2D(el, { ref }) {
       if (moving && Math.random() < 0.5) smoke.push({ x: x + 82 * s, y: y - 118 * s, vx: 60, r: 10 * s, a: 0.7 * s });
       if (x > -200 && x < w + 200) {
         drawLoco(ctx, x, y, s, { t, wheel: m / 6, body: BODY[hashString(p.uid) % BODY.length], blookId: p.blook });
-        nameTag(ctx, `${i + 1}. ${p.name} · ${km(m)}`, x - 20 * s, y - 132 * s, { size: Math.round(10 + 5 * s), bg: i === 0 ? '#ffcd1f' : 'rgba(23,19,63,.85)', fg: i === 0 ? '#17133f' : '#fff' });
+        nameTag(ctx, `${i + 1}. ${p.name}, ${km(m)}`, x - 20 * s, y - 132 * s, { size: Math.round(10 + 5 * s), bg: i === 0 ? '#ffcd1f' : 'rgba(23,19,63,.85)', fg: i === 0 ? '#17133f' : '#fff' });
       } else if (x <= -200) {
         nameTag(ctx, `◀ ${p.name} ${km(camM - m)} behind`, 110, y - 30 * s, { size: 13, bg: 'rgba(23,19,63,.85)' });
       }
@@ -623,7 +623,7 @@ function mountScreen2D(el, { ref }) {
     ctx.font = '800 15px Nunito, system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     if (Math.floor(t * 1.6) % 2 === 0) { ctx.fillStyle = '#ff2a2a'; ctx.beginPath(); ctx.arc(26, hh * 0.03, 6, 0, Math.PI * 2); ctx.fill(); }
     ctx.fillStyle = '#fff';
-    ctx.fillText(leader ? `REC  ·  CAM 1  ·  FOLLOWING THE LEADER: ${leader.name.toUpperCase()}  ·  ${km(lead)}` : 'REC  ·  CAM 1  ·  WAITING AT THE STATION', 40, hh * 0.03);
+    ctx.fillText(leader ? `REC | CAM 1 | FOLLOWING THE LEADER: ${leader.name.toUpperCase()} | ${km(lead)}` : 'REC | CAM 1 | WAITING AT THE STATION', 40, hh * 0.03);
     // the standings, top right
     const bw = Math.min(300, w * 0.28); const bx = w - bw - 18; let by = hh * 0.08;
     ctx.fillStyle = 'rgba(15,12,40,.72)'; rr(ctx, bx, by, bw, 34 + list.length * 34, 12); ctx.fill();
@@ -758,7 +758,7 @@ function mountPlayer3D(game, holder, W, T) {
       const info = names.get(u);
       const dm = d - myM;
       tr.g.visible = Math.abs(dm / W.M_PER_UNIT) < 700;
-      world.placeTrain(tr, d / W.M_PER_UNIT, l, true, 1 / 60, { text: info ? `${info.name} · ${dm >= 0 ? '+' : ''}${km(dm)}` : '', colour: dm > 0 ? '#e8112d' : '#12a98a' });
+      world.placeTrain(tr, d / W.M_PER_UNIT, l, true, 1 / 60, { text: info ? `${info.name}, ${dm >= 0 ? '+' : ''}${km(dm)}` : '', colour: dm > 0 ? '#e8112d' : '#12a98a' });
     }
     // the camera: in the cab looking out, or behind the train
     const g = me.g; g.updateMatrixWorld();
@@ -783,7 +783,7 @@ function mountPlayer3D(game, holder, W, T) {
       coalEl.textContent = String(coal);
       fill(lumps, ...Array.from({ length: Math.min(12, coal) }, (_, i) => h('i', { style: { animationDelay: `${i * 40}ms` } })));
       kmEl.textContent = km(myM);
-      stateEl.textContent = moving ? (reg === 'full' ? 'FULL STEAM' : reg === 'eco' ? 'ECO · SAVING COAL' : 'RUNNING') : 'STOPPED · NEED COAL';
+      stateEl.textContent = moving ? (reg === 'full' ? 'FULL STEAM' : reg === 'eco' ? 'ECO: SAVING COAL' : 'RUNNING') : 'STOPPED: NEED COAL';
       outEl.hidden = moving;
     }
     gauge.style.setProperty('--a', `${-120 + Math.min(1, fire / BURN_SECONDS * 0.55 + (coal > 0 ? 0.4 : 0)) * 240 + (moving ? Math.sin(t * 20) * 2 : 0)}deg`);
@@ -794,8 +794,8 @@ function mountPlayer3D(game, holder, W, T) {
       if (d <= myM && (!behind || d > behind[1])) behind = [u, d];
     }
     aheadEl.hidden = !ahead; behindEl.hidden = !behind;
-    if (ahead) aheadEl.textContent = `▲ ${names.get(ahead[0])?.name || '?'} · ${km(ahead[1] - myM)} ahead`;
-    if (behind) behindEl.textContent = `▼ ${names.get(behind[0])?.name || '?'} · ${km(myM - behind[1])} behind`;
+    if (ahead) aheadEl.textContent = `▲ ${names.get(ahead[0])?.name || '?'}, ${km(ahead[1] - myM)} ahead`;
+    if (behind) behindEl.textContent = `▼ ${names.get(behind[0])?.name || '?'}, ${km(myM - behind[1])} behind`;
   });
   return () => { stop(); ctl.destroy(); lever.destroy(); world.destroy(); unsubs.forEach((u) => u()); window.removeEventListener('keydown', keys); };
 }
@@ -811,7 +811,7 @@ function mountScreen3D(holder, { ref }, W, T) {
   const lanesOf = [0, -1, 1, -2, 2];
   const shown = new Map();
   let t = 0; let shot = 0; let shotT = 0; let last = performance.now(); let boardText = '';
-  const SHOTS = ['CAM 1 · TRACKSIDE', 'CAM 2 · DRONE', 'CAM 3 · AHEAD OF THE LEADER', 'CAM 4 · CHASE'];
+  const SHOTS = ['CAM 1 | TRACKSIDE', 'CAM 2 | DRONE', 'CAM 3 | AHEAD OF THE LEADER', 'CAM 4 | CHASE'];
   const camPos = new T.Vector3(); const look = new T.Vector3(); const smoothPos = new T.Vector3(); let first = true;
   const stop = loop(() => {}, () => {
     const now = performance.now(); const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -826,7 +826,7 @@ function mountScreen3D(holder, { ref }, W, T) {
       const sm = lerp(shown.get(p.uid) ?? m, m, Math.min(1, dt * 1.2)); shown.set(p.uid, sm);
       const tr = world.trainFor(p.uid, BODY3[hashString(p.uid) % BODY3.length]);
       const moving = (p.extra.fire || 0) > 0 || (p.extra.coal || 0) > 0;
-      world.placeTrain(tr, sm / W.M_PER_UNIT, lanesOf[i], moving, dt, { text: `${i + 1}. ${p.name} · ${km(sm)}`, colour: i === 0 ? '#ffcd1f' : 'rgba(23,19,63,.88)' });
+      world.placeTrain(tr, sm / W.M_PER_UNIT, lanesOf[i], moving, dt, { text: `${i + 1}. ${p.name}, ${km(sm)}`, colour: i === 0 ? '#ffcd1f' : 'rgba(23,19,63,.88)' });
     });
     const lt = leader && world.trains.get(leader.uid);
     const g = lt ? lt.g : null;
@@ -842,7 +842,7 @@ function mountScreen3D(holder, { ref }, W, T) {
       world.cam.position.set(curveX(-20) + 18, 6, -20); world.cam.lookAt(curveX(-60), 2, -60);
       world.render(dt, { x: 0, z: 0 });
     }
-    rec.innerHTML = `<i class="${Math.floor(t * 1.6) % 2 ? 'off' : ''}"></i> REC · ${SHOTS[shot]}${leader ? ` · FOLLOWING THE LEADER: <b>${escapeHtml(leader.name)}</b> · ${km(leader.extra.m ?? leader.score)}` : ' · WAITING AT THE STATION'}`;
+    rec.innerHTML = `<i class="${Math.floor(t * 1.6) % 2 ? 'off' : ''}"></i> REC | ${SHOTS[shot]}${leader ? ` | FOLLOWING THE LEADER: <b>${escapeHtml(leader.name)}</b> | ${km(leader.extra.m ?? leader.score)}` : ' | WAITING AT THE STATION'}`;
     const bt = list.map((p) => `${p.uid}${Math.floor((p.extra.m ?? p.score) / 100)}`).join('|');
     if (bt !== boardText) {
       boardText = bt;

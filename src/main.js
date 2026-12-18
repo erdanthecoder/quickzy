@@ -109,7 +109,7 @@ function moreMenu(path, close, { phone = false } = {}) {
         proOpen() ? item('/pro', 'Quickzy Pro', verifiedBadge(null, 'pro'), 'All games, bigger classes') : null,
         windowsLink() ? item('/app', inDesktop() ? 'Play offline' : 'Windows app', icon('download', { size: 18 }), inDesktop() ? 'Quizzes and games, no internet' : 'Play offline on your PC') : null,
         owner ? item('/owner', 'Owner panel', verifiedBadge(null, 'owner'), 'Feedback, players, events', 'nav-owner') : null,
-        phone && signed && profile ? item(`/u/${profile.username}`, 'Your profile', icon('user', { size: 18 }), `Level ${levelOfXp(profile.xp || 0)} · ${profile.coins || 0} coins`) : null,
+        phone && signed && profile ? item(`/u/${profile.username}`, 'Your profile', icon('user', { size: 18 }), `Level ${levelOfXp(profile.xp || 0)}, ${profile.coins || 0} coins`) : null,
         phone && !signed ? item('/login', 'Sign in', icon('user', { size: 18 }), 'Or make a free account') : null)),
     h('div', { class: 'nav-foot' }, music, feedback,
       h('a', { class: `nav-chip ${isOn(path, '/settings')}`, href: '/settings' }, icon('gear', { size: 16 }), 'Settings')),
@@ -148,7 +148,7 @@ function sidebar(path) {
         signed ? h('a', { class: 'btn btn-sm nav-create', href: '/new' }, icon('plus', { size: 16 }), 'Create') : null,
         h('a', { class: 'btn btn-main btn-sm nav-join', href: '/join' }, icon('play', { size: 15 }), 'Join a game'),
         signed && profile
-          ? h('a', { class: 'nav-me', href: `/u/${profile.username}`, 'aria-label': 'Your profile', title: `${profile.displayName} · Level ${levelOfXp(profile.xp || 0)}` },
+          ? h('a', { class: 'nav-me', href: `/u/${profile.username}`, 'aria-label': 'Your profile', title: `${profile.displayName}, Level ${levelOfXp(profile.xp || 0)}` },
             blook(profile.blook), h('span', { class: 'nav-coins' }, '\u{1FA99}', ` ${profile.coins || 0}`), streakChip(profile))
           : signed ? null
             : h('a', { class: 'btn btn-sm nav-signin', href: '/login' }, 'Sign in'))));

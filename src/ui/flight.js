@@ -104,7 +104,7 @@ export function playFlight({ pilot = 'fox' } = {}) {
       const colours = ['#ff4772', '#2f9bff', '#ffb21f', '#12c9a6'];
       const note = h('p', { class: 'fl-note' }, 'Answer for the pilot!');
       const panel = h('div', { class: 'fl-radio' },
-        h('div', { class: 'fl-radio-top' }, icon('volume', { size: 16 }), 'Radio · Control tower'),
+        h('div', { class: 'fl-radio-top' }, icon('volume', { size: 16 }), 'Radio: Control tower'),
         h('h2', {}, 'Pilot! The only safe route is to the country with Issyk-Kul. Which one?'),
         h('div', { class: 'fl-opts' }, ...options.map((o, i) => {
           const b = h('button', { class: 'fl-opt', style: { background: colours[i] } }, o);

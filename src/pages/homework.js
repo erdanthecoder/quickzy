@@ -66,14 +66,14 @@ export default async function HomeworkPage({ params }) {
     h('div', { class: 'hw-info' },
       h('span', { class: 'pill' }, icon('book', { size: 14 }), 'Homework'),
       h('h1', {}, item.title),
-      h('p', { class: 'muted', style: { margin: 0 } }, `Set by ${item.ownerName} · ${item.quizTitle}`),
+      h('p', { class: 'muted', style: { margin: 0 } }, `${item.quizTitle}, set by ${item.ownerName}`),
       h('div', { class: `hw-due${open ? '' : ' is-closed'}` }, icon('clock', { size: 18 }), h('b', {}, left(item.dueAt)), h('small', {}, `Due ${when(item.dueAt)}`)),
       h('div', { class: 'row' },
         isOwner ? h('button', { class: 'btn btn-main', onclick: () => copy(hw.linkFor(item.id)) }, icon('copy', { size: 16 }), 'Copy link for students') : null,
         !isOwner && open && !mineResult
           ? h('a', { class: 'btn btn-main btn-lg', href: signedIn() ? `/practice/${item.quizId}?hw=${item.id}` : `/signup?next=/hw/${item.id}` }, icon('play', { size: 18 }), signedIn() ? 'Start homework' : 'Sign up to start')
           : null,
-        mineResult ? h('span', { class: 'pill pill-ok' }, icon('check', { size: 14 }), `Handed in: ${mineResult.right}/${mineResult.total} right · ${mineResult.score} points`) : null,
+        mineResult ? h('span', { class: 'pill pill-ok' }, icon('check', { size: 14 }), `Handed in: ${mineResult.right}/${mineResult.total} right, ${mineResult.score} points`) : null,
         !open && !isOwner && !mineResult ? h('span', { class: 'pill' }, 'This homework is closed') : null)));
 
   if (!isOwner) return h('div', { class: 'page narrow stack' }, head);
@@ -112,6 +112,10 @@ export async function MyHomework() {
         h('span', { class: 'hw-ic' }, icon('book', { size: 22 })),
         h('div', { class: 'grow' }, h('b', {}, it.title), h('small', { class: 'muted' }, it.quizTitle)),
         h('span', { class: `pill${it.dueAt > Date.now() ? ' pill-ok' : ''}` }, left(it.dueAt)))))
-      : h('div', { class: 'card flat' }, empty('No homework yet', 'Find a quiz on Discover and press "Set as homework".', h('a', { class: 'btn btn-main', href: '/discover' }, 'Find a quiz'))),
-    h('div', { class: 'row', style: { justifyContent: 'center' } }, blook('owl', 64)));
+      : h('div', { class: 'card flat fun-empty' },
+        h('div', { class: 'fun-empty-art', 'aria-hidden': 'true' }, blook('owl', 76)),
+        empty('No homework right now 🎉', 'Nothing due. Teachers: find a quiz on Discover and press "Set as homework". Everyone else: time for a game!',
+          h('div', { class: 'row', style: { justifyContent: 'center' } },
+            h('a', { class: 'btn btn-main', href: '/discover' }, 'Find a quiz'),
+            h('a', { class: 'btn', href: '/activities' }, '🎯 Play an activity')))));
 }

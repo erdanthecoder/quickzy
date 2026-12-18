@@ -270,7 +270,7 @@ export function createHost({ live, P, players, dirty }) {
         }
         const score = Math.max(0, Math.floor(e.m));
         p.score = score;
-        e.summary = e.laps ? `${e.laps} lap${e.laps === 1 ? '' : 's'}${e.best ? ` · best ${fmtLap(e.best)}` : ''}` : metres(e.m);
+        e.summary = e.laps ? `${e.laps} lap${e.laps === 1 ? '' : 's'}${e.best ? `, best ${fmtLap(e.best)}` : ''}` : metres(e.m);
         send(p, ev);
         race[p.uid] = [Math.round(e.m), Math.round(e.v * 10) / 10, e.pit > 0 ? 1 : 0, e.cmp];
       }
@@ -287,7 +287,7 @@ function cockpit(game) {
   const fuelBar = h('i'); const fuelTxt = h('small', {});
   const tyreBar = h('i'); const tyreTxt = h('small', {}); const cmpEl = h('i', { class: 'gp-cmp' }, 'M');
   const ersEl = h('div', { class: 'gp-ers' });
-  const answer = h('button', { class: 'gp-btn gp-fuel', type: 'button' }, h('span', {}, '⛽'), h('b', {}, 'Answer for fuel'), h('small', {}, `+${FUEL_PER_ANSWER}s fuel · +1 ⚡`));
+  const answer = h('button', { class: 'gp-btn gp-fuel', type: 'button' }, h('span', {}, '⛽'), h('b', {}, 'Answer for fuel'), h('small', {}, `+${FUEL_PER_ANSWER}s fuel, +1 ⚡`));
   const boost = h('button', { class: 'gp-btn gp-boost', type: 'button', disabled: true }, h('span', {}, '⚡'), h('b', {}, 'Overtake'));
   const pit = h('button', { class: 'gp-btn gp-pit', type: 'button', disabled: true }, h('span', {}, '\u{1F527}'), h('b', {}, 'Pit stop'));
   const radio = h('div', { class: 'gp-radio', hidden: true });
@@ -297,7 +297,7 @@ function cockpit(game) {
   const chooser = h('div', { class: 'gp-choose', hidden: true, role: 'dialog', 'aria-label': 'Choose your tyres' },
     h('b', {}, 'Which tyres?'),
     h('div', { class: 'gp-choose-row' }, ...Object.entries(TYRES).map(([c, ty], i) => h('button', { type: 'button', class: 'gp-tyre', 'data-c': c, style: { '--tc': ty.colour } },
-      h('i', {}, ty.name[0]), h('b', {}, ty.name), h('small', {}, c === 's' ? 'Fastest · wears quick' : c === 'm' ? 'All-rounder' : 'Slower · lasts long'), h('kbd', {}, String(i + 1))))),
+      h('i', {}, ty.name[0]), h('b', {}, ty.name), h('small', {}, c === 's' ? 'Fastest, wears quick' : c === 'm' ? 'All-rounder' : 'Slower, lasts long'), h('kbd', {}, String(i + 1))))),
     h('button', { type: 'button', class: 'gp-choose-x' }, 'Stay out'));
   const el = h('div', { class: 'gp-hud' },
     h('div', { class: 'gp-tower' }, h('div', {}, h('small', {}, 'POS'), pos), h('div', {}, h('small', {}, 'LAP'), lapEl), bestEl),
@@ -322,7 +322,7 @@ function mountDriver(game, holder, draw) {
   const { uid, live, P } = game;
   const hud = cockpit(game);
   holder.append(hud.el);
-  game.grantText = (g) => `+${g}s fuel · +1 ⚡ boost`;
+  game.grantText = (g) => `+${g}s fuel, +1 ⚡ boost`;
   const names = new Map();
   let race = {};
   const car = { m: 0, v: 0, fuel: START_FUEL, tyre: 100, cmp: 'm', ers: 1, boost: 0, pit: 0, laps: 0, best: 0, go: 0 };
@@ -742,7 +742,7 @@ function mountScreen3D(holder, { ref }, W, T) {
     if (leader) world.camera(SHOTS[shot][0], leader, list[0].extra.v || 0, t, dt);
     else world.camera('grid', null, 0, t, dt);
     world.render(dt, leader ? leader.g.position : { x: 0, z: 0 });
-    rec.innerHTML = `<i class="${Math.floor(t * 1.6) % 2 ? 'off' : ''}"></i> LIVE · ${SHOTS[shot][1]}${list[0] ? ` · LEADER <b>${escapeHtml(list[0].name)}</b> · LAP ${lapsOf(list[0].extra.m ?? list[0].score) + 1}` : ' · CARS ON THE GRID'}`;
+    rec.innerHTML = `<i class="${Math.floor(t * 1.6) % 2 ? 'off' : ''}"></i> LIVE | ${SHOTS[shot][1]}${list[0] ? ` | LEADER <b>${escapeHtml(list[0].name)}</b> | LAP ${lapsOf(list[0].extra.m ?? list[0].score) + 1}` : ' | CARS ON THE GRID'}`;
     const tt = list.slice(0, 10).map((p) => `${p.uid}${Math.floor((p.extra.m ?? p.score) / 50)}${p.extra.pit > 0}`).join('|');
     if (tt !== towerText) { towerText = tt; fill(tower, ...timingTower(list.slice(0, 10))); }
   });

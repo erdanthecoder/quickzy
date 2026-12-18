@@ -107,7 +107,7 @@ export default async function Practice({ params }) {
             h('span', { class: 'pill' }, icon('bolt', { size: 14 }), 'Faster = more points'),
             best ? h('span', { class: 'pill pill-zing' }, icon('trophy', { size: 14 }), `Your best: ${fmt(best)}`) : null,
             offline ? null : h('span', { class: 'pill pill-ok' }, icon('download', { size: 14 }), 'Saved for offline')),
-          h('h3', { class: 'solo-section' }, icon('play', { size: 18 }), 'Games', h('small', {}, 'Play against 4 computer players · 3 minutes')),
+          h('h3', { class: 'solo-section' }, icon('play', { size: 18 }), 'Games', h('small', {}, '3 minutes against 4 computer players')),
           h('div', { class: 'solo-games' }, ...SOLO_GAMES.filter((m) => !comingSoon(m)).map((m) => {
             const mb = bests()[`${quiz.id}:${m.id}`];
             return h('button', { class: 'solo-game', type: 'button', 'data-mode': m.id, onclick: () => (m.id === 'grandprix' ? grandPrix() : arcadeGame(m)) },
@@ -190,8 +190,8 @@ export default async function Practice({ params }) {
       const screen = h('div', { class: `play-screen is-verdict boss-moment ${res.correct ? 'is-ok' : 'is-bad'}` },
         h('div', { class: `boss-big${res.correct ? ' is-hit' : ' is-strike'}` }, beat ? beat.face : res.correct ? '💥' : '🔥'),
         h('h2', {}, beat ? `${beat.name} defeated!` : res.correct ? `Hit! +${pts}` : res.timeout ? 'Too slow! The boss hits you' : 'Ouch! The boss hits you'),
-        beat ? h('p', {}, `Bonus +${fmt(pts)} · and you got a heart back`) : !res.correct ? h('p', {}, 'The answer was ', h('b', {}, res.display)) : null,
-        h('p', { class: 'rank-line' }, `${fmt(score)} points · ${'❤️'.repeat(Math.max(0, lives))}${'🤍'.repeat(3 - Math.max(0, lives))}`));
+        beat ? h('p', {}, `Bonus +${fmt(pts)}, and you got a heart back`) : !res.correct ? h('p', {}, 'The answer was ', h('b', {}, res.display)) : null,
+        h('p', { class: 'rank-line' }, `${fmt(score)} points, ${'❤️'.repeat(Math.max(0, lives))}${'🤍'.repeat(3 - Math.max(0, lives))}`));
       fill(root, screen);
       setTimeout(resolve, beat ? 2200 : res.correct ? 800 : 1800);
     });
@@ -380,7 +380,7 @@ export default async function Practice({ params }) {
         sfx('win'); celebrate();
         fill(root, h('div', { class: 'page narrow stack center', style: { gap: '14px' } },
           h('div', { class: 'big-rank' }, '🎓'), h('h1', {}, 'All cards learned!'),
-          h('p', { class: 'muted' }, `${known} known first time · ${flips} flips`),
+          h('p', { class: 'muted' }, `${known} known first time, ${flips} flips`),
           h('div', { class: 'row', style: { justifyContent: 'center' } },
             h('button', { class: 'btn btn-main', onclick: () => run('classic') }, 'Test yourself now'),
             h('button', { class: 'btn', onclick: () => intro() }, 'Back'))));
@@ -389,7 +389,7 @@ export default async function Practice({ params }) {
       const i = deck[0]; const q = qs[i];
       const answer = check(q, key[i], null).display;
       const card = h('button', { class: 'fc-card' },
-        h('div', { class: 'fc-face fc-front' }, h('small', {}, 'Question · tap to flip'), h('h2', {}, q.text), picture(q.img, { cls: 'q-pic-small' })),
+        h('div', { class: 'fc-face fc-front' }, h('small', {}, 'Question (tap to flip)'), h('h2', {}, q.text), picture(q.img, { cls: 'q-pic-small' })),
         h('div', { class: 'fc-face fc-back' }, h('small', {}, 'Answer'), h('h2', {}, answer || '—')));
       const again = h('button', { class: 'btn btn-lg', disabled: true }, '🔁 Study again');
       const got = h('button', { class: 'btn btn-main btn-lg', disabled: true }, '✅ I knew it');

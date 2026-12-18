@@ -43,7 +43,7 @@ export function showDaily({ streak, reward }) {
     const days = h('div', { class: 'daily-days' }, ...Array.from({ length: 7 }, (_, i) => {
       const n = i + 1;
       const on = n <= ((streak - 1) % 7) + 1;
-      return h('span', { class: `daily-day${on ? ' is-on' : ''}${n === ((streak - 1) % 7) + 1 ? ' is-today' : ''}` }, h('small', {}, `Day ${n}`), on ? '🔥' : '·');
+      return h('span', { class: `daily-day${on ? ' is-on' : ''}${n === ((streak - 1) % 7) + 1 ? ' is-today' : ''}` }, h('small', {}, `Day ${n}`), on ? '🔥' : '');
     }));
     return [h('div', { class: 'stack center daily', style: { gap: '12px', textAlign: 'center' } },
       h('span', { class: 'daily-flame' }, '🔥'),

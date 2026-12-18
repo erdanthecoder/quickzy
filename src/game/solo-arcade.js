@@ -18,11 +18,16 @@ import { icon } from '../ui/icons.js';
 import { blook } from '../ui/blooks.js';
 import { check, points } from './questions.js';
 import { createHarness } from './arcade/harness.js';
-import { sfx, playMusic, stopMusic } from './sound.js';
+import { sfx, playMusic, stopMusic, setSoundTheme } from './sound.js';
 import { celebrate } from '../ui/confetti.js';
 import { modeOf } from './modes/index.js';
 
 export const SOLO_MINUTES = 3;
+
+// solo Laser Tag: how the computer players shoot at you. Gentle on purpose:
+// no shots for the first seconds, a reaction time once they see you, a short
+// range, long reloads, one shot at you at a time across all bots, poor aim.
+export const LT_BOT = { grace: 8, range: 380, react: 0.9, reload: 3.2, reloadJitter: 2.8, gap: 1.4, aim: 0.32 };
 
 // the computer players: [name, blook, how often they are right, seconds between answers, pace]
 export const RIVALS = [
@@ -178,7 +183,8 @@ export async function soloArcade({ root, mode, qs, key, name = 'You', blookId = 
     const open = (x, y) => LT && x > 30 && y > 30 && x < LT.W - 30 && y < LT.H - 30
       && !LT.WALLS.some(([wx, wy, ww, wh]) => x > wx - 26 && x < wx + ww + 26 && y > wy - 26 && y < wy + wh + 26);
     const pickSpot = (b) => { for (let i = 0; i < 30; i++) { const x = 60 + rnd() * (LT.W - 120); const y = 60 + rnd() * (LT.H - 120); if (open(x, y)) { b.tx = x; b.ty = y; return; } } };
-    if (LT) bots.forEach((b, i) => { do { b.x = 80 + rnd() * (LT.W - 160); b.y = 80 + rnd() * (LT.H - 160); } while (!open(b.x, b.y)); pickSpot(b); b.shot = 2 + i; });
+    let ltCalm = 0;
+    if (LT) bots.forEach((b, i) => { do { b.x = 80 + rnd() * (LT.W - 160); b.y = 80 + rnd() * (LT.H - 160); } while (!open(b.x, b.y)); pickSpot(b); b.shot = 2 + i; b.react = LT_BOT.react + rnd() * LT_BOT.react; });
 
     function driveBots(now, dt) {
       const secs = Math.max(1, (now - t0) / 1000);
@@ -228,17 +234,22 @@ export async function soloArcade({ root, mode, qs, key, name = 'You', blookId = 
               const nx = b.x + (dx / d) * sp; const ny = b.y + (dy / d) * sp;
               if (open(nx, ny)) { b.x = nx; b.y = ny; } else pickSpot(b);
             }
-            // a shot at you, if you are close, in sight and they have charge
+            // a shot at you: only when you are fairly close and have been in
+            // sight for a moment (they need time to react), they have charge,
+            // and no other bot fired at you just now. They miss a lot.
             b.shot -= dt;
             const mp = host.pos && host.pos.get('me');
-            if (mp && b.shot <= 0 && (e.ch || 0) > 0) {
-              const ang = Math.atan2(mp.y - b.y, mp.x - b.x);
-              const dist = Math.hypot(mp.x - b.x, mp.y - b.y);
-              if (dist < 520 && LT.rayLength(b.x, b.y, ang) >= dist - 10) {
-                b.shot = 1.6 + rnd() * 2.2;
-                const miss = (rnd() < b.skill * 0.55 ? 0 : (rnd() < 0.5 ? -1 : 1) * (0.25 + rnd() * 0.3));
-                host.act(p, { k: 's', a: ang + miss, h: miss ? '' : 'me' });
-              } else b.shot = 0.4;
+            const ang = mp ? Math.atan2(mp.y - b.y, mp.x - b.x) : 0;
+            const dist = mp ? Math.hypot(mp.x - b.x, mp.y - b.y) : 1e9;
+            const seen = mp && dist < LT_BOT.range && LT.rayLength(b.x, b.y, ang) >= dist - 10;
+            b.seen = seen ? (b.seen || 0) + dt : 0;
+            if (seen && b.shot <= 0 && (e.ch || 0) > 0 && b.seen >= b.react && now >= ltCalm && secs >= LT_BOT.grace) {
+              b.shot = LT_BOT.reload + rnd() * LT_BOT.reloadJitter;
+              b.react = LT_BOT.react + rnd() * LT_BOT.react;
+              ltCalm = now + LT_BOT.gap * 1000;
+              const hit = rnd() < b.skill * LT_BOT.aim;
+              const miss = hit ? 0 : (rnd() < 0.5 ? -1 : 1) * (0.3 + rnd() * 0.35);
+              host.act(p, { k: 's', a: ang + miss, h: hit ? 'me' : '' });
             }
           }
           prog[p.uid] = { x: b.x, y: b.y, a: Math.atan2(b.ty - b.y, b.tx - b.x), s: 0 };
@@ -257,7 +268,7 @@ export async function soloArcade({ root, mode, qs, key, name = 'You', blookId = 
     const shell = h('div', { class: 'play is-arcade solo-arcade' }, body);
     fill(root, shell);
     const count = h('div', { class: 'big-rank' }, '3');
-    fill(body, h('div', { class: 'play-screen is-intro' }, h('p', { class: 'muted-light' }, `${info.name} · solo`), count,
+    fill(body, h('div', { class: 'play-screen is-intro' }, h('p', { class: 'muted-light' }, `${info.name}, solo`), count,
       h('p', {}, info.tagline),
       h('div', { class: 'solo-rivals' }, ...bots.map((b) => h('span', {}, blook(b.p.blook, 30), b.p.name)))));
     playMusic('arcade');
@@ -302,20 +313,21 @@ export async function soloArcade({ root, mode, qs, key, name = 'You', blookId = 
       const table = ranked();
       const place = table.indexOf(me) + 1;
       cleanup();
-      sfx(place === 1 ? 'win' : 'reveal');
+      setSoundTheme(mode); sfx(place === 1 ? 'win' : 'reveal'); setSoundTheme(null);
       if (place <= 3) celebrate();
       const res = { place, of: table.length, score: me.score, log, streak: me.best, table: table.map((p) => ({ name: p.name, blook: p.blook, score: p.score, me: p === me, summary: p.extra.summary || '' })) };
       fill(root, h('div', { class: 'page narrow' }, h('div', { class: 'card center stack solo-podium', style: { justifyItems: 'center' } },
-        h('p', { class: 'muted', style: { margin: 0 } }, `${info.name} · solo`),
+        h('p', { class: 'muted', style: { margin: 0 } }, `${info.name}, solo`),
         h('h1', {}, place === 1 ? '\u{1F3C6} You won!' : `You came ${['', '1st', '2nd', '3rd', '4th', '5th'][place] || `#${place}`}`),
         h('ol', { class: 'gp-results' }, ...res.table.map((r, i) => h('li', { class: r.me ? 'is-me' : '' },
           h('b', {}, `#${i + 1}`), blook(r.blook, 30), h('span', { class: 'grow' }, r.me ? (r.name === 'You' ? 'You' : `${r.name} (you)`) : r.name),
-          h('small', {}, `${Math.round(r.score).toLocaleString()} pts${r.summary ? ` · ${r.summary}` : ''}`)))),
+          h('small', {}, `${Math.round(r.score).toLocaleString()} pts${r.summary ? `, ${r.summary}` : ''}`)))),
         h('button', { class: 'btn btn-main btn-lg', onclick: () => resolve(res) }, 'See my results', icon('arrowRight')))));
       window.scrollTo(0, 0);
     }
     quit.addEventListener('click', () => { cleanup(); resolve(null); });
     // for the browser tests: end the game now
     window.__quickzySoloEnd = () => end();
+    window.__quickzySoloOuts = () => (me.extra && me.extra.outs) || 0;
   });
 }

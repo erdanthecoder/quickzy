@@ -56,7 +56,7 @@ function hero() {
     h('div', { class: 'set-head-avatar' }, blook(p.blook, 64)),
     h('div', { class: 'grow', style: { minWidth: 0 } },
       h('h1', { class: 'row', style: { gap: '8px', margin: 0 } }, p.displayName, special ? nameBadges(special) : null),
-      h('div', { class: 'set-head-sub' }, `@${p.username}`, u.email ? ` · ${u.email}` : '')),
+      h('div', { class: 'set-head-sub' }, `@${p.username}`, u.email ? `, ${u.email}` : '')),
     h('div', { class: 'set-head-stats' },
       h('div', {}, h('b', {}, String(info.level)), h('small', {}, 'Level')),
       h('div', {}, h('b', {}, m.coins.toLocaleString()), h('small', {}, 'Coins')),
@@ -540,7 +540,7 @@ function securitySection() {
         canPasskey ? h('button', { class: 'btn btn-sm', onclick: () => addPasskey(load) }, icon('plus', { size: 16 }), 'Add a passkey')
           : h('span', { class: 'pill' }, guard.ready ? 'Not on this browser' : 'Getting ready…')),
       ...guard.passkeys.map((k) => h('div', { class: 'set-sub' },
-        icon('key', { size: 16 }), h('div', { class: 'grow' }, h('b', {}, k.name || 'Passkey'), h('small', { class: 'muted' }, `Added ${when(k.created)}${k.used ? ` · last used ${when(k.used)}` : ''}`)),
+        icon('key', { size: 16 }), h('div', { class: 'grow' }, h('b', {}, k.name || 'Passkey'), h('small', { class: 'muted' }, `Added ${when(k.created)}${k.used ? `, last used ${when(k.used)}` : ''}`)),
         h('button', { class: 'btn btn-sm btn-ghost', onclick: async () => {
           if (!(await confirm({ title: 'Remove this passkey?', text: 'You will not be able to sign in with it any more.', yes: 'Remove', danger: true }))) return;
           try { await net.auth.passkeys.remove(k.id); toast('Passkey removed'); load(); } catch (err) { toast(explain(err), 'bad'); }
@@ -549,7 +549,7 @@ function securitySection() {
         h('button', { class: 'btn btn-sm', onclick: signOutEverywhere }, icon('logout', { size: 16 }), 'Sign out others')),
       row('Auto sign-out on this device', 'Signs you out after 30 minutes without using Quickzy. Turn on for shared computers.',
         toggle(Boolean(p.autoLock), (v) => { session.setPrefs({ autoLock: v }); try { localStorage.setItem('quickzy.lastActive', String(Date.now())); } catch { /* ignore */ } draw(); })),
-      row('Last sign-in', `${when(u.lastSignIn)} · account made ${when(u.created)}`, null),
+      row('Last sign-in', `${when(u.lastSignIn)}, account made ${when(u.created)}`, null),
       h('details', { class: 'sec-tips' },
         h('summary', {}, 'How Quickzy keeps your account safe'),
         h('ul', {},
@@ -581,14 +581,14 @@ function proSection() {
     if (plan.pro) {
       const until = m && m.until ? Number(m.until) : 0;
       const days = until ? Math.max(0, Math.ceil((until - Date.now()) / 86400000)) : 0;
-      const status = always ? 'Included with your account' : m && m.test ? `Test payment (not real) · until ${fmtDate(until)}` : m && m.paid ? `Paid · active until ${fmtDate(until)}` : until ? `Gift from Quickzy · until ${fmtDate(until)}` : 'Active';
+      const status = always ? 'Included with your account' : m && m.test ? `Test payment (not real), until ${fmtDate(until)}` : m && m.paid ? `Paid, active until ${fmtDate(until)}` : until ? `Gift from Quickzy, until ${fmtDate(until)}` : 'Active';
       fill(box,
         h('div', { class: 'pro-card is-pro' },
           h('div', { class: 'pro-card-top' }, verifiedBadge(null, 'pro'), h('div', { class: 'grow' }, h('b', {}, 'You have Quickzy Pro'), h('small', {}, status)),
             !always && until ? h('div', { class: 'pro-days' }, h('b', {}, String(days)), h('small', {}, days === 1 ? 'day left' : 'days left')) : null),
           !always && until ? h('div', { class: 'pro-bar' }, h('i', { style: { width: `${Math.max(3, Math.min(100, Math.round((days / 365) * 100)))}%` } })) : null),
         limits,
-        row('What Pro gives you', PRO_PERKS.map((x) => x[1]).join(' · '), proOpen() ? h('a', { class: 'btn btn-sm btn-ghost', href: '/pro' }, 'See Pro page') : null));
+        row('What Pro gives you', PRO_PERKS.map((x) => x[1]).join(', '), proOpen() ? h('a', { class: 'btn btn-sm btn-ghost', href: '/pro' }, 'See Pro page') : null));
     } else {
       fill(box,
         h('div', { class: 'pro-card' },
@@ -649,7 +649,7 @@ function aboutSection() {
     installRow(),
     row('Feedback', 'Tell us what you like, what to add, or what broke. Only the Quickzy team reads it.',
       h('button', { type: 'button', class: 'btn btn-sm btn-main', onclick: () => import('../services/feedback.js').then((m) => m.openFeedback()) }, icon('mail', { size: 14 }), 'Send feedback')),
-    row('Legal', h('span', {}, h('a', { href: '/terms' }, 'Terms of use'), ' · ', h('a', { href: '/privacy' }, 'Privacy notice')), null));
+    row('Legal', h('span', {}, h('a', { href: '/terms' }, 'Terms of use'), ' and ', h('a', { href: '/privacy' }, 'Privacy notice')), null));
 }
 
 /** Account type: from the sign-up questions. Grown-ups switch between personal

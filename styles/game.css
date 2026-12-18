@@ -732,3 +732,5 @@ body.in-game { background: var(--night); color: #fff; overscroll-behavior: none;
 .pow-pill.is-x2 { background: #ffcd1f; color: #17133f; }
 .pow-pill.is-shield { background: #12c9a6; color: #fff; }
 @media (prefers-reduced-motion: reduce) { .pow-btn.is-on { animation: none; } }
+/* a game's reward in place of points: "+2 coal in the tender", "+5s fuel, +1 boost" */
+.verdict-pts.is-reward { font-size: 1.5rem; line-height: 1.25; padding: 6px 18px; max-width: 90%; text-align: center; }
