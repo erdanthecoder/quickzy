@@ -104,8 +104,7 @@ export function createWildRails3D(T, canvas, opts) {
     if (k === 'v' && admin) toggleFly();
     if (k === 't') setTrainCam(!trainCam);
     if (k === ' ' && !me.fly) jump();
-    const n = Number(k);
-    if (n >= 1 && n <= 5) pickWeapon(WEAPON_ORDER[n - 1]);
+    // number keys: the page's hotbar handles them
   };
   const up = (e) => keys.delete(e.key.toLowerCase());
   // drag to look round; a click without a drag attacks

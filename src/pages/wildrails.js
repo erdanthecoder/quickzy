@@ -18,7 +18,7 @@ import { wildSfx, stopMusic } from '../game/sound.js';
 import { OWNER_UID } from '../config.js';
 import * as session from '../services/session.js';
 import { me as progressMe } from '../services/progress.js';
-import { BASES, GOAL, WEAPONS, WEAPON_ORDER, SHOP, FINISH_COINS, newRun, wildOpen, wildDaysLeft, haulRows, sellRow } from '../game/wildrails/data.js';
+import { BASES, WEAPONS, WEAPON_ORDER, SHOP, FINISH_COINS, newRun, wildOpen, wildDaysLeft, haulRows, sellRow } from '../game/wildrails/data.js';
 import { createWildRails } from '../game/wildrails/engine.js';
 import * as films2D from '../game/wildrails/cutscene.js';
 import { loadThree, want3D } from '../game/arcade/three.js';
@@ -76,51 +76,40 @@ export default function WildRails() {
     const online = navigator.onLine !== false;
     const codeIn = h('input', { class: 'wr-code-in', placeholder: 'CODE', maxlength: 5, autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Room code', oninput: (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); } });
     const coopMsg = h('p', { class: 'wr-coop-msg' });
+    let friends = false;
+    const friendBox = h('div', { class: 'wr-friends', hidden: true },
+      h('button', { class: 'wr-mbtn is-small', disabled: !online, onclick: () => hostRide(coopMsg) }, 'Host a ride'),
+      h('div', { class: 'wr-join' }, codeIn, h('button', { class: 'wr-mbtn is-small', disabled: !online, onclick: () => joinRide(codeIn.value, coopMsg) }, 'Join')),
+      h('small', {}, online ? 'Up to 6 riders on one train. Needs the internet.' : 'You are offline. Solo rides still work.'),
+      coopMsg);
     fill(root,
-      h('div', { class: 'wr-hub' },
+      h('div', { class: 'wr-hub is-menu' },
         h('div', { class: 'wr-sky' }, h('div', { class: 'wr-moon' }), h('div', { class: 'wr-hills' }), h('div', { class: 'wr-hub-train' }, h('i'), h('i'), h('i'))),
         h('a', { class: 'wr-back', href: home(), onclick: (e) => { e.preventDefault(); navigate(home()); } }, icon('arrowLeft', { size: 18 }), 'Back'),
-        h('div', { class: 'wr-hero' },
-          h('span', { class: 'wr-event' }, open && wildOpen() ? `Limited event, ${wildDaysLeft()} days left` : open ? 'Event preview (owner)' : 'Event over'),
+        h('div', { class: 'wr-menu' },
           h('h1', { class: 'wr-title' }, 'WILD RAILS'),
-          h('p', { class: 'wr-tag' }, '60 km of zombie country in 3D. 6 bases. One old steam train. Ride alone or with friends.'),
-          open ? h('div', { class: 'wr-go' },
-            saved ? h('button', { class: 'btn btn-main btn-lg', onclick: () => play(saved) }, icon('play', { size: 18 }), `Carry on from ${BASES[saved.base].name}`) : null,
-            h('button', { class: `btn ${saved ? '' : 'btn-main '}btn-lg`, onclick: () => { if (!saved || confirm('Start again from the first base? Your saved run is lost.')) start(); } }, icon('play', { size: 18 }), saved ? 'New solo run' : 'Ride solo'),
-            h('button', { class: 'btn btn-lg wr-ghost', onclick: () => watch() }, '🎬 Watch the opening'),
-            done ? h('button', { class: 'btn btn-lg wr-ghost', onclick: () => { clear(); playWildEnding({ face: myFace() }).then(hub); } }, '🏆 Watch the ending') : null)
-            : h('p', { class: 'wr-over' }, 'The Wild Rails event has ended. Thanks for riding!'),
-          open ? h('div', { class: `wr-coop${online ? '' : ' is-off'}` },
-            h('div', { class: 'wr-coop-head' }, h('b', {}, '👥 Ride together'), h('small', {}, online ? `Up to 6 riders on one train. Needs the internet.` : 'You are offline. Solo rides still work.')),
-            h('div', { class: 'wr-coop-row' },
-              h('button', { class: 'btn btn-main', disabled: !online, onclick: () => hostRide(coopMsg) }, 'Host a ride'),
-              h('span', { class: 'wr-coop-or' }, 'or'),
-              codeIn,
-              h('button', { class: 'btn', disabled: !online, onclick: () => joinRide(codeIn.value, coopMsg) }, 'Join')),
-            coopMsg) : null,
-          h('div', { class: 'wr-prizes' },
-            prize('🏁', `${fmt(FINISH_COINS)} coins`, 'The first time you reach Haven'),
-            prize(done ? wildBadge(true) : '🎖️', 'Wild Rails badge', done ? 'You have it!' : 'Shown on your profile'),
-            prize(blook('railking', 44), 'Rail Legend blook', 'Only for finishers'),
-            prize(h('span', { class: 'wr-pack' }), 'Wild Rails Pack', h('a', { href: '/blooks' }, 'Open it in Blooks'))),
-          h('div', { class: 'wr-stats' },
-            stat('Best distance', `${((data.best || 0) / 1000).toFixed(1)} km`),
-            stat('Zombies stopped', fmt(data.kills || 0)),
-            stat('Runs', fmt(data.runs || 0)),
-            stat('Reached Haven', fmt(data.wins || 0))),
+          h('div', { class: 'wr-menu-tag' }, open && wildOpen() ? `Event: ${wildDaysLeft()} days left` : open ? 'Event preview (owner)' : 'The event has ended'),
+          open ? h('div', { class: 'wr-menu-list' },
+            saved ? h('button', { class: 'wr-mbtn is-main', onclick: () => play(saved) }, `Continue from ${BASES[saved.base].name}`) : null,
+            h('button', { class: `wr-mbtn${saved ? '' : ' is-main'}`, onclick: () => { if (!saved || confirm('Start again from the first base? Your saved run is lost.')) start(); } }, saved ? 'New run' : 'Play'),
+            h('button', { class: 'wr-mbtn', onclick: () => { friends = !friends; friendBox.hidden = !friends; } }, 'Ride with friends'),
+            friendBox,
+            h('button', { class: 'wr-mbtn', onclick: () => watch() }, 'Watch the opening'),
+            done ? h('button', { class: 'wr-mbtn', onclick: () => { clear(); playWildEnding({ face: myFace() }).then(hub); } }, 'Watch the ending') : null)
+            : h('p', { class: 'wr-over' }, 'Thanks for riding!'),
+          h('p', { class: 'wr-menu-prize' }, done ? wildBadge(true) : null, done ? 'You reached Haven. The badge is on your profile.' : `Reach Haven for ${fmt(FINISH_COINS)} coins, the Wild Rails badge and the Rail Legend blook.`),
+          h('p', { class: 'wr-menu-stats' }, `Best ${((data.best || 0) / 1000).toFixed(1)} km`, h('span', {}, `${fmt(data.kills || 0)} zombies`), h('span', {}, `${fmt(data.wins || 0)} times at Haven`)),
           h('details', { class: 'wr-how' }, h('summary', {}, 'How to play'),
             h('ul', {},
-              h('li', {}, h('b', {}, 'Move and look: '), 'W A S D to walk, Shift to run, Space to jump. Drag the screen to look round; scroll to zoom. On a phone, use the stick and drag to look.'),
-              h('li', {}, h('b', {}, 'Drive: '), 'stand on the train and use the speed buttons (Z and X). It stops by itself at each base. With friends, the host drives.'),
-              h('li', {}, h('b', {}, 'Fuel: '), 'the firebox burns coal. Grab the coal piles beside the line, loot coal wagons, barns and mines, and burn scrap wood from zombies. Press Fuel (C).'),
-              h('li', {}, h('b', {}, 'Loot: '), 'walk up to a glowing door and press Use (E). Small things go in your pockets. Heavy things (coal, firewood, chairs, oil, gold bars) must be carried to the train one at a time, and you walk slowly while you carry them. Churches and banks hold the best valuables.'),
-              h('li', {}, h('b', {}, 'Fight: '), 'click (or J) to shoot or swing where you look. R reloads, H uses a bandage, G throws dynamite, 1 to 5 switch weapons.'),
-              h('li', {}, h('b', {}, 'Danger: '), 'zombies climb onto a slow train, so keep moving or fight them off the deck. Dead outlaws shoot from a distance. At night the dead come out of the dark in crowds.'),
-              h('li', {}, h('b', {}, 'Bases: '), 'the dead never come near a base. Your valuables are sold there and your solo run is saved. Spend the money on coal, ammo, guns and upgrades, or rest until morning. A full ride takes 30 to 45 minutes.'),
-              isAdmin() ? h('li', {}, h('b', {}, 'Owner: '), 'only you can fly. Press V (or the Fly button), Space to rise and Q to sink.') : null)))));
+              h('li', {}, 'W A S D to walk, Shift to run, Space to jump. Drag to look round, scroll to zoom.'),
+              h('li', {}, 'On the train: Z and X (or the lever) set the speed. It stops by itself at each base.'),
+              h('li', {}, 'Click or J to shoot where you look. R reloads. 1 to 9 pick from your hotbar: guns, fuel, bandages, dynamite.'),
+              h('li', {}, 'Walk into houses, churches, saloons and banks and press E at the cupboard, altar or safe. Carry heavy things (coal, wood, gold) back to the train.'),
+              h('li', {}, 'Keep the boiler fed with fuel (C). Night comes every 12 minutes; the clock at the top warns you.'),
+              h('li', {}, 'At each base, sell your loot and zombie bounties, then buy guns, ammo, coal and train upgrades. T shows the train camera.'),
+              isAdmin() ? h('li', {}, 'Owner only: V to fly, Space to rise, Q to sink.') : null)),
+          h('a', { class: 'wr-menu-pack', href: '/blooks' }, 'Wild Rails Pack: open it in Blooks'))));
   }
-  const prize = (art, name, note) => h('div', { class: 'wr-prize' }, h('div', { class: 'wr-prize-art' }, art), h('b', {}, name), h('small', {}, note));
-  const stat = (k, v) => h('div', { class: 'wr-stat' }, h('b', {}, v), h('small', {}, k));
 
   function watch(then = hub) {
     clear();
@@ -188,10 +177,11 @@ export default function WildRails() {
     const toasts = h('div', { class: 'wr-toasts' });
     const promptEl = h('button', { class: 'wr-prompt', hidden: true, onclick: () => game && game.use() });
     const drive = h('div', { class: 'wr-drive' });
+    const hudBottom = h('div', { class: 'wr-bottom' });
     const pad = h('div', { class: 'wr-pad' });
     const layer = h('div', { class: 'wr-layer' });
     const bossFill = h('i');
-    const bossBar = h('div', { class: 'wr-boss', hidden: true }, h('b', {}, '🐺 The Werewolf Baron'), h('div', {}, bossFill));
+    const bossBar = h('div', { class: 'wr-boss', hidden: true }, h('b', {}, 'The Werewolf Baron'), h('div', {}, bossFill));
     const cross = h('div', { class: 'wr-cross', hidden: true });
     const searchEl = h('div', { class: 'wr-search', hidden: true }, h('i'));
     const downEl = h('div', { class: 'wr-down', hidden: true });
@@ -199,7 +189,7 @@ export default function WildRails() {
     const grade = h('div', { class: 'wr-grade' });
     const carryEl = h('div', { class: 'wr-carry', hidden: true });
     const loading = h('div', { class: 'wr-loading' }, h('div', { class: 'wr-loading-train' }, '🚂'), h('b', {}, 'Building the line…'));
-    const stage = h('div', { class: 'wr-stage' }, canvas, grade, hurtEl, cross, carryEl, hudTop, bossBar, hudLeft, hudRight, toasts, searchEl, downEl, promptEl, drive, pad, layer, loading);
+    const stage = h('div', { class: 'wr-stage' }, canvas, grade, hurtEl, cross, carryEl, hudTop, bossBar, hudLeft, hudRight, toasts, searchEl, downEl, promptEl, hudBottom, drive, pad, layer, loading);
     fill(root, stage);
 
     const hold = (label, key, cls = '') => {
@@ -265,10 +255,10 @@ export default function WildRails() {
         ? h('div', { class: 'wr-pad-move' }, stick())
         : h('div', { class: 'wr-pad-move' }, hold('◀', 'left'), hold('▶', 'right')),
       h('div', { class: 'wr-pad-act' },
-        tap('⤒', () => game.jump(), '', 'Jump (Space)'),
-        tap('✊', () => game.attack(), 'is-fire', 'Attack (click or J)'),
+        tap('Jump', () => game.jump(), '', 'Jump (Space)'),
+        tap('Fire', () => game.attack(), 'is-fire', 'Attack (click or J)'),
         tap('E', () => game.use(), '', 'Use (E)'),
-        isAdmin() ? tap('🕊️', () => game.toggleFly(), 'is-fly', 'Owner fly (V)') : null,
+        isAdmin() ? tap('Fly', () => game.toggleFly(), 'is-fly', 'Owner fly (V)') : null,
         isAdmin() ? hold('▲', 'up', 'is-fly') : null,
         isAdmin() ? hold('▼', 'down', 'is-fly') : null));
       loading.classList.add('is-out');
@@ -278,43 +268,68 @@ export default function WildRails() {
       if (game.three) setTimeout(() => toast('Drag to look round. Click to shoot where you look.'), 2600);
     });
 
-    let lastKey = '';
+    // A plain game HUD, the Roblox way: distance and the clock at the top,
+    // money bottom left, health over a numbered hotbar at the bottom, and the
+    // train's controls in the corner while you are in the cab.
+    const fuelOf = (b) => (b.coal || 0) + (b.wood || 0) + (b.chair || 0) + (b.scrap || 0) + (b.oil || 0);
+    let slots = [];
+    const digit = (e) => {
+      if (!game || e.repeat || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
+      const n = Number(e.key);
+      if (e.key.length === 1 && n >= 1 && n <= slots.length) slots[n - 1].act();
+    };
+    window.addEventListener('keydown', digit);
+    offs.push(() => window.removeEventListener('keydown', digit));
+    function hotbar(s) {
+      const list = [];
+      for (const id of WEAPON_ORDER) {
+        if (!s.weapons.includes(id)) continue;
+        const gun = WEAPONS[id].kind === 'gun';
+        list.push({ name: WEAPONS[id].name, on: s.weapon === id, count: gun && s.weapon === id && s.mag !== null ? `${s.mag}/${s.ammo}` : '', act: () => game.pickWeapon(id) });
+      }
+      list.push({ name: 'Fuel', count: fuelOf(s.bag), dim: !fuelOf(s.bag), act: () => game.feed() });
+      list.push({ name: 'Bandage', count: s.bag.bandage || 0, dim: !s.bag.bandage, act: () => game.heal() });
+      list.push({ name: 'Dynamite', count: s.bag.dynamite || 0, dim: !s.bag.dynamite, act: () => game.dynamite() });
+      return list;
+    }
+    let lastTop = ''; let lastPrompt = '';
     function render(s) {
-      const pct = (s.m / GOAL) * 100;
-      const key = [Math.round(pct * 4), s.next?.name, Math.round((s.next?.left || 0) / 50), s.night, s.dusk].join('|');
-      if (key !== lastKey) {
-        lastKey = key;
+      const left = s.next ? s.next.left : 0;
+      const late = !s.night && s.dusk > 0 && s.dusk <= 60;
+      const clock = s.night || !s.dusk ? 'Night' : `${Math.floor(s.dusk / 60)}:${String(s.dusk % 60).padStart(2, '0')} till dark`;
+      const topKey = [Math.floor(s.m / 10), s.next?.name, Math.round(left / 100), clock, room ? room.members.size : 0, s.trainCam].join('|');
+      if (topKey !== lastTop) {
+        lastTop = topKey;
         fill(hudTop,
-          h('div', { class: 'wr-route' },
-            h('div', { class: 'wr-route-bar' }, h('i', { style: { width: `${pct}%` } }),
-              ...BASES.map((b, i) => h('span', { class: `wr-route-base${s.m >= b.km * 1000 ? ' is-done' : ''}`, style: { left: `${(b.km / 60) * 100}%` }, title: b.name }, i === 6 ? '🏁' : String(i))),
-              h('em', { class: 'wr-route-train', style: { left: `${pct}%` } }, '🚂'))),
-          h('div', { class: 'wr-next' }, h('span', { class: `wr-clock${!s.night && s.dusk > 0 && s.dusk <= 60 ? ' is-late' : ''}` }, s.night || !s.dusk ? '🌙 Night' : `☀️ ${Math.floor(s.dusk / 60)}:${String(s.dusk % 60).padStart(2, '0')} till dark`), s.next ? h('span', {}, `${s.next.name} in `, h('b', {}, `${(s.next.left / 1000).toFixed(1)} km`)) : 'Haven!', room ? h('span', { class: 'wr-room' }, `👥 ${room.members.size} riders, room ${room.code}`) : null));
+          h('div', { class: 'wr-dist' }, `${fmt(Math.floor(s.m))} m`),
+          h('div', { class: 'wr-sub' }, h('span', {}, s.next ? `${s.next.name} in ${(left / 1000).toFixed(1)} km` : 'Haven'), h('span', { class: `wr-clock${late ? ' is-late' : ''}${s.night ? ' is-night' : ''}` }, clock)),
+          room ? h('div', { class: 'wr-sub' }, `Room ${room.code}: ${room.members.size} riders`) : null);
+        fill(hudRight, game.trainCam ? h('button', { class: `wr-mini${s.trainCam ? ' is-on' : ''}`, onpointerdown: (e) => { e.preventDefault(); game.trainCam(); } }, s.trainCam ? 'Back to rider (T)' : 'Train camera (T)') : null);
       }
       fill(hudLeft,
-        bar('❤️', s.hp, 100, s.hp < 30 ? 'is-low' : 'is-hp'),
-        bar('🔥', s.fuel, 100, s.fuel < 20 ? 'is-low' : 'is-fuel'),
-        h('div', { class: 'wr-money' }, h('span', {}, '$', h('b', {}, fmt(s.cash))), s.loot ? h('span', { class: 'wr-loot', title: 'Your haul: loot and bounties to sell at a base' }, '💰 ', fmt(s.loot)) : null),
-        h('div', { class: 'wr-bag' }, chip('🪨', s.bag.coal || 0, 'Coal'), chip('🪵', (s.bag.wood || 0) + (s.bag.chair || 0) + (s.bag.scrap || 0), 'Wood and scrap'), chip('🛢️', s.bag.oil || 0, 'Lamp oil'), chip('🩹', s.bag.bandage || 0, 'Bandages'), chip('🧨', s.bag.dynamite || 0, 'Dynamite')));
-      fill(hudRight,
-        h('div', { class: 'wr-weapons' }, ...WEAPON_ORDER.map((id, i) => s.weapons.includes(id)
-          ? h('button', { class: `wr-weapon${s.weapon === id ? ' is-on' : ''}`, onpointerdown: (e) => { e.preventDefault(); game.pickWeapon(id); } }, h('small', {}, String(i + 1)), WEAPONS[id].name) : null)),
-        h('div', { class: 'wr-ammo' }, s.mag === null ? 'Close range' : s.reloading ? 'Reloading…' : h('span', {}, h('b', {}, `${s.mag}`), ` / ${s.magMax}  `, h('small', {}, `(${s.ammo} spare)`))),
-        h('div', { class: 'wr-tools' },
-          tap('🔥 Fuel', () => game.feed(), '', 'C'), tap('🩹 Heal', () => game.heal(), '', 'H'),
-          tap('🧨 Throw', () => game.dynamite(), '', 'G'), tap('↻ Reload', () => game.reload(), '', 'R'),
-          game.trainCam ? tap(s.trainCam ? '🎥 Back' : '🎥 Train cam', () => game.trainCam(), s.trainCam ? 'is-on' : '', 'T') : null),
-        h('div', { class: 'wr-kills' }, `🧟 ${fmt(s.kills)} stopped`));
+        h('div', { class: 'wr-cash' }, `$${fmt(s.cash)}`),
+        s.loot ? h('div', { class: 'wr-haul' }, `Haul: $${fmt(s.loot)}`) : null,
+        h('div', { class: `wr-boiler${s.fuel < 20 ? ' is-low' : ''}` }, h('small', {}, 'Boiler'), h('div', {}, h('i', { style: { width: `${Math.max(0, Math.min(100, s.fuel))}%` } }))));
+      slots = hotbar(s);
+      fill(hudBottom,
+        s.reloading ? h('div', { class: 'wr-reload' }, 'Reloading') : null,
+        h('div', { class: 'wr-hp' }, h('i', { class: s.hp < 30 ? 'is-low' : '', style: { width: `${Math.max(0, Math.min(100, s.hp))}%` } })),
+        h('div', { class: 'wr-hotbar' }, ...slots.map((sl, i) => h('button', { class: `wr-slot${sl.on ? ' is-on' : ''}${sl.dim ? ' is-dim' : ''}`, onpointerdown: (e) => { e.preventDefault(); sl.act(); } },
+          h('small', {}, String(i + 1)), h('span', {}, sl.name), sl.count !== '' ? h('b', {}, String(sl.count)) : null))));
       const driver = s.driver !== false;
-      fill(drive, s.onTrain && driver
-        ? h('div', { class: 'wr-throttle' }, h('span', { class: 'wr-speed' }, h('b', {}, Math.round(s.speed * 3.6)), ' km/h'),
-          ...[[0, 'Stop'], [0.34, 'Slow'], [0.67, 'Half'], [1, 'Full']].map(([v, label]) =>
-            h('button', { class: `wr-gear${Math.abs(s.throttle - v) < 0.05 ? ' is-on' : ''}`, onpointerdown: (e) => { e.preventDefault(); game.setThrottle(v); } }, label)))
-        : h('div', { class: 'wr-throttle is-off' }, !driver ? h('span', {}, h('b', {}, Math.round(s.speed * 3.6)), ' km/h. The host drives the train') : 'On foot: climb back aboard to drive'));
+      fill(drive, s.onTrain
+        ? h('div', { class: 'wr-cab' },
+          h('div', { class: 'wr-cab-speed' }, h('b', {}, Math.round(s.speed * 3.6)), h('small', {}, 'km/h')),
+          driver
+            ? h('div', { class: 'wr-cab-lever' }, ...[[1, 'Full'], [0.67, 'Half'], [0.34, 'Slow'], [0, 'Stop']].map(([v, label]) =>
+              h('button', { class: `wr-gear${Math.abs(s.throttle - v) < 0.05 ? ' is-on' : ''}`, onpointerdown: (e) => { e.preventDefault(); game.setThrottle(v); } }, label)))
+            : h('small', { class: 'wr-cab-note' }, 'The host drives'))
+        : null);
       bossBar.hidden = !s.boss;
       if (s.boss) bossFill.style.width = `${(s.boss.hp / s.boss.max) * 100}%`;
       promptEl.hidden = !s.prompt;
-      if (s.prompt) promptEl.textContent = `E  ${s.prompt.text}`;
+      const pt = s.prompt ? s.prompt.text : '';
+      if (pt !== lastPrompt) { lastPrompt = pt; if (pt) fill(promptEl, h('b', {}, 'E'), h('span', {}, pt)); }
       searchEl.hidden = s.search == null;
       if (s.search != null) searchEl.firstChild.style.width = `${Math.min(100, s.search * 100)}%`;
       downEl.hidden = !s.down;
@@ -323,8 +338,6 @@ export default function WildRails() {
       if (s.carry) carryEl.textContent = `Carrying a ${s.carry}. Take it to the train (E)`;
       hurtEl.style.opacity = String(Math.min(1, (s.hurt || 0) * 2.2) + (s.hp < 30 ? 0.35 : 0));
     }
-    const bar = (ic, v, max, cls) => h('div', { class: `wr-bar ${cls}` }, h('span', {}, ic), h('div', {}, h('i', { style: { width: `${Math.max(0, (v / max) * 100)}%` } })), h('b', {}, fmt(v)));
-    const chip = (ic, n, title) => h('span', { class: `wr-chip${n ? '' : ' is-zero'}`, title }, ic, h('b', {}, n));
 
     /* --------------------------------------------------------- bases */
     function arrive(i, fromButton) {

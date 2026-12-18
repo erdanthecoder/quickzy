@@ -99,8 +99,7 @@ export function createWildRails(canvas, opts) {
     if (k === 'z') throttle(-1);
     if (k === 'v' && admin) toggleFly();
     if (k === 'w' || k === 'arrowup' || k === ' ') jump();
-    const n = Number(k);
-    if (n >= 1 && n <= 5) pickWeapon(WEAPON_ORDER[n - 1]);
+    // number keys: the page's hotbar handles them
   };
   const up = (e) => keys.delete(e.key.toLowerCase());
   const click = (e) => {
