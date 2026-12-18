@@ -55,3 +55,22 @@ test('raid coins add up to a cap and are taken once', () => {
   assert.equal(takeRaidCoins(), RAID_CAP);
   assert.equal(takeRaidCoins(), 0);
 });
+
+test('3D world: the line is flat, doors face the track, platforms are floors', async () => {
+  const { groundY, placeSpot, floorAt, stationSolids } = await import('../../src/game/wildrails/world3d.js');
+  for (const x of [100, 12345, 33000, 59000]) for (const z of [-3, 0, 3]) assert.ok(Math.abs(groundY(x, z)) < 0.01, 'flat by the track');
+  for (let s = 0; s < 6; s++) {
+    for (const site of makeStretch(s)) {
+      const p = placeSpot(site);
+      assert.equal(Math.sign(p.z), site.side, 'built on its own side');
+      assert.ok(Math.abs(p.doorZ) < Math.abs(p.z), 'the door is on the track side');
+      assert.ok(Math.abs(p.doorZ) > 1.8, 'the door is clear of the train');
+      if (p.solid) assert.ok(Math.abs(p.doorZ - p.z) > p.d / 2, 'the door is outside the walls');
+    }
+  }
+  assert.equal(floorAt(-10, 4), 1.12);
+  assert.equal(floorAt(30010 - 20, 4), 1.12);
+  assert.ok(floorAt(5000, 4) < 0.2);
+  assert.equal(stationSolids(0).length, 2);
+  assert.equal(stationSolids(5000).length, 0);
+});

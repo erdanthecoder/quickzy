@@ -228,6 +228,78 @@
           }
         }
       }
+    },
+    "wild": {
+      "$code": {
+        ".validate": "$code.matches(/^[A-Z0-9]{5}$/)",
+        "meta": {
+          ".read": "auth != null",
+          ".write": "auth != null && (!data.exists() || data.child('host').val() === auth.uid || data.child('at').val() < now - 21600000) && newData.child('host').val() === auth.uid",
+          ".validate": "newData.hasChildren(['host','at','status'])",
+          "host": {
+            ".validate": "newData.isString()"
+          },
+          "at": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 120000"
+          },
+          "status": {
+            ".validate": "newData.val() === 'lobby' || newData.val() === 'go' || newData.val() === 'over'"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "world": {
+          ".read": "auth != null && root.child('wild/'+$code+'/players/'+auth.uid).exists()",
+          ".write": "auth != null && root.child('wild/'+$code+'/meta/host').val() === auth.uid",
+          ".validate": "newData.hasChildren(['t','tr','f'])"
+        },
+        "players": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('wild/'+$code+'/meta').exists()",
+            ".validate": "!newData.exists() || newData.hasChildren(['n','f','at'])",
+            "n": {
+              ".validate": "newData.isString() && newData.val().length <= 20"
+            },
+            "f": {
+              ".validate": "newData.isString() && newData.val().length <= 30"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "s": {
+              ".validate": "newData.hasChildren(['x','y','z'])"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "ev": {
+          ".read": "auth != null && root.child('wild/'+$code+'/meta/host').val() === auth.uid",
+          "$id": {
+            ".write": "auth != null && ((!data.exists() && root.child('wild/'+$code+'/players/'+auth.uid).exists()) || (!newData.exists() && root.child('wild/'+$code+'/meta/host').val() === auth.uid))",
+            ".validate": "!newData.exists() || (newData.hasChildren(['type','by']) && newData.child('by').val() === auth.uid && (newData.child('type').val() === 'hit' || newData.child('type').val() === 'fuel'))"
+          }
+        },
+        "dmg": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            "$id": {
+              ".write": "auth != null && ((!data.exists() && root.child('wild/'+$code+'/meta/host').val() === auth.uid) || (!newData.exists() && auth.uid === $uid))",
+              ".validate": "!newData.exists() || (newData.isNumber() && newData.val() >= 0 && newData.val() <= 60)"
+            }
+          }
+        },
+        "loot": {
+          ".read": "auth != null && root.child('wild/'+$code+'/players/'+auth.uid).exists()",
+          "$id": {
+            ".write": "auth != null && root.child('wild/'+$code+'/players/'+auth.uid).exists() && !data.exists()",
+            ".validate": "newData.val() === true && $id.matches(/^[0-9]-c?[0-9]{1,5}$/)"
+          }
+        }
+      }
     }
   }
 }
