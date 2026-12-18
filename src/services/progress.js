@@ -8,6 +8,8 @@ import { myProfile, signedIn, patchProfile, reloadProfile, ownerSetCoins, me as 
 import { OWNER_UID } from '../config.js';
 import { currentEvent, eventBoosts } from './site.js';
 import { proNow } from './plan.js';
+import { WILD_ENDS } from '../game/wildrails/data.js';
+import { takeRaidCoins } from '../game/raid-coins.js';
 import { STARTERS, CUSTOM_PARTS, drawFromBox, rarityOf, isCustom, isBlook, BLOOKS, REGULAR, LIMITED, EXCLUSIVE } from '../ui/blooks.js';
 
 export const MAX_LEVEL = 30;
@@ -31,7 +33,7 @@ export function levelInfo(xp = 0) {
   return { level, into, need, frac: into / need };
 }
 
-const fromSets = (...sets) => BLOOKS.filter((b) => sets.includes(b.set) && !b.limited && !b.exclusive).map((b) => b.id);
+const fromSets = (...sets) => BLOOKS.filter((b) => sets.includes(b.set) && !b.limited && !b.exclusive && !b.reward).map((b) => b.id);
 
 // limited editions can be opened until the end of this day (UTC)
 export const WINTER_ENDS = Date.UTC(2027, 0, 15, 23, 59, 59);
@@ -40,7 +42,7 @@ export const BOXES = [
   { id: 'basic', name: 'Quickzy Box', price: 25, level: 1, luck: 1, pool: REGULAR, colour: 'linear-gradient(140deg, #6b4cff, #a560ff)' },
   { id: 'winter', name: 'Winter Pack', price: 25, level: 1, luck: 1, pool: LIMITED, limited: true, ends: WINTER_ENDS,
     colour: 'linear-gradient(160deg, #1d4fbf, #5fb4ff 60%, #e9f6ff)', blurb: 'Christmas limited edition' },
-  { id: 'rails', name: 'Wild Rails Pack', price: 35, level: 1, luck: 1, pool: fromSets('Rails'), colour: 'linear-gradient(160deg, #3b2a1e, #a8703c 55%, #f2a65a)', blurb: 'New! Ride with the Train Travel crew' },
+  { id: 'rails', name: 'Wild Rails Pack', price: 35, level: 1, luck: 1, pool: fromSets('Rails'), limited: true, ends: WILD_ENDS, colour: 'linear-gradient(160deg, #1a0d0e, #7a2a1e 45%, #f2a65a)', blurb: 'Wild Rails event: 9 blooks, 90 days only' },
   { id: 'animal', name: 'Animal Pack', price: 30, level: 1, luck: 1, pool: fromSets('Pets', 'Farm', 'Wild'), colour: 'linear-gradient(140deg, #12c9a6, #19c37d)' },
   { id: 'snack', name: 'Snack Pack', price: 20, level: 1, luck: 1, pool: fromSets('Snacks'), colour: 'linear-gradient(140deg, #ff8a2a, #ff4772)' },
   { id: 'space', name: 'Space & Magic Pack', price: 40, level: 2, luck: 1, pool: fromSets('Space', 'Magic'), colour: 'linear-gradient(140deg, #17133f, #3a2ca0)' },
@@ -229,7 +231,10 @@ export async function claimGame(gameKey, row, players) {
   let { xp, coins } = rewardFor(row, players);
   if (boost.xp) xp = Math.min(400, xp * 2);
   if (boost.coins) coins = Math.min(150, coins * 2);
+  // zombies stopped in a Train Travel raid add their coins on top
+  const raid = takeRaidCoins();
+  coins = Math.min(150, coins + raid);
   const before = levelOf(m.xp);
   await patchProfile({ xp: m.xp + xp, coins: m.coins + coins, lastGame: gameKey });
-  return { xp, coins, boosted: boost.xp || boost.coins, levelUp: levelOf(m.xp + xp) > before ? levelOf(m.xp + xp) : 0 };
+  return { xp, coins, raid, boosted: boost.xp || boost.coins, levelUp: levelOf(m.xp + xp) > before ? levelOf(m.xp + xp) : 0 };
 }

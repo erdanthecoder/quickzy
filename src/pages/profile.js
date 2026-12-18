@@ -1,7 +1,7 @@
 // profile.js — a creator's channel: banner, name, badges, followers, a
 // Follow button, and every quiz they have published.
 
-import { nameBadges } from '../ui/badges.js';
+import { nameBadges, wildBadge } from '../ui/badges.js';
 import { h, fill, plural } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { blook } from '../ui/blooks.js';
@@ -154,7 +154,8 @@ export default async function Profile({ params }) {
           h('button', { class: 'btn', title: 'Share profile', 'aria-label': 'Share profile', onclick: share }, icon('up', { size: 18 })),
           mine ? h('a', { class: 'btn', href: '/settings#profile' }, icon('edit', { size: 16 }), 'Edit profile') : hasChannel ? followButton(claim.uid, countEl) : null)),
       h('div', { class: 'pf-id' },
-        h('h1', { class: 'pf-name' }, user.displayName, badge ? nameBadges(badge) : null),
+        h('h1', { class: 'pf-name' }, user.displayName, badge ? nameBadges(badge) : null, user.wildRails ? wildBadge(true) : null),
+        user.wildRails ? wildBadge() : null,
         h('div', { class: 'pf-handle' }, h('span', {}, `@${user.username}`),
           role ? h('span', { class: 'pf-role' }, kind === 'pro' ? null : logo(), role) : null),
         user.bio ? h('p', { class: 'pf-bio' }, user.bio) : null,

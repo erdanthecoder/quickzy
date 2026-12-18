@@ -262,7 +262,7 @@ export default async function Play({ params }) {
         const info = levelInfo(progressMe().xp);
         fill(reward,
           h('div', { class: 'row', style: { justifyContent: 'center', gap: '10px' } },
-            h('span', { class: 'pill pill-zing' }, `+${r.xp} XP`), h('span', { class: 'pill pill-zing' }, `+${r.coins} coins`)),
+            h('span', { class: 'pill pill-zing' }, `+${r.xp} XP`), h('span', { class: 'pill pill-zing' }, `+${r.coins} coins`), r.raid ? h('span', { class: 'pill pill-zing' }, `🧟 ${r.raid} from zombies`) : null),
           r.levelUp ? h('h2', { class: 'level-up' }, `Level ${r.levelUp}!`) : null,
           h('div', { class: 'xp-bar' }, h('i', { style: { width: `${Math.round(info.frac * 100)}%` } })),
           h('a', { class: 'btn btn-sm', href: '/blooks' }, 'Open boxes'));

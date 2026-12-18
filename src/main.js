@@ -15,6 +15,7 @@ import { levelOf as levelOfXp } from './services/progress.js';
 import { route, onRoute, render, navigate } from './router.js';
 import { proOpen } from './services/plan.js';
 import { VERSION, RELEASE_1_4, released14 } from './config.js';
+import { wildOpen, wildDaysLeft } from './game/wildrails/data.js';
 
 const app = document.getElementById('app');
 
@@ -34,6 +35,8 @@ route('/app', () => import('./pages/app.js'), { chrome: false });
 route('/app/languages', () => import('./pages/languages.js'), { chrome: false });
 route('/languages', () => import('./pages/languages.js'), { chrome: false });
 route('/app/activities', () => import('./pages/activities.js'), { chrome: false });
+route('/app/wildrails', () => import('./pages/wildrails.js'), { chrome: false });
+route('/wildrails', () => import('./pages/wildrails.js'), { chrome: false });
 route('/activities', () => import('./pages/activities.js'), { chrome: false });
 route('/app/play/:id', () => import('./pages/practice.js').then((m) => ({ default: (ctx) => m.default({ ...ctx, params: { ...ctx.params, offline: true } }) })), { chrome: false });
 route('/new', () => import('./pages/create.js'), { auth: true });
@@ -96,6 +99,7 @@ function moreMenu(path, close, { phone = false } = {}) {
   return [
     h('div', { class: 'nav-groups' },
       group('Play',
+        wildOpen() ? item('/wildrails', 'Wild Rails', h('span', { class: 'nav-wr' }, '🚂'), `Limited event, ${wildDaysLeft()} days left`) : null,
         item('/activities', 'Activities', icon('bolt', { size: 18 }), '8 quick games and a daily challenge'),
         item('/languages', 'Languages of the World', icon('globe', { size: 18 }), '16 levels to play, even offline'),
         phone && signed ? item('/blooks', 'Blooks', icon('star', { size: 18 }), 'Open boxes, collect blooks') : null,

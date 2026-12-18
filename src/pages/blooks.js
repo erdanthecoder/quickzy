@@ -96,7 +96,8 @@ function boxes(redraw) {
       ...box.pool.slice().sort((x, y) => ORDER.indexOf(rarityOf(y).id) - ORDER.indexOf(rarityOf(x).id)).slice(0, 6)
         .map((id) => { const el = blook(id); if (!progress.owns(id)) el.classList.add('is-unknown'); return el; }));
     return h('div', { class: `box-card pk-${box.id}${locked ? ' is-locked' : ''}${box.limited ? ' is-limited' : ''}`, style: { background: box.colour } },
-      box.limited ? h('div', { class: 'snow', 'aria-hidden': 'true' }) : null,
+      box.id === 'winter' ? h('div', { class: 'snow', 'aria-hidden': 'true' }) : null,
+      box.id === 'rails' ? h('div', { class: 'wr-pack-glow', 'aria-hidden': 'true' }) : null,
       box.limited ? h('span', { class: 'limited-tag' }, icon('star', { size: 12 }), box.blurb, ', ', daysLeft(box.ends)) : null,
       h('div', { class: 'box-art' }, boxArt(box)),
       h('h3', {}, box.name),
@@ -315,7 +316,7 @@ function packShow(box, n) {
 
 // the catalog, pack by pack: every blook there is, black shadows for the
 // ones not found yet
-const SETS = [['Flags', 'Flags (exclusive)'], ['Winter', 'Winter (limited edition)'], ['Rails', 'Wild Rails'], ['Pets', 'Pets'], ['Farm', 'Farm'], ['Wild', 'Wild'], ['Snacks', 'Snacks'], ['Space', 'Space'], ['Magic', 'Magic']];
+const SETS = [['Flags', 'Flags (exclusive)'], ['Winter', 'Winter (limited edition)'], ['Rails', 'Wild Rails (limited event)'], ['Pets', 'Pets'], ['Farm', 'Farm'], ['Wild', 'Wild'], ['Snacks', 'Snacks'], ['Space', 'Space'], ['Magic', 'Magic']];
 
 // the catalog's filters, kept while you open boxes or switch tabs
 const view = { tab: 'shop', rarity: 'all', owned: false, text: '' };

@@ -1,5 +1,6 @@
 // home.js — the front door: join a game, or make one.
 
+import { wildOpen, wildDaysLeft } from '../game/wildrails/data.js';
 import { h, fill, svg } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { blook } from '../ui/blooks.js';
@@ -276,6 +277,11 @@ function playToday() {
     navigate(`/app/play/${encodeURIComponent(lib[Math.floor(Math.random() * lib.length)].quiz.id)}`);
   };
   return h('section', { class: 'hx-today' },
+    wildOpen() ? h('a', { class: 'wr-banner', href: '/wildrails' },
+      h('span', { class: 'wr-banner-moon' }), h('span', { class: 'wr-banner-train' }, '🚂'),
+      h('span', { class: 'grow' }, h('small', {}, `Quickzy 1.5 event, ${wildDaysLeft()} days left`), h('b', {}, 'WILD RAILS'),
+        h('span', {}, 'Ride 60 km through zombie country and defeat the Werewolf Baron. Win 1,000 coins and a badge.')),
+      h('span', { class: 'wr-banner-go' }, 'Ride', icon('arrowRight', { size: 16 }))) : null,
     h('h2', { class: 'hm-h2' }, 'Play today'),
     h('div', { class: 'hx-today-row' },
       h('a', { class: `hx-today-card is-daily${done ? ' is-done' : ''}`, href: '/activities', style: { '--c': a.col } },
