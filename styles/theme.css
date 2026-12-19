@@ -1114,3 +1114,10 @@ html[data-event="wild"] .logo-word em { color: #b5532e; }
   .wr-stage.is-3d .wr-cab-lever { flex-direction: row; }
   .wr-stage.is-3d .wr-cab-speed b { font-size: 24px; }
 }
+.wr-mini.is-owner { background: rgba(255,205,31,.85); color: #1b1305; margin-top: 6px; }
+.wr-owner-menu { max-width: 560px; }
+.wr-owner-bases { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.wr-owner-bases .btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; height: auto; min-height: 0; white-space: normal; text-align: left; border-radius: 8px; background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.14); box-shadow: none; }
+.wr-owner-bases .btn:hover { background: rgba(255,205,31,.18); border-color: rgba(255,205,31,.6); }
+.wr-owner-menu .wr-shop-foot .btn-main { background: #ffcd1f; color: #1b1305; }
+.wr-owner-bases .btn small { opacity: .7; font-weight: 600; }

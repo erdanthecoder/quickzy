@@ -1230,6 +1230,37 @@ export function createWildRails3D(T, canvas, opts) {
     snapshot, applyWorld, applyEvent, setOthers, selfState, markLooted,
     get role() { return role; },
     _hurtBoss(n) { if (boss) hurtZombie(boss, n); },
+    // owner tools: travel to any base, finish the fight, full kit
+    get owner() { return canFly(); },
+    ownerGo(i) {
+      if (!canFly() || !host || !BASES[i] || i === 0) return false;
+      const km = BASES[i].km;
+      reached.clear(); for (const b of BASES) if (b.km < km) reached.add(b.km);
+      run.base = i - 1; run.m = Math.max(run.m, km * 1000 - 1);
+      train.x = km * 1000 - LEN; train.v = 0; train.throttle = 0; train.dist = km * 1000;
+      for (let k = zs.length - 1; k >= 0; k--) if (zs[k] !== boss) removeZombie(k);
+      if (carry) letGo();
+      me.fly = false; me.onTrain = true; me.lx = CAB_END - 1.2; me.lz = 0; me.y = DECK; me.vy = 0; me.x = train.x + me.lx; me.z = 0;
+      run.time = 60;   // arrive in the morning
+      return true;
+    },
+    ownerWin() {
+      if (!canFly() || !host) return false;
+      if (boss && boss.state !== 'dead') { hurtZombie(boss, boss.hp + 1); return true; }
+      return this.ownerGo(6);
+    },
+    ownerKit() {
+      if (!canFly()) return false;
+      for (const w of WEAPON_ORDER) if (!run.weapons.includes(w)) run.weapons.push(w);
+      for (const w of WEAPON_ORDER) if (WEAPONS[w].mag) run.mag[w] = WEAPONS[w].mag;
+      run.ammo = Math.max(run.ammo, 999);
+      run.bag.bandage = Math.max(run.bag.bandage || 0, 10); run.bag.dynamite = Math.max(run.bag.dynamite || 0, 10); run.bag.coal = Math.max(run.bag.coal || 0, 10);
+      run.up = { engine: 3, firebox: 3, plating: 1 };
+      run.fuel = 100; me.hp = 100; run.hp = 100;
+      run.cash = Math.max(run.cash, 5000);
+      run.weapon = 'rifle';
+      return true;
+    },
     get state() { return { run, train: { ...train }, me: { ...me }, zombies: zs.length, others: others.size, three: true }; },
     _warp(m) { for (const b of BASES) if (b.km * 1000 < m) { reached.add(b.km); run.base = BASES.indexOf(b); } train.x = m - LEN; me.onTrain = true; me.lx = 14; me.lz = 0; me.y = DECK; me.x = train.x + me.lx; run.m = Math.max(run.m, m); },
     _kill() { me.hp = 0; knockedOut(); },

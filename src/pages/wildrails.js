@@ -28,7 +28,9 @@ const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}');
 const save = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private mode */ } };
 const home = () => (location.pathname.startsWith('/app') ? '/app' : '/');
 const fmt = (n) => Math.round(n || 0).toLocaleString();
-const isAdmin = () => session.me()?.uid === OWNER_UID;
+// the owner's account; automated tests on this computer can stand in for it
+const testOwner = () => { try { return navigator.webdriver && /^(localhost|127\.)/.test(location.hostname) && localStorage.getItem('quickzy.test.owner') === '1'; } catch { return false; } };
+const isAdmin = () => session.me()?.uid === OWNER_UID || testOwner();
 const myFace = () => (session.myProfile() || {}).blook || 'cowboy';
 const hasBadge = () => Boolean((session.myProfile() || {}).wildRails) || Boolean(load().badge);
 // the 3D world and films, unless Lite games is on (or 3D can't start): then the 2D ones
@@ -107,7 +109,7 @@ export default function WildRails() {
               h('li', {}, 'Walk into houses, churches, saloons and banks and press E at the cupboard, altar or safe. Pick up coal, wood, chairs and even the bodies of the dead with E.'),
               h('li', {}, 'Carry fuel to the furnace in the cab at the front of the train and press E to throw it in. Night comes every 12 minutes; the clock at the top warns you.'),
               h('li', {}, 'At each base, sell your loot and zombie bounties, then buy guns, ammo, coal and train upgrades. T shows the train camera.'),
-              isAdmin() ? h('li', {}, 'Owner only: press V (or the Fly button) to fly. Space rises, Q sinks, V again lands.') : null)),
+              isAdmin() ? h('li', {}, 'Owner only: press O (or the Owner button) to jump to any base, win straight away or take the best guns. V flies: Space rises, Q sinks, V again lands.') : null)),
           h('a', { class: 'wr-menu-pack', href: '/blooks' }, 'Wild Rails Pack: open it in Blooks'))));
   }
 
@@ -286,6 +288,33 @@ export default function WildRails() {
       if (e.key.length === 1 && n >= 1 && n <= slots.length) slots[n - 1].act();
     };
     window.addEventListener('keydown', digit);
+    const ownerKey = (e) => { if (game && !e.repeat && (e.key === 'o' || e.key === 'O') && isAdmin() && game.ownerKit && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) ownerMenu(); };
+    window.addEventListener('keydown', ownerKey);
+    offs.push(() => window.removeEventListener('keydown', ownerKey));
+
+    // The owner's menu: travel to any base, win the final fight, every gun and a full kit
+    function ownerMenu() {
+      if (!game || !isAdmin() || layer.firstChild) return;
+      if (document.pointerLockElement) document.exitPointerLock();
+      game.pause(true);
+      const close = () => { fill(layer); game.pause(false); };
+      const host = !room || room.role === 'host';
+      const go = (i) => { close(); if (game.ownerGo(i)) toast(`Travelling to ${BASES[i].name}`, 'good'); };
+      fill(layer, h('div', { class: 'wr-modal', onclick: (e) => { if (e.target === e.currentTarget) close(); } },
+        h('div', { class: 'wr-shop wr-owner-menu' },
+          h('div', { class: 'wr-shop-head' }, h('div', {}, h('small', {}, 'Owner only'), h('h2', {}, 'Owner tools'))),
+          h('h3', { class: 'wr-buy-head' }, 'Go to a base'),
+          host
+            ? h('div', { class: 'wr-owner-bases' }, ...BASES.slice(1).map((b, k) => h('button', { class: 'btn', onclick: () => go(k + 1) }, h('b', {}, b.name), h('small', {}, `${b.km} km`))))
+            : h('p', { class: 'wr-shop-note' }, 'Only the host can move the train.'),
+          h('h3', { class: 'wr-buy-head' }, 'Kit'),
+          h('div', { class: 'wr-owner-bases' },
+            h('button', { class: 'btn', onclick: () => { game.ownerKit(); close(); toast('Every gun, 999 bullets, full kit and every upgrade', 'good'); } }, h('b', {}, 'Best guns and full kit'), h('small', {}, 'Rifle, shotgun, axe, 999 bullets, upgrades')),
+            h('button', { class: 'btn', onclick: () => { close(); game.toggleFly(); } }, h('b', {}, 'Fly'), h('small', {}, 'V, Space up, Q down'))),
+          h('div', { class: 'wr-shop-foot' },
+            h('button', { class: 'btn', onclick: close }, 'Close'),
+            host ? h('button', { class: 'btn btn-main', onclick: () => { close(); game.ownerWin(); toast('Straight to the end', 'good'); } }, 'Win now') : null))));
+    }
     offs.push(() => window.removeEventListener('keydown', digit));
     function hotbar(s) {
       const list = [];
@@ -304,14 +333,15 @@ export default function WildRails() {
       const left = s.next ? s.next.left : 0;
       const late = !s.night && s.dusk > 0 && s.dusk <= 60;
       const clock = s.night || !s.dusk ? 'Night' : `${Math.floor(s.dusk / 60)}:${String(s.dusk % 60).padStart(2, '0')} till dark`;
-      const topKey = [Math.floor(s.m / 10), s.next?.name, Math.round(left / 100), clock, room ? room.members.size : 0, s.trainCam].join('|');
+      const topKey = [Math.floor(s.m / 10), s.next?.name, Math.round(left / 100), clock, room ? room.members.size : 0, s.trainCam, isAdmin()].join('|');
       if (topKey !== lastTop) {
         lastTop = topKey;
         fill(hudTop,
           h('div', { class: 'wr-dist' }, `${fmt(Math.floor(s.m))} m`),
           h('div', { class: 'wr-sub' }, h('span', {}, s.next ? `${s.next.name} in ${(left / 1000).toFixed(1)} km` : 'Haven'), h('span', { class: `wr-clock${late ? ' is-late' : ''}${s.night ? ' is-night' : ''}` }, clock)),
           room ? h('div', { class: 'wr-sub' }, `Room ${room.code}: ${room.members.size} riders`) : null);
-        fill(hudRight, game.trainCam ? h('button', { class: `wr-mini${s.trainCam ? ' is-on' : ''}`, onpointerdown: (e) => { e.preventDefault(); game.trainCam(); } }, s.trainCam ? 'Back to rider (T)' : 'Train camera (T)') : null);
+        fill(hudRight, game.trainCam ? h('button', { class: `wr-mini${s.trainCam ? ' is-on' : ''}`, onpointerdown: (e) => { e.preventDefault(); game.trainCam(); } }, s.trainCam ? 'Back to rider (T)' : 'Train camera (T)') : null,
+          isAdmin() && game.ownerKit ? h('button', { class: 'wr-mini is-owner', onpointerdown: (e) => { e.preventDefault(); ownerMenu(); } }, 'Owner (O)') : null);
       }
       fill(hudLeft,
         h('div', { class: 'wr-cash' }, `$${fmt(s.cash)}`),
