@@ -903,15 +903,16 @@ export function makeTrain(T, M) {
   }
   add(box(0.15, 2.85, 2.9, red), 21.62, DECK + 1.4, 0);
   add(box(4, 0.25, 3.3, black), 19.8, DECK + 2.95, 0);
-  add(box(0.12, 1.6, 2.2, black), 21.5, DECK + 0.95, 0);
+  add(box(0.12, 1.9, 2.2, M.iron), 21.5, DECK + 1.05, 0);
   // the firebox door, glowing
   const fireMat = new T.MeshBasicMaterial({ color: 0xff7a1e });
-  const fire = new T.Mesh(new T.PlaneGeometry(0.7, 0.5), fireMat); fire.rotation.y = -Math.PI / 2; add(fire, 21.42, DECK + 0.7, 0);
-  add(box(0.06, 0.08, 0.86, M.brass), 21.42, DECK + 0.99, 0);
-  add(box(0.06, 0.08, 0.86, M.brass), 21.42, DECK + 0.41, 0);
+  const fire = new T.Mesh(new T.PlaneGeometry(0.9, 0.62), fireMat); fire.rotation.y = -Math.PI / 2; add(fire, 21.42, DECK + 0.95, 0);
+  add(box(0.06, 0.08, 1.06, M.brass), 21.42, DECK + 1.3, 0);
+  add(box(0.06, 0.08, 1.06, M.brass), 21.42, DECK + 0.6, 0);
+  const glow = new T.PointLight(0xff7a1e, 6, 4, 2); glow.position.set(21.1, DECK + 0.95, 0); g.add(glow);
   // gauges and the regulator lever
-  for (const z of [-0.45, 0.45]) { const gg = new T.Mesh(new T.CylinderGeometry(0.15, 0.15, 0.05, 16), M.brass); gg.rotation.z = Math.PI / 2; add(gg, 21.42, DECK + 1.95, z); }
-  const lever = box(0.08, 0.7, 0.08, M.brass); lever.position.set(21.2, DECK + 1.35, 0.85); lever.geometry.translate(0, 0.3, 0); g.add(lever);
+  for (const z of [-0.5, 0.2]) { const gg = new T.Mesh(new T.CylinderGeometry(0.15, 0.15, 0.05, 16), M.brass); gg.rotation.z = Math.PI / 2; add(gg, 21.42, DECK + 1.95, z); }
+  const lever = box(0.08, 0.7, 0.08, M.brass); lever.position.set(21.36, DECK + 1.5, 0.62); lever.geometry.translate(0, 0.3, 0); g.add(lever);
   const boiler = new T.Mesh(new T.CylinderGeometry(1.05, 1.05, 9, 24), black);
   boiler.rotation.z = Math.PI / 2; add(boiler, 26, DECK + 1.15, 0);
   for (let i = 0; i < 4; i++) { const band = new T.Mesh(new T.CylinderGeometry(1.08, 1.08, 0.12, 24), M.brass); band.rotation.z = Math.PI / 2; add(band, 22.5 + i * 2.6, DECK + 1.15, 0); }
@@ -940,6 +941,7 @@ export function makeTrain(T, M) {
     update(v, dt, night) {
       turn += v * dt;
       fireMat.color.setHSL(0.07 + Math.random() * 0.02, 1, 0.45 + Math.random() * 0.12);
+      glow.intensity = 5 + Math.random() * 3;
       lever.rotation.z = -0.15 - Math.min(1, v / 40) * 0.7;
       for (const w of wheels) w.w.rotation.y = -turn / w.r;
       rods.forEach((r, i) => { r.position.y = 1.2 + Math.sin(turn / 0.85 + i * Math.PI / 2) * 0.32; r.position.x = 24.3 + Math.cos(turn / 0.85 + i * Math.PI / 2) * 0.32; });

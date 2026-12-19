@@ -61,7 +61,7 @@ export function createWildRails3D(T, canvas, opts) {
   scene.add(camera); camera.add(vm.group);
   const FIREBOX = LOCO[0] + 3.6;   // the firebox door, on the front wall of the cab
   const CAB_END = LOCO[0] + 3.5;   // you can't walk into the boiler
-  const atFurnace = () => me.onTrain && me.lx > FIREBOX - 1.9;
+  const atFurnace = () => me.onTrain && me.lx > FIREBOX - 2.2;
   const lantern = new T.PointLight(0xffc46b, 0, 16, 1.7);
   scene.add(lantern);
 
@@ -613,7 +613,7 @@ export function createWildRails3D(T, canvas, opts) {
       // the tender's gangway is narrow, the cab has walls, and the boiler is solid
       const inTender = (x) => x > TENDER[0] && x < TENDER[1];
       if (inTender(me.lx) && Math.abs(me.lz) > 0.42) { if (!inTender(lx0) && Math.abs(me.lz) > 0.9) me.lx = lx0; else me.lz = clamp(me.lz, -0.42, 0.42); }
-      if (me.lx > LOCO[0] - 0.1) { me.lz = clamp(me.lz, -1.22, 1.22); me.lx = Math.min(me.lx, CAB_END - 0.25); }
+      if (me.lx > LOCO[0] - 0.1) { me.lz = clamp(me.lz, -1.22, 1.22); me.lx = Math.min(me.lx, CAB_END - 0.7); }
       const offEnd = me.lx < 0.2 || me.lx > LEN - 0.2;
       const offSide = Math.abs(me.lz) > 1.3;
       if (offEnd || offSide) {
@@ -1233,6 +1233,7 @@ export function createWildRails3D(T, canvas, opts) {
     _kill() { me.hp = 0; knockedOut(); },
     _spawn(kind = 'walker', dx = 8, dz = 3) { return addZombie(kind, me.x + dx, me.z + dz, false).id; },
     _night() { run.time = DUSK + 100; },
+    _aimAt() { const e = eye(); let best = null; for (const z of zs) if (z.hp > 0 && z.state !== 'rise') { const d = Math.hypot(z.x - e.x, z.z - e.z); if (!best || d < best.d) best = { z, d }; } if (!best) return false; const z = best.z; cam.yaw = Math.atan2(z.z - e.z, z.x - e.x); fpPitch = Math.atan2(z.y + 1.25 - e.y, best.d); return true; },
     _carry(id = 'coal') { addDrop(id, me.x + 0.5, me.z); return drops.length; },
     get carrying() { return carry ? carry.id : null; },
     _house(kind = 'house') {

@@ -504,12 +504,12 @@ export function makeViewModel(T, kind = 'you') {
       rig.rotation.set(st.kick * 0.12 - st.rl * 0.5 + run * 0.15 * (1 - st.ads), run * 0.25 * (1 - st.ads), st.rl * 0.3);
       // the left hand: on the barrel for long guns, up for a punch, out of sight otherwise
       const long = tool === 'rifle' || tool === 'shotgun';
-      L.visible = !carried && (long || !tool || tool === 'revolver');
+      L.visible = !carried && (long || !tool);   // a revolver is a one-handed gun
       L.position.set(long ? 0.04 : tool === 'revolver' ? 0.12 : -0.2, long ? -0.24 : -0.26, long ? -0.1 : 0.0);
       L.rotation.set(Math.PI / 2 - (long ? 0.15 : 0.1), long ? -0.5 : tool === 'revolver' ? -0.6 : 0.1, 0);
       // the right forearm runs from the hand back and down to an elbow off the bottom right,
       // so even with the sights at your eye the arm never fills the screen
-      const dir = tmpV.set(lerp(-0.18, -0.55, st.ads), lerp(0.28, 0.6, st.ads), -1).normalize();
+      const dir = tmpV.set(lerp(-0.18, -0.42, st.ads), lerp(0.28, 0.95, st.ads), -1).normalize();
       R.quaternion.setFromUnitVectors(DOWN, dir);
       R.position.copy(held.position).addScaledVector(dir, -0.27);
       if (swing) R.rotateX(-1.2 + swing * 2.2);
