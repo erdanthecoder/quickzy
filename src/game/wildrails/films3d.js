@@ -255,7 +255,7 @@ export function playWildIntro({ face = 'cowboy' } = {}) {
         train.update(go * 18, k.dt, 0);
         if (Math.random() < 0.5) { const s = train.stackTop.clone(); s.x += x; W.puff(s, { size: 1.2, grow: 3, life: 2.4, vel: new T.Vector3(-3, 2.6, 0) }); }
         hero.pose({ walk: t, moving: 0, aim: 0.3 });
-        shoot(k, [x + 4, 2.6, 9], [x + 16, 3.2, 12], [x + 8, 2.6, 0], [x + 16, 2.4, 0], seg(t, 24, 31));
+        shoot(k, [x + 3, 2.2, -8.5], [x + 15, 2.8, -11.5], [x + 8, 2.4, 0], [x + 16, 2.4, 0], seg(t, 24, 31));
       } else {
         // 31 – 38: the title
         const x = train.group.position.x + 14 * k.dt;
