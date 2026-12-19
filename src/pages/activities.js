@@ -56,7 +56,7 @@ export default function Activities() {
         h('span', { class: 'grow' },
           h('small', {}, doneToday ? 'Daily challenge: done for today' : 'Daily challenge'),
           h('b', {}, `${dA.name}: score ${fmt(daily.target)}`),
-          h('span', {}, streak ? `${streak}-day streak${doneToday ? '' : '. Keep it going!'}` : 'Beat it every day to build a streak.')),
+          h('span', {}, streak ? `${streak}-day streak${doneToday ? '' : '. Play today to keep it.'}` : 'Beat it every day to build a streak.')),
         h('span', { class: 'act-go' }, doneToday ? 'Again' : 'Play', icon('arrowRight', { size: 16 }))),
       h('div', { class: 'act-grid' }, ...ACTIVITIES.map((a) => {
         const best = st.best[a.id] || 0; const m = medalFor(a.id, best);
@@ -147,7 +147,7 @@ export default function Activities() {
       h('div', { class: `act-medal-big is-${MEDALS[medal] || 'none'}` }, icon(medal ? 'medal' : 'target', { size: 72 })),
       h('div', { class: 'row', style: { justifyContent: 'center' } },
         record ? h('span', { class: 'pill pill-zing' }, icon('trophy', { size: 14 }), before ? 'New personal best' : 'First score') : h('span', { class: 'pill' }, `Best: ${fmt(before)}`),
-        medal > oldMedal ? h('span', { class: 'pill pill-ok' }, `New ${['', 'bronze', 'silver', 'gold'][medal]} medal!`) : null,
+        medal > oldMedal ? h('span', { class: 'pill pill-ok' }, `New ${['', 'bronze', 'silver', 'gold'][medal]} medal`) : null,
         dailyWon ? h('span', { class: 'pill pill-zing' }, `Daily challenge done. ${st.daily.streak}-day streak`) : null),
       next ? h('p', { class: 'muted' }, `${fmt(next - pts)} more for ${['bronze', 'silver', 'gold'][a.medals.indexOf(next)]}.`) : h('p', { class: 'muted' }, 'Gold! You mastered this one.'),
       h('div', { class: 'row', style: { justifyContent: 'center' } },
@@ -304,7 +304,7 @@ export default function Activities() {
         glow(i, 200);
         if (i !== seq[pos]) { listening = false; sfx('wrong'); shake(board); msg.textContent = `Oops! You reached round ${seq.length}.`; later(() => api.end(), 1100); return; }
         pos += 1;
-        if (pos === seq.length) { round += 1; api.add(echoPoints(round) - echoPoints(round - 1)); sfx('coin'); listening = false; msg.textContent = 'Nice!'; later(show, 700); }
+        if (pos === seq.length) { round += 1; api.add(echoPoints(round) - echoPoints(round - 1)); sfx('coin'); listening = false; msg.textContent = 'Correct'; later(show, 700); }
       }));
       show();
     },

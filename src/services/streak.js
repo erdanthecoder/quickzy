@@ -33,7 +33,7 @@ export function showDaily({ streak, reward }) {
     const after = h('div', { class: 'daily-after', hidden: true },
       h('div', { class: 'daily-coins' }, `+${reward}`),
       h('p', {}, 'coins'),
-      h('button', { class: 'btn btn-main btn-block', onclick: () => close() }, streak >= 2 ? 'Keep the streak going!' : 'See you tomorrow!'));
+      h('button', { class: 'btn btn-main btn-block', onclick: () => close() }, streak >= 2 ? 'Continue' : 'Continue'));
     chest.addEventListener('click', () => {
       if (chest.classList.contains('is-open')) return;
       chest.classList.add('is-open');
@@ -48,7 +48,7 @@ export function showDaily({ streak, reward }) {
     }));
     return [h('div', { class: 'stack center daily', style: { gap: '12px', textAlign: 'center' } },
       h('span', { class: 'daily-flame' }, icon('flame', { size: 30 })),
-      h('h2', {}, streak === 1 ? 'Day 1: your streak starts!' : `${streak}-day streak!`),
+      h('h2', {}, streak === 1 ? 'Day 1 of your streak' : `${streak}-day streak`),
       h('p', { class: 'muted', style: { margin: 0 } }, 'Come back every day: the chest grows the longer your streak.'),
       days, chest, after)];
   });

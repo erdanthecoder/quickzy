@@ -32,6 +32,8 @@ function mix(c1, c2, t) {
 
 export function createWildRails(canvas, opts) {
   const { run, admin = false, face = null, onHud = () => {}, onBase = () => {}, onDeath = () => {}, onToast = () => {}, onBossDown = () => {} } = opts;
+  // the owner check is read live: sign-in can finish after the ride has started
+  const canFly = () => Boolean(typeof admin === 'function' ? admin() : admin);
   const g = canvas.getContext('2d');
   const shade = document.createElement('canvas');
   const sg = shade.getContext('2d');
@@ -97,7 +99,7 @@ export function createWildRails(canvas, opts) {
     if (k === 'g') dynamite();
     if (k === 'x') throttle(+1);
     if (k === 'z') throttle(-1);
-    if (k === 'v' && admin) toggleFly();
+    if (k === 'v' && canFly()) toggleFly();
     if (k === 'w' || k === 'arrowup' || k === ' ') jump();
     // number keys: the page's hotbar handles them
   };
@@ -179,7 +181,7 @@ export function createWildRails(canvas, opts) {
     wildSfx('reload');
   }
   function toggleFly() {
-    if (!admin) return;
+    if (!canFly()) return;
     me.fly = !me.fly; me.onTrain = false; me.vy = 0;
     toast(me.fly ? 'Admin fly on (W/S to go up and down)' : 'Admin fly off');
   }

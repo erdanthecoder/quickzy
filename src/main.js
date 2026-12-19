@@ -244,7 +244,7 @@ function drawCountdown(c) {
       clearInterval(countTimer);
       if (fired) return;
       fired = true;
-      fill(countBar, icon('star', { size: 18 }), h('b', { class: 'count-title' }, "It's here!"), h('button', { class: 'btn btn-sm btn-main', onclick: () => location.reload() }, 'Refresh to see it'));
+      fill(countBar, icon('star', { size: 18 }), h('b', { class: 'count-title' }, 'Now available'), h('button', { class: 'btn btn-sm btn-main', onclick: () => location.reload() }, 'Refresh to see it'));
       countBar.classList.add('is-done');
       import('./ui/confetti.js').then((m) => m.celebrate()).catch(() => {});
       return;

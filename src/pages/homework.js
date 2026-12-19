@@ -114,7 +114,7 @@ export async function MyHomework() {
         h('span', { class: `pill${it.dueAt > Date.now() ? ' pill-ok' : ''}` }, left(it.dueAt)))))
       : h('div', { class: 'card flat fun-empty' },
         h('div', { class: 'fun-empty-art', 'aria-hidden': 'true' }, blook('owl', 76)),
-        empty('No homework right now', 'Nothing due. Teachers: find a quiz on Discover and press "Set as homework". Everyone else: time for a game!',
+        empty('No homework right now', 'Nothing due. Teachers: find a quiz on Discover and press "Set as homework". Everyone else can start a game from the home page.',
           h('div', { class: 'row', style: { justifyContent: 'center' } },
             h('a', { class: 'btn btn-main', href: '/discover' }, 'Find a quiz'),
             h('a', { class: 'btn', href: '/activities' }, 'Play an activity')))));

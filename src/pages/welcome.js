@@ -125,24 +125,24 @@ export default async function Welcome({ query }) {
       const code = h('input', { class: 'input wl-code', maxlength: 10, placeholder: 'Class code (if you have one)', autocomplete: 'off' });
       const joinBtn = h('button', { class: 'btn btn-main' }, 'Join class');
       joinBtn.addEventListener('click', busy(joinBtn, async () => {
-        try { const cid = await join(code.value); toast('You joined the class!', 'ok'); navigate(`/class/${cid}`, { replace: true }); } catch (e) { toast(e.message, 'bad'); }
+        try { const cid = await join(code.value); toast('You joined the class', 'ok'); navigate(`/class/${cid}`, { replace: true }); } catch (e) { toast(e.message, 'bad'); }
       }));
       fill(box, h('div', { class: 'wl-done' },
         h('div', { class: 'wl-blooks' }, ...['dragon', 'unicorn', p.blook || 'fox', 'astronaut', 'cupcake'].map((id) => blook(id, 58))),
-        h('h1', {}, "You're all set!"),
+        h('h1', {}, "You're all set"),
         h('p', { class: 'muted' }, 'Collect blooks, open boxes, play games and join your class.'),
         h('div', { class: 'wl-links' },
           h('a', { class: 'wl-link', href: '/blooks' }, icon('star', { size: 20 }), h('b', {}, 'Open a box'), h('small', {}, 'Spend coins on new blooks')),
           h('a', { class: 'wl-link', href: '/join' }, icon('play', { size: 20 }), h('b', {}, 'Join a game'), h('small', {}, 'Type the game PIN')),
           h('a', { class: 'wl-link', href: '/discover' }, icon('compass', { size: 20 }), h('b', {}, 'Play solo'), h('small', {}, 'Quizzes to practise'))),
         h('div', { class: 'row wl-join' }, code, joinBtn),
-        h('a', { class: 'btn btn-lg btn-block', href: next }, "Let's go", icon('arrowRight', { size: 18 }))));
+        h('a', { class: 'btn btn-lg btn-block', href: next }, 'Continue', icon('arrowRight', { size: 18 }))));
       return;
     }
     if (useOf() === 'teacher') {
       fill(box, h('div', { class: 'wl-done' },
         h('div', { class: 'wl-blooks' }, blook('owl', 80)),
-        h('h1', {}, 'Welcome, teacher!'),
+        h('h1', {}, 'Welcome, teacher'),
         h('p', { class: 'muted' }, `Quickzy is ready for ${answers.school || 'your school'}. Make a class and give your students its code.`),
         h('a', { class: 'btn btn-main btn-lg btn-block', href: '/classes?new=1' }, icon('plus', { size: 18 }), 'Make my first class'),
         h('a', { class: 'btn btn-block', href: next }, 'Later')));
@@ -150,9 +150,9 @@ export default async function Welcome({ query }) {
     }
     fill(box, h('div', { class: 'wl-done' },
       h('div', { class: 'wl-blooks' }, blook(p.blook || 'fox', 80)),
-      h('h1', {}, "You're all set!"),
+      h('h1', {}, "You're all set"),
       h('p', { class: 'muted' }, 'Everything in Quickzy is ready for you.'),
-      h('a', { class: 'btn btn-main btn-lg btn-block', href: next }, "Let's go", icon('arrowRight', { size: 18 }))));
+      h('a', { class: 'btn btn-main btn-lg btn-block', href: next }, 'Continue', icon('arrowRight', { size: 18 }))));
   }
 
   if (useOf()) done(); else heard();

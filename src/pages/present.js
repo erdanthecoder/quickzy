@@ -46,7 +46,7 @@ function importButton(label, onSlides, { main = false } = {}) {
       const res = await readPptx(f, { onProgress: (i, n) => { btn.textContent = `Reading slide ${i} of ${n}…`; } });
       await onSlides(res);
       sfx('win');
-      toast(`Imported ${res.slides.length} slides. Now add polls, quizzes and guesses between them!`, 'ok');
+      toast(`Imported ${res.slides.length} slides. You can now add polls, quizzes and guesses between them.`, 'ok');
     } catch (e) { toast(e.message || 'Could not read that file', 'bad'); }
     btn.disabled = false; btn.innerHTML = was;
   });
@@ -432,7 +432,7 @@ export async function Audience({ params }) {
       slider.addEventListener('input', () => { out.textContent = slider.value; });
       const send = h('button', { class: 'btn btn-main btn-lg', disabled: mine !== null, onclick: async () => { mine = Number(slider.value); sfx('pick'); await D.vote(pin, cur.i, mine).catch(() => {}); draw(cur); } }, 'Lock in my guess');
       fill(box, h('h2', {}, s.head), out, slider, h('div', { class: 'row spread' }, h('small', {}, `${s.min}`), h('small', {}, `${s.max} ${s.unit || ''}`)),
-        mine === null ? send : h('p', { class: 'aud-sent' }, cur.reveal ? `The answer: ${s.ans} ${s.unit || ''}. You guessed ${mine}.` : `You guessed ${mine}. Look at the big screen!`));
+        mine === null ? send : h('p', { class: 'aud-sent' }, cur.reveal ? `The answer: ${s.ans} ${s.unit || ''}. You guessed ${mine}.` : `You guessed ${mine}. Watch the main screen for the answer.`));
     } else {
       fill(box, h('div', { class: 'aud-look' }, logo(), h('h2', {}, s.head), h('p', {}, 'Look at the big screen')));
     }

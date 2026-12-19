@@ -197,7 +197,7 @@ export async function inviteEditor(quizId, username) {
   const name = String(username || '').trim().toLowerCase().replace(/^@/, '');
   const claim = /^[a-z0-9_]{3,20}$/.test(name) ? await net.store.get('usernames', name).catch(() => null) : null;
   if (!claim) throw new Error('Nobody has that username.');
-  if (claim.uid === me().uid) throw new Error('That is you!');
+  if (claim.uid === me().uid) throw new Error('You cannot claim your own code.');
   const quiz = await net.store.get(COL, quizId);
   const editors = [...new Set([...(quiz.editors || []), claim.uid])];
   if (editors.length > EDITORS_MAX) throw new Error(`Up to ${EDITORS_MAX} people can edit a quiz together.`);

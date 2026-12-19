@@ -24,7 +24,7 @@ export function proLetter() {
     h('p', {}, 'Your gold PRO badge now shines next to your name. Your quizzes go live the moment you publish them, your games hold up to 100 players, and every game mode is yours to host.'),
     h('p', {}, 'We are building more for you: video quizzes, making quizzes together, and brand new games. You will be the first to play them.'),
     h('p', { class: 'letter-sign' }, 'With thanks,', h('br'), h('b', {}, 'Erdan and the Quickzy team')),
-    h('button', { class: 'btn btn-main btn-block', onclick: () => close() }, 'Thank you!'))], { wide: false });
+    h('button', { class: 'btn btn-main btn-block', onclick: () => close() }, 'Done'))], { wide: false });
 }
 
 /** After someone turns Pro, show the letter once on this device. */
@@ -64,7 +64,7 @@ function fakeCheckout() {
         msg.className = 'fc-msg is-bad'; msg.textContent = 'Card declined (test card). Nothing was charged.';
         return;
       }
-      sfx('coin'); pay.replaceChildren(icon('check', { size: 16 }), 'Payment approved!');
+      sfx('coin'); pay.replaceChildren(icon('check', { size: 16 }), 'Payment approved');
       setTimeout(() => close('paid'), 600);
     });
     return [h('div', { class: 'fc' },

@@ -40,11 +40,11 @@ export const SOLO_MODES = [
   ['classic', 'target', 'Classic', 'Every question once. Faster answers score more.', '#6b4cff'],
   ['speed', 'bolt', 'Speed Run', 'As many right answers as you can in 60 seconds.', '#ff8a2a'],
   ['survival', 'heart', 'Survival', 'Three lives. Questions get quicker. How far can you go?', '#ff4772'],
-  ['bubble', 'drop', 'Bubble Pop', 'Answers float up as bubbles. Pop the right one!', '#2f9bff'],
-  ['boss', 'skull', 'Boss Battle', 'Beat three bosses with right answers. Fast answers hit harder!', '#8a2be2'],
+  ['bubble', 'drop', 'Bubble Pop', 'Answers float up as bubbles. Pop the right one.', '#2f9bff'],
+  ['boss', 'skull', 'Boss Battle', 'Beat three bosses with right answers. Fast answers hit harder.', '#8a2be2'],
   ['tournament', 'trophy', 'Tournament', 'Three games in a row against the same rivals. Most points wins the cup.', '#f5b301'],
   ['flash', 'cards', 'Flashcards', 'Study mode: flip cards and learn the answers.', '#12c9a6'],
-  ['grandprix', 'car', 'Grand Prix', 'Race five computer drivers for three laps. Answer for fuel and boost!', '#e10600'],
+  ['grandprix', 'car', 'Grand Prix', 'Race five computer drivers for three laps. Answer for fuel and boost.', '#e10600'],
 ];
 
 function shuffled(n) {
@@ -192,7 +192,7 @@ export default async function Practice({ params }) {
       if (beat) celebrate();
       const screen = h('div', { class: `play-screen is-verdict boss-moment ${res.correct ? 'is-ok' : 'is-bad'}` },
         h('div', { class: `boss-big${res.correct ? ' is-hit' : ' is-strike'}` }, icon(beat ? beat.face : res.correct ? 'boom' : 'flame', { size: 72 })),
-        h('h2', {}, beat ? `${beat.name} defeated!` : res.correct ? `Hit! +${pts}` : res.timeout ? 'Too slow! The boss hits you' : 'Ouch! The boss hits you'),
+        h('h2', {}, beat ? `${beat.name} defeated` : res.correct ? `Hit: +${pts}` : res.timeout ? 'Too slow. The boss hits you' : 'Wrong. The boss hits you'),
         beat ? h('p', {}, `Bonus +${fmt(pts)}, and you got a heart back`) : !res.correct ? h('p', {}, 'The answer was ', h('b', {}, res.display)) : null,
         h('p', { class: 'rank-line' }, `${fmt(score)} points, ${Math.max(0, lives)} of 3 lives left`));
       fill(root, screen);
@@ -382,7 +382,7 @@ export default async function Practice({ params }) {
       if (!deck.length) {
         sfx('win'); celebrate();
         fill(root, h('div', { class: 'page narrow stack center', style: { gap: '14px' } },
-          h('div', { class: 'big-rank' }, icon('cap', { size: 64 })), h('h1', {}, 'All cards learned!'),
+          h('div', { class: 'big-rank' }, icon('cap', { size: 64 })), h('h1', {}, 'All cards learned'),
           h('p', { class: 'muted' }, `${known} known first time, ${flips} flips`),
           h('div', { class: 'row', style: { justifyContent: 'center' } },
             h('button', { class: 'btn btn-main', onclick: () => run('classic') }, 'Test yourself now'),
@@ -505,7 +505,7 @@ export default async function Practice({ params }) {
     const handIn = h('div');
     if (hwId && /^[A-Za-z0-9]{6,40}$/.test(hwId)) {
       import('../services/homework.js').then((m) => m.submit(hwId, { score, right, total: marked.length }))
-        .then((ok) => fill(handIn, h('p', { class: 'pill pill-ok', style: { margin: '0 auto' } }, icon('check', { size: 14 }), ok ? 'Homework handed in!' : 'Your first try was already handed in.')))
+        .then((ok) => fill(handIn, h('p', { class: 'pill pill-ok', style: { margin: '0 auto' } }, icon('check', { size: 14 }), ok ? 'Homework handed in' : 'Your first try was already handed in.')))
         .catch(() => fill(handIn, h('p', { class: 'pill' }, 'This homework is closed.')));
     }
     const today = new Date().toISOString().slice(0, 10);
@@ -521,7 +521,7 @@ export default async function Practice({ params }) {
       const info = levelInfo(progressMe().xp);
       fill(reward,
         h('div', { class: 'row', style: { justifyContent: 'center' } }, h('span', { class: 'pill pill-zing' }, `+${r.xp} XP`), h('span', { class: 'pill pill-zing' }, `+${r.coins} coins`), r.raid ? h('span', { class: 'pill pill-zing' }, `+${r.raid} from zombies`) : null),
-        r.levelUp ? h('h2', { class: 'level-up' }, `Level ${r.levelUp}!`) : null,
+        r.levelUp ? h('h2', { class: 'level-up' }, `Level ${r.levelUp} reached`) : null,
         h('div', { class: 'xp-bar' }, h('i', { style: { width: `${Math.round(info.frac * 100)}%` } })));
       if (r.levelUp) { sfx('checkpoint'); celebrate(); }
     }).catch(() => {});

@@ -30,7 +30,7 @@ export function joinClassBox({ compact = false } = {}) {
     if (code.value.length < 4) { code.classList.add('is-bad'); code.focus(); return; }
     try {
       const cid = await cls.join(code.value);
-      toast('You joined the class!', 'ok');
+      toast('You joined the class', 'ok');
       navigate(`/class/${cid}`);
     } catch (e) { toast(e.message, 'bad'); }
   });
@@ -87,7 +87,7 @@ export default async function Classes({ query }) {
   await session.whenProfile();
   if (!cls.classesOpen()) {
     return h('div', { class: 'page narrow' }, h('div', { class: 'card center stack' },
-      blook('owl', 80), h('h2', {}, 'Classes arrive with Quickzy 1.4'), h('p', { class: 'muted' }, 'Today at 12:00 PM. See you there!')));
+      blook('owl', 80), h('h2', {}, 'Classes arrive with Quickzy 1.4'), h('p', { class: 'muted' }, 'Today at 12:00 PM.')));
   }
   const teach = cls.canTeach();
   const [list, pro] = await Promise.all([cls.myClasses(), import('../services/plan.js').then((m) => m.isPro(session.me().uid)).catch(() => false)]);
@@ -148,7 +148,7 @@ export async function ClassPage({ params }) {
     if (!rows.length) {
       fill(stream, h('div', { class: 'card cls-empty' }, blook(teacher ? 'owl' : 'panda', 72),
         h('b', {}, teacher ? 'Post your first announcement' : 'Nothing here yet'),
-        h('p', { class: 'muted' }, teacher ? 'Say hello, send a game PIN, set homework or ask a quick question.' : 'Your teacher has not posted anything yet. Check back soon!')));
+        h('p', { class: 'muted' }, teacher ? 'Say hello, send a game PIN, set homework or ask a quick question.' : 'Your teacher has not posted anything yet. Check back later.')));
       return;
     }
     // pinned posts first, then the newest
@@ -241,7 +241,7 @@ export async function ClassPage({ params }) {
         try {
           await cls.answer(c.id, p.id, i);
           const ok = i === p.answer;
-          toast(ok ? 'Right!' : 'Not quite', ok ? 'ok' : 'bad');
+          toast(ok ? 'Correct' : 'Not quite', ok ? 'ok' : 'bad');
           import('../game/sound.js').then((m) => m.sfx(ok ? 'right' : 'wrong')).catch(() => {});
           draw({ choice: i });
         } catch { toast('You already answered', 'bad'); draw(await cls.myAnswer(c.id, p.id)); }
@@ -259,7 +259,7 @@ export async function ClassPage({ params }) {
     const drawTabs = () => fill(tabs, ...[['note', 'info', 'Announcement'], ['game', 'play', 'Game PIN'], ['homework', 'book', 'Homework'], ['question', 'hash', 'Quick question']]
       .map(([k, ic, label]) => h('button', { type: 'button', class: `chip${k === kind ? ' is-on' : ''}`, onclick: () => { kind = k; drawTabs(); drawArea(); } }, icon(ic, { size: 14 }), label)));
     const post = (fields) => async () => {
-      try { await cls.post(c.id, kind, fields()); toast('Posted!', 'ok'); drawArea(); drawStream(); } catch (e) { toast(e.message, 'bad'); }
+      try { await cls.post(c.id, kind, fields()); toast('Posted', 'ok'); drawArea(); drawStream(); } catch (e) { toast(e.message, 'bad'); }
     };
     function drawArea() {
       if (kind === 'note') {
@@ -293,7 +293,7 @@ export async function ClassPage({ params }) {
             const id = await hw.assign(q, { title: q.title, days });
             const item = await hw.getHomework(id);
             await cls.post(c.id, 'homework', { hwId: id, title: q.title, dueAt: (item && item.dueAt) || Date.now() + days * 86400000, text: text.value });
-            toast('Homework set!', 'ok'); drawArea(); drawStream();
+            toast('Homework set', 'ok'); drawArea(); drawStream();
           } catch (e) { toast(e.message || 'Could not set homework', 'bad'); }
         }));
         fill(area, h('label', { class: 'field' }, h('span', {}, 'Quiz'), pick), h('div', { class: 'field' }, h('span', {}, 'Due in'), seg), text, h('div', { class: 'row end' }, go));
@@ -435,7 +435,7 @@ export async function sendPinDialog({ pin, title }) {
       return [h('h2', {}, 'Send to a class'), h('p', { class: 'muted' }, 'You have no classes yet.'),
         h('div', { class: 'row end' }, h('button', { class: 'btn', onclick: () => close() }, 'Close'), h('a', { class: 'btn btn-main', href: '/classes?new=1', target: '_blank' }, 'Make a class'))];
     }
-    const text = h('input', { class: 'input', maxlength: 200, placeholder: 'A message (optional)', value: 'Join the game now!' });
+    const text = h('input', { class: 'input', maxlength: 200, placeholder: 'A message (optional)', value: 'The game is open. Join now.' });
     return [h('h2', {}, 'Send the PIN to a class'), h('p', { class: 'muted' }, `Game ${pin.slice(0, 3)} ${pin.slice(3)}, ${title}`), text,
       h('div', { class: 'stack', style: { gap: '8px' } }, ...list.map((c) => {
         const b = h('button', { class: 'btn btn-block cls-send', style: { '--cls': colorOf(c) } }, h('i'), h('span', { class: 'grow' }, c.name), icon('arrowRight', { size: 16 }));

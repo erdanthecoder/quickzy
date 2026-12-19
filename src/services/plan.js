@@ -109,7 +109,7 @@ export async function membership(uid) {
  */
 export const proOpen = () => typeof location === 'undefined' || location.hostname === TEST_HOST
   || /^(localhost|127\.)/.test(location.hostname) || Boolean(location.port);
-export const PRO_COMING = 'Quickzy Pro is coming soon!';
+export const PRO_COMING = 'Quickzy Pro is coming soon.';
 
 /** The plan of whoever is signed in. */
 export async function myPlan() {

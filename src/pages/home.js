@@ -148,9 +148,9 @@ export default async function Home() {
 
     h('section', { class: 'hx-features hx-reveal' },
       ...[
-        ['/languages', 'globe', '#16c39a', 'Languages of the World', 'Say hello in 14 languages: 16 levels of quick games. New!'],
+        ['/discover', 'compass', '#16c39a', 'A library of ready quizzes', 'Browse quizzes by subject and host one in seconds.'],
         [signedIn() || !proOpen() ? '/present' : '/pro', 'chart', '#ff5d5d', 'Slides that ask back', 'Teach with slides and drop a live question in the middle.'],
-        ['/activities', 'bolt', '#ff8a2a', 'Activities', 'Math Blitz, Memory Match, Word Rain and more, plus a daily challenge. New!'],
+        ['/homework', 'book', '#ff8a2a', 'Homework that marks itself', 'Set a quiz as homework and see every score when it is handed in.'],
         ['/teachers', 'check', '#3d8bff', 'Safe for schools', 'No ads, no chat. Players only see names and scores.'],
       ].map(([href, ic, col, t, d]) => h('a', { class: 'hx-feature', href, style: { '--c': col } },
         h('span', { class: 'hx-feature-ic' }, icon(ic, { size: 22 })), h('b', {}, t), h('p', {}, d),

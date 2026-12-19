@@ -96,7 +96,7 @@ export default function WildRails() {
             friendBox,
             h('button', { class: 'wr-mbtn', onclick: () => watch() }, 'Watch the opening'),
             done ? h('button', { class: 'wr-mbtn', onclick: () => { clear(); playWildEnding({ face: myFace() }).then(hub); } }, 'Watch the ending') : null)
-            : h('p', { class: 'wr-over' }, 'Thanks for riding!'),
+            : h('p', { class: 'wr-over' }, 'Thanks for riding'),
           h('p', { class: 'wr-menu-prize' }, done ? wildBadge(true) : null, done ? 'You reached Haven. The badge is on your profile.' : `Reach Haven for ${fmt(FINISH_COINS)} coins, the Wild Rails badge and the Rail Legend blook.`),
           h('p', { class: 'wr-menu-stats' }, `Best ${((data.best || 0) / 1000).toFixed(1)} km`, h('span', {}, `${fmt(data.kills || 0)} zombies`), h('span', {}, `${fmt(data.wins || 0)} times at Haven`)),
           h('details', { class: 'wr-how' }, h('summary', {}, 'How to play'),
@@ -146,7 +146,7 @@ export default function WildRails() {
         h('span', { class: 'wr-event' }, room.role === 'host' ? 'You are hosting' : 'Waiting for the host'),
         h('h1', { class: 'wr-title is-small' }, 'RIDE TOGETHER'),
         h('div', { class: 'wr-lobby-code' }, h('small', {}, 'Room code'), h('b', {}, room.code),
-          h('button', { class: 'btn btn-sm wr-ghost', onclick: (e) => { navigator.clipboard?.writeText(room.code); e.target.textContent = 'Copied!'; } }, 'Copy')),
+          h('button', { class: 'btn btn-sm wr-ghost', onclick: (e) => { navigator.clipboard?.writeText(room.code); e.target.textContent = 'Copied'; } }, 'Copy')),
         list, note,
         h('div', { class: 'wr-go' }, go, h('button', { class: 'btn btn-lg wr-ghost', onclick: () => hub() }, 'Leave')))));
     offs.push(room.watch(({ meta, members }) => {
@@ -199,7 +199,7 @@ export default function WildRails() {
       b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off);
       return b;
     };
-    const tap = (label, fn, cls = '', title = '') => h('button', { class: `wr-key ${cls}`, title, onpointerdown: (e) => { e.preventDefault(); if (game) fn(); } }, label);
+    const tap = (label, fn, cls = '', title = '') => h('button', { class: `wr-key ${cls}`, title, onpointerdown: (e) => { e.preventDefault(); if (game) fn(e); } }, label);
 
     function toast(text, tone = '') {
       const t = h('div', { class: `wr-toast ${tone ? `is-${tone}` : ''}` }, text);
@@ -230,7 +230,7 @@ export default function WildRails() {
     const name = (session.myProfile() || {}).displayName || 'You';
     let link = {};
     const opts = {
-      run, admin: isAdmin(), face, name, role: room ? room.role : 'solo',
+      run, admin: isAdmin, face, name, role: room ? room.role : 'solo',
       onToast: toast,
       onHud: render,
       onBase: (i, fromButton) => arrive(i, fromButton),
@@ -241,6 +241,7 @@ export default function WildRails() {
       onLooted: (...a) => link.onLooted?.(...a),
       onDamage: (...a) => link.onDamage?.(...a),
     };
+    let aiming = false;
     makeEngine(canvas, opts).then((g) => {
       if (!alive || !stage.isConnected) { g.stop(); return; }
       game = g;
@@ -258,14 +259,19 @@ export default function WildRails() {
       h('div', { class: 'wr-pad-act' },
         tap('Jump', () => game.jump(), '', 'Jump (Space)'),
         tap('Fire', () => game.attack(), 'is-fire', 'Attack (click or J)'),
+        game.three ? tap('Aim', (e) => { aiming = !aiming; game.aim(aiming); (e && e.currentTarget || {}).classList?.toggle('is-on', aiming); }, 'is-aim', 'Aim down the sights (hold right click)') : null,
+        game.three ? tap('View', () => { game.view(!game.firstPerson); cross.classList.toggle('is-fp', !!game.firstPerson); }, '', 'First or third person (P)') : null,
         tap('E', () => game.use(), '', 'Use (E)'),
-        isAdmin() ? tap('Fly', () => game.toggleFly(), 'is-fly', 'Owner fly (V)') : null,
-        isAdmin() ? hold('▲', 'up', 'is-fly') : null,
-        isAdmin() ? hold('▼', 'down', 'is-fly') : null));
+        tap('Fly', () => game.toggleFly(), 'is-fly wr-owner', 'Owner fly (V)'),
+        hold('▲', 'up', 'is-fly wr-owner'),
+        hold('▼', 'down', 'is-fly wr-owner')));
+      const showOwner = () => pad.querySelectorAll('.wr-owner').forEach((el) => { el.hidden = !isAdmin(); });
+      showOwner();
+      offs.push(session.onSession(showOwner));
       loading.classList.add('is-out');
       setTimeout(() => loading.remove(), 500);
       game.start();
-      toast(room ? `Riding together: room ${room.code}. ${room.role === 'host' ? 'You drive!' : 'The host drives.'}` : run.base ? `Leaving ${BASES[run.base].name}. Next stop ${BASES[run.base + 1].name}!` : 'Press Full to get moving. Loot houses for coal on the way!', 'good');
+      toast(room ? `Riding together: room ${room.code}. ${room.role === 'host' ? 'You drive.' : 'The host drives.'}` : run.base ? `Leaving ${BASES[run.base].name}. Next stop ${BASES[run.base + 1].name}!` : 'Press Full to get moving. Loot houses for coal on the way!', 'good');
       if (game.three) setTimeout(() => toast('Click the game to take the mouse and look round. Left click shoots, hold right click to aim. P changes the view.'), 2600);
     });
 
@@ -373,7 +379,7 @@ export default function WildRails() {
           rows.length
             ? h('div', { class: 'wr-sell-list' }, ...rows.map((r) => h('div', { class: `wr-sell-row${r.wanted ? ' is-wanted' : ''}` },
               h('b', {}, r.name), h('span', { class: 'wr-sell-n' }, `×${r.n}`),
-              h('small', {}, r.wanted ? `$${r.each} each. Wanted here: half as much again!` : `$${r.each} each`),
+              h('small', {}, r.wanted ? `$${r.each} each. Wanted here: pays 50% more` : `$${r.each} each`),
               h('button', { class: 'btn', onclick: () => sold(sellRow(run, r)) }, `Sell $${fmt(r.n * r.each)}`))))
             : h('p', { class: 'wr-sell-empty' }, 'Nothing to sell. Search houses for valuables and stop zombies for bounties.'));
         fill(list, ...SHOP.map((it) => {
@@ -419,7 +425,7 @@ export default function WildRails() {
           h('div', { class: 'wr-shop-foot' },
             h('button', { class: 'btn', onclick: () => { close(); exit(); } }, coop ? 'Leave the ride' : 'Save and leave'),
             !coop || room.role === 'host' ? h('button', { class: 'btn', onclick: () => { game.restUntilMorning(); wildSfx('bell'); toast('You rested until morning. The base kept the dead away.', 'good'); } }, 'Rest until morning') : null,
-            h('button', { class: 'btn btn-main', onclick: () => { close(); wildSfx('whistle'); } }, 'All aboard!')))));
+            h('button', { class: 'btn btn-main', onclick: () => { close(); wildSfx('whistle'); } }, 'All aboard')))));
     }
 
     // Haven: the Werewolf Baron waits on the platform
@@ -463,9 +469,9 @@ export default function WildRails() {
       fill(layer, h('div', { class: 'wr-modal' }, h('div', { class: 'wr-end is-win' },
         h('div', { class: 'wr-end-sun' }),
         h('small', {}, coop ? `60 km. All 6 bases. ${room ? room.members.size : 1} riders.` : '60 km. All 6 bases.'),
-        h('h2', {}, 'You made it to Haven!'),
+        h('h2', {}, 'You made it to Haven'),
         wildBadge(),
-        h('div', { class: 'wr-end-prizes' }, blook('railking', 84), h('div', {}, h('b', {}, first ? `+${fmt(FINISH_COINS)} coins` : 'Haven again!'), h('span', {}, first ? 'and the Rail Legend blook' : 'The badge is already yours.'))),
+        h('div', { class: 'wr-end-prizes' }, blook('railking', 84), h('div', {}, h('b', {}, first ? `+${fmt(FINISH_COINS)} coins` : 'Haven again'), h('span', {}, first ? 'and the Rail Legend blook' : 'The badge is already yours.'))),
         note,
         h('div', { class: 'row', style: { justifyContent: 'center', gap: '10px' } },
           h('button', { class: 'btn btn-main', onclick: () => hub() }, 'Back to Wild Rails')))));

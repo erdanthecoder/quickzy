@@ -43,7 +43,7 @@ const celebrate = (title, text, id) => {
   import('../ui/confetti.js').then((c) => c.celebrate()).catch(() => {});
   modal((close) => [h('div', { class: 'stack center', style: { gap: '12px', textAlign: 'center' } },
     blook(id, 96), h('h2', {}, title), h('p', { class: 'muted', style: { margin: 0 } }, text),
-    h('button', { class: 'btn btn-main btn-block', onclick: () => close() }, 'Yay!'))]);
+    h('button', { class: 'btn btn-main btn-block', onclick: () => close() }, 'Continue'))]);
 };
 
 /** After sign-in: record a pending invite, and claim friends who joined. */
@@ -63,7 +63,7 @@ export async function settleInvites() {
         await net.store.set('referrals', uid, { by: ref, name: String(p.displayName || 'A friend').slice(0, 30), at: net.store.serverTime(), claimed: false });
         const now = await reloadProfile();
         await patchProfile({ coins: (now.coins || 0) + NEW_FRIEND_COINS });
-        celebrate('A gift from your friend!', `You joined with a friend's invite: here are ${NEW_FRIEND_COINS} coins.`, 'buddy');
+        celebrate('A gift from your friend', `You joined with a friend's invite: here are ${NEW_FRIEND_COINS} coins.`, 'buddy');
       } catch { /* already used, or not a new account */ }
     }
   }
@@ -75,7 +75,7 @@ export async function settleInvites() {
       await net.store.update('referrals', r.id, { claimed: true });
       const now = await reloadProfile();
       await patchProfile({ coins: (now.coins || 0) + INVITER_COINS, owned: { ...(now.owned || {}), buddy: true } });
-      celebrate(`${r.name || 'A friend'} joined!`, `Thanks for inviting them. You got ${INVITER_COINS} coins and the Buddy blook.`, 'buddy');
+      celebrate(`${r.name || 'A friend'} joined`, `Thanks for inviting them. You got ${INVITER_COINS} coins and the Buddy blook.`, 'buddy');
     } catch { /* claimed on another device */ }
   }
 }
@@ -87,7 +87,7 @@ export function inviteCard({ compact = false } = {}) {
     h('div', { class: 'grow' },
       h('b', {}, 'Invite friends, get rewards'),
       h('small', {}, signedIn()
-        ? `Each friend who joins gives you ${INVITER_COINS} coins and the Buddy blook. They get ${NEW_FRIEND_COINS} coins too!`
+        ? `Each friend who joins gives you ${INVITER_COINS} coins and the Buddy blook. They get ${NEW_FRIEND_COINS} coins too.`
         : 'Share Quickzy with your friends. Sign in to earn rewards for every friend who joins.')),
     h('button', { class: 'btn btn-main', onclick: () => shareInvite() }, 'Invite'));
 }
@@ -100,7 +100,7 @@ export function inviteLinkCard() {
   copy.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(url); } catch { box.select(); document.execCommand && document.execCommand('copy'); }
     sfx('pick');
-    copy.textContent = 'Copied!';
+    copy.textContent = 'Copied';
     copy.classList.add('is-done');
     setTimeout(() => { copy.textContent = 'Copy link'; copy.classList.remove('is-done'); }, 1800);
   });

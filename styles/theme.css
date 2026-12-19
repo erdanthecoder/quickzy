@@ -1105,3 +1105,12 @@ html[data-event="wild"] .logo-word em { color: #b5532e; }
 /* first person: the sight sits dead centre; it closes up when you aim */
 .wr-cross.is-fp { top: 50%; }
 .wr-cross.is-ads { transform: scale(.55); opacity: .7; }
+.wr-pad .is-aim { background: rgba(255,255,255,.18); }
+.wr-pad .is-aim.is-on { background: rgba(255,205,31,.7); color: #1b1305; }
+/* touch: the speed lever moves to the left, under the money, out of the way of the action buttons */
+@media (pointer: coarse), (max-width: 820px) {
+  .wr-stage.is-3d .wr-drive { left: 12px; right: auto; top: 132px; }
+  .wr-stage.is-3d .wr-cab { flex-direction: row-reverse; align-items: center; }
+  .wr-stage.is-3d .wr-cab-lever { flex-direction: row; }
+  .wr-stage.is-3d .wr-cab-speed b { font-size: 24px; }
+}

@@ -79,7 +79,7 @@ export function openFeedback({ kind = 'idea', mode = '', title = 'Send feedback'
 /** After a game: a quick star rating, with room for a comment. */
 export function rateGameCard(mode, modeName) {
   const card = h('div', { class: 'fb-rate' });
-  const thanks = () => fill(card, h('p', { class: 'fb-thanks' }, icon('check', { size: 18 }), 'Thanks for rating!'));
+  const thanks = () => fill(card, h('p', { class: 'fb-thanks' }, icon('check', { size: 18 }), 'Thanks for your rating'));
   fill(card,
     h('b', {}, `How was ${modeName}?`),
     starPicker(0, async (v) => {

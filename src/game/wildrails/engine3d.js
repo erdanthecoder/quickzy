@@ -37,6 +37,8 @@ export function createWildRails3D(T, canvas, opts) {
     onHud = () => {}, onBase = () => {}, onDeath = () => {}, onToast = () => {}, onBossDown = () => {},
     onHit = () => {}, onFeed = () => {}, onLooted = () => {}, onDamage = () => {}, onRespawn = () => {},
   } = opts;
+  // the owner check is read live: sign-in can finish after the ride has started
+  const canFly = () => Boolean(typeof admin === 'function' ? admin() : admin);
   const host = role !== 'guest';
   const coop = role !== 'solo';
   const W3 = makeWorld(T, canvas, { shadows: true });
@@ -110,7 +112,7 @@ export function createWildRails3D(T, canvas, opts) {
     if (k === 'g') dynamite();
     if (k === 'x') throttle(+1);
     if (k === 'z') throttle(-1);
-    if (k === 'v' && admin) toggleFly();
+    if (k === 'v' && canFly()) toggleFly();
     if (k === 't') setTrainCam(!trainCam);
     if (k === 'p') setView(!fp);
     if (k === ' ' && !me.fly) jump();
@@ -220,7 +222,7 @@ export function createWildRails3D(T, canvas, opts) {
     wildSfx('reload');
   }
   function toggleFly() {
-    if (!admin) return;
+    if (!canFly()) return;
     me.fly = !me.fly; me.onTrain = false; me.vy = 0;
     toast(me.fly ? 'Admin fly on: Space to rise, Q to sink' : 'Admin fly off');
   }

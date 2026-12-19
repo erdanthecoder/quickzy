@@ -103,7 +103,7 @@ export default function Languages() {
     const last = i === LEVELS.length - 1;
     fill(root, h('div', { class: 'lg-end' },
       h('div', { class: 'lg-end-stars' }, ...[1, 2, 3].map((k) => h('i', { class: k <= got ? 'is-on' : '', style: { '--k': k } }, icon('star', { size: 22, cls: k <= got ? 'is-fill' : '' })))),
-      h('h1', {}, got === 3 ? 'Perfect!' : got ? 'Level complete!' : 'So close!'),
+      h('h1', {}, got === 3 ? 'Perfect score' : got ? 'Level complete' : 'Not passed yet'),
       h('p', {}, res.score !== undefined ? `You got ${res.score} right. ${got < 3 ? `${LEVELS[i].target[Math.min(2, got)]} for ${got + 1} star${got ? 's' : ''}.` : ''}` : res.mistakes ? `${res.mistakes} mistake${res.mistakes === 1 ? '' : 's'}. ${got < 3 ? 'No mistakes for three stars.' : ''}` : 'No mistakes at all!'),
       h('div', { class: 'lg-end-btns' },
         h('button', { class: 'btn btn-lg', onclick: () => play(i) }, icon('shuffle', { size: 18 }), 'Play again'),

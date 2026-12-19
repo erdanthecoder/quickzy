@@ -100,7 +100,7 @@ export default async function Play({ params }) {
           if (navigator.vibrate) navigator.vibrate(20);
           draw();
         },
-      }, h('span', { class: 'pow-glyph' }, pw.glyph), h('small', {}, on ? 'On!' : isUsed ? 'Used' : pw.name));
+      }, h('span', { class: 'pow-glyph' }, pw.glyph), h('small', {}, on ? 'On' : isUsed ? 'Used' : pw.name));
     }));
     draw();
     return bar;
@@ -118,7 +118,7 @@ export default async function Play({ params }) {
   function lobby() {
     const b = blook(mine.blook);
     b.classList.add('bob');
-    screen('is-lobby', b, h('h1', {}, 'You’re in!'), h('div', { class: 'lobby-team' }, myTeam() ? teamBadge(myTeam()) : null), h('p', {}, 'See your name on the big screen?'),
+    screen('is-lobby', b, h('h1', {}, 'You’re in'), h('div', { class: 'lobby-team' }, myTeam() ? teamBadge(myTeam()) : null), h('p', {}, 'See your name on the big screen?'),
       h('p', { class: 'muted-light small' }, 'The game starts when the host is ready.'),
       h('div', { class: 'dots' }, h('i'), h('i'), h('i')));
   }
@@ -184,7 +184,7 @@ export default async function Play({ params }) {
       const moved = r.pr ? r.pr - r.r : 0;
       screen(`is-verdict ${r.poll ? 'is-poll' : r.ok ? 'is-ok' : 'is-bad'}`, v,
         r.ok && r.ms ? h('p', { class: 'answer-time' }, `Answered in ${(r.ms / 1000).toFixed(1)} s`) : null,
-        r.x2 ? h('span', { class: 'pill pow-pill is-x2' }, '×2 Double points!') : null,
+        r.x2 ? h('span', { class: 'pill pow-pill is-x2' }, 'Double points') : null,
         r.sv ? h('span', { class: 'pill pow-pill is-shield' }, '\u{1F6E1}\uFE0F Shield kept your streak') : null,
         h('p', { class: 'rank-line' }, `You’re in ${ordinal(r.r)} place`),
         moved > 0 ? h('span', { class: 'pill pill-zing rank-move' }, `Up ${moved} place${moved === 1 ? '' : 's'}`) : null,
@@ -199,7 +199,7 @@ export default async function Play({ params }) {
       screen('is-board', h('p', { class: 'muted-light' }, 'Leaderboard'),
         h('div', { class: 'big-rank' }, typeof r.r === 'number' ? ordinal(r.r) : '–'),
         h('p', {}, `${Number(r.s || 0).toLocaleString()} points`),
-        r.r === 1 ? h('p', { class: 'pill pill-zing' }, 'You’re in the lead') : h('p', { class: 'muted-light' }, 'Keep going!'),
+        r.r === 1 ? h('p', { class: 'pill pill-zing' }, 'You’re in the lead') : h('p', { class: 'muted-light' }, 'Keep going'),
         myTeam() ? h('p', { class: 'team-line', style: { background: myTeam().colour } }, `${myTeam().name}: ${ordinal(teamRank())} of ${teams.s.length} teams`) : null);
     }
   }
@@ -263,7 +263,7 @@ export default async function Play({ params }) {
         fill(reward,
           h('div', { class: 'row', style: { justifyContent: 'center', gap: '10px' } },
             h('span', { class: 'pill pill-zing' }, `+${r.xp} XP`), h('span', { class: 'pill pill-zing' }, `+${r.coins} coins`), r.raid ? h('span', { class: 'pill pill-zing' }, `+${r.raid} from zombies`) : null),
-          r.levelUp ? h('h2', { class: 'level-up' }, `Level ${r.levelUp}!`) : null,
+          r.levelUp ? h('h2', { class: 'level-up' }, `Level ${r.levelUp} reached`) : null,
           h('div', { class: 'xp-bar' }, h('i', { style: { width: `${Math.round(info.frac * 100)}%` } })),
           h('a', { class: 'btn btn-sm', href: '/blooks' }, 'Open boxes'));
         if (r.levelUp) { sfx('checkpoint'); celebrate(['#6b4cff', '#a560ff', '#ffcd1f', '#ffffff']); }
@@ -286,17 +286,17 @@ export default async function Play({ params }) {
       const { modal } = await import('../ui/kit.js');
       modal((close) => [h('div', { class: 'stack center', style: { gap: '10px', textAlign: 'center' } },
         h('span', { class: 'ach-medal', style: { '--c': '#ffd34d', width: '84px', height: '84px', margin: '0 auto' } }, icon('trophy', { size: 40 })),
-        h('h2', {}, 'New badge: Played with Erdan!'),
+        h('h2', {}, 'New badge: Played with Erdan'),
         h('p', { class: 'muted', style: { margin: 0 } }, 'You played a game hosted by the founder of Quickzy. It shows on your profile now.'),
-        h('button', { class: 'btn btn-main btn-block', onclick: () => close() }, 'Awesome!'))]);
+        h('button', { class: 'btn btn-main btn-block', onclick: () => close() }, 'Continue'))]);
     }).catch(() => {});
     import('../services/invite.js').then((m) => fill(inviteSlot, m.inviteCard({ compact: true }))).catch(() => {});
     screen('is-end',
       h('p', { class: 'muted-light' }, 'Game over'),
       myTeam() ? h('div', { class: 'team-badge', style: { background: myTeam().colour } }, blook(myTeam().blook, 44),
-        h('div', {}, h('small', {}, teamWon ? 'Your team won!' : `Your team came ${ordinal(teamRank())}`), h('b', {}, myTeam().name))) : null,
+        h('div', {}, h('small', {}, teamWon ? 'Your team won' : `Your team came ${ordinal(teamRank())}`), h('b', {}, myTeam().name))) : null,
       mineRow ? h('div', { class: 'big-rank' }, ordinal(mineRow.r)) : null,
-      mineRow ? h('p', {}, `${mineRow.s.toLocaleString()} points, ${mineRow.c} right of ${mineRow.a}`) : h('p', {}, 'Thanks for playing!'),
+      mineRow ? h('p', {}, `${mineRow.s.toLocaleString()} points, ${mineRow.c} right of ${mineRow.a}`) : h('p', {}, 'Thanks for playing'),
       mineRow && mineRow.x ? h('p', { class: 'muted-light' }, mineRow.x) : null,
       h('ol', { class: 'mini-podium' }, ...top.map((r) => h('li', { class: r.u === uid ? 'is-me' : '' }, blook(r.b), h('b', {}, r.n), h('span', {}, r.s.toLocaleString())))),
       reward,
