@@ -73,18 +73,20 @@ function film(len, label, build, fallback) {
     window.addEventListener('keydown', key);
     skip.addEventListener('click', finish);
     window.__quickzyCutscene = { skip: finish, time: () => k.t, label, three: true };
+    const rec = window.__quickzyCapture;   // a frame-by-frame recording steps the film itself
     function frame(now) {
-      raf = requestAnimationFrame(frame);
+      if (!rec) raf = requestAnimationFrame(frame);
       if (!t0) t0 = now;
       const prev = k.t;
-      k.t = (now - t0) / 1000;
+      k.t = rec ? prev + 1 / rec.fps : (now - t0) / 1000;
+      if (rec) rec.t += 1 / rec.fps;
       k.dt = Math.min(0.05, k.t - prev);
       try { render(k); } catch (e) { console.warn('film', e); }
       W.stepFx(k.dt);
       W.render();
       if (k.t > len) finish();
     }
-    raf = requestAnimationFrame(frame);
+    if (rec) rec.step = () => { if (!done) frame(0); }; else raf = requestAnimationFrame(frame);
   })).catch(() => fallback());
 }
 
@@ -139,8 +141,12 @@ const place = (c, x, y, z, ry = 0) => { c.group.position.set(x, y, z); c.group.r
 function shoot(k, from, to, look, lookTo, t) {
   const { T, W } = k;
   const e = ease(clamp(t, 0, 1));
-  W.camera.position.set(lerp(from[0], to[0], e), lerp(from[1], to[1], e), lerp(from[2], to[2], e));
-  W.camera.lookAt(new T.Vector3(lerp(look[0], lookTo[0], e), lerp(look[1], lookTo[1], e), lerp(look[2], lookTo[2], e)));
+  // a hand-held feel: slow drift on a few out-of-step waves, never a dead-still camera
+  const q = k.t, hand = k.steady ? 0.3 : 1;
+  const dx = (Math.sin(q * 0.9) * 0.05 + Math.sin(q * 2.3 + 1) * 0.02) * hand;
+  const dy = (Math.sin(q * 1.3 + 2) * 0.04 + Math.sin(q * 3.1) * 0.012) * hand;
+  W.camera.position.set(lerp(from[0], to[0], e) + dx, lerp(from[1], to[1], e) + dy, lerp(from[2], to[2], e) + dx * 0.5);
+  W.camera.lookAt(new T.Vector3(lerp(look[0], lookTo[0], e) + dx * 0.4, lerp(look[1], lookTo[1], e) + dy * 0.5, lerp(look[2], lookTo[2], e)));
 }
 function title(k, big, sub, a) {
   if (!k.titleEl) { k.titleEl = h('div', { class: 'wrc3-title' }, h('b', {}, big), sub ? h('small', {}, sub) : null); k.over.append(k.titleEl); }
@@ -156,9 +162,10 @@ export function playWildIntro({ face = 'cowboy' } = {}) {
     const { T, W } = k;
     const MX = HAVEN + 70;
     W.update(MX, [], true); W.update(HAVEN, [], true);
-    const house = mansion(T, W, MX, 22);
-    const gold = [goldPile(T, W, MX - 3, 14), goldPile(T, W, MX + 2.5, 14.5, 10), goldPile(T, W, MX + 0.5, 12.6, 8)];
-    const baron = place(makeChar(T, 'baron'), MX, 0, 15.6, 0);
+    // the mansion stands behind the Baron, its porch facing the line and the camera
+    const house = mansion(T, W, MX, 27.5); house.rotation.y = Math.PI;
+    const gold = [goldPile(T, W, MX - 3, 13.4), goldPile(T, W, MX + 2.5, 13.8, 10), goldPile(T, W, MX + 0.5, 12, 8)];
+    const baron = place(makeChar(T, 'baron'), MX, 0, 15.6, Math.PI);
     W.scene.add(baron.group);
     const wolf = makeWolfAt(k, MX, 15.6);
     wolf.group.visible = false;
@@ -176,9 +183,10 @@ export function playWildIntro({ face = 'cowboy' } = {}) {
       if (t < 6) {
         k.caption('Haven, the end of the line. Baron Ashford owned all of it.');
         W.setSky(new T.Vector3(MX, 0, 15), 0.55, 0.85);
-        shoot(k, [MX + 14, 3, 34], [MX + 5, 2.2, 24], [MX, 2, 16], [MX, 1.8, 15], seg(t, 0, 6));
+        k.light(MX + 2, 3.2, 9, 18, 0xffc890);
+        shoot(k, [MX - 7, 1.8, 4.5], [MX - 2.2, 1.6, 9.2], [MX - 1, 1.4, 15], [MX, 1.55, 15.6], seg(t, 0, 6));
         baron.pose({ walk: t * 2, wave: seg(t, 3, 6) > 0 ? t : 0 });
-        baron.group.rotation.y = Math.sin(t) * 0.3;
+        baron.group.rotation.y = Math.PI + Math.sin(t * 0.7) * 0.35;
         for (const g of gold) g.rotation.y = 0;
       } else if (t < 12) {
         // 6 – 12: the dead come and carry the gold away
@@ -186,17 +194,17 @@ export function playWildIntro({ face = 'cowboy' } = {}) {
         k.at(8.5, 'grab', () => { gold.forEach((g) => { g.visible = false; }); wildSfx('sting'); });
         k.caption(t < 8.5 ? 'Until the night the dead came for his gold.' : 'They took every last bar.');
         W.setSky(new T.Vector3(MX, 0, 15), 0.12, 0.95);
-        k.light(MX - 6, 4, 9, 60, 0xffb070);
-        shoot(k, [MX - 18, 1.4, 8], [MX - 10, 2.2, 4], [MX, 1, 12], [MX + 6, 1.4, 10], seg(t, 6, 12));
+        k.light(MX, 3.4, 19, 32, 0xffb070);   // lamplight from the porch
+        shoot(k, [MX + 13, 2.6, 1.5], [MX + 9, 2.1, 4.5], [MX - 8, 1.2, 10], [MX - 1, 1.2, 12], seg(t, 6, 12));
         dead.forEach((z, i) => {
           const p = seg(t, 6 + i * 0.2, 8.5);
           const back = seg(t, 8.6, 12);
-          z.group.position.set(lerp(MX - 30 + i * 3, MX - 3 + i, p) + back * 30, 0, lerp(2 + (i % 3) * 2, 12 + (i % 2), p) - back * 6);
+          z.group.position.set(lerp(MX - 30 + i * 3, MX - 3 + i, p) - back * 30, 0, lerp(2 + (i % 3) * 2, 12 + (i % 2), p) - back * 6);
           z.group.rotation.y = back > 0 ? -Math.PI / 2 : Math.PI / 2 * 0.6;
           z.pose({ walk: t * 5 + i, moving: 1 });
           z.hold(back > 0 ? 'gold' : null);
         });
-        baron.group.rotation.y = -0.8;
+        baron.group.rotation.y = -Math.PI / 2 + 0.5;
         baron.pose({ swing: Math.abs(Math.sin(t * 4)) * seg(t, 8.5, 9) });
       } else if (t < 18) {
         // 12 – 18: the full moon, and the change
@@ -204,17 +212,17 @@ export function playWildIntro({ face = 'cowboy' } = {}) {
         k.at(15, 'change', () => { k.flash(1); wildSfx('thunder'); wildSfx('howl'); baron.group.visible = false; wolf.group.visible = true; W.boom(new T.Vector3(MX, 0.5, 15.6)); });
         k.caption(t < 15 ? 'Under the full moon, something in him changed…' : 'The Werewolf Baron.', t < 15 ? 'is-italic' : '');
         W.setSky(new T.Vector3(MX, 0, 15), 0, 0.9, 1);
-        k.light(MX + 1, 4, 20, t < 15 ? 30 : 70, t < 15 ? 0xc8d4ff : 0xff5a4a);
-        moon.position.set(MX - 60, 70, -40); moon.scale.setScalar(70);
+        k.light(MX + 1, 3.5, 11, t < 15 ? 30 : 60, t < 15 ? 0xc8d4ff : 0xff5a4a);
+        moon.position.set(MX + 30, 60, 140); moon.scale.setScalar(70);
         const p = seg(t, 12, 15);
         if (t < 15) {
-          shoot(k, [MX + 1, 1.2, 22], [MX + 0.5, 1.6, 20.2], [MX - 60, 70, -40], [MX, 2.6, 15.6], p);
-          baron.group.rotation.y = 0;
+          shoot(k, [MX + 1, 1.2, 9], [MX + 0.5, 1.6, 11.8], [MX + 30, 60, 140], [MX, 1.7, 15.6], p);
+          baron.group.rotation.y = Math.PI;
           baron.pose({ wave: t * 2, hurt: Math.max(0, Math.sin(t * 9)) * seg(t, 13.5, 15) });
           baron.group.scale.setScalar(1 + seg(t, 13.5, 15) * 0.2);
         } else {
-          shoot(k, [MX + 1, 1, 24], [MX + 3, 2, 22], [MX, 3.5, 15.6], [MX, 4.5, 15.6], seg(t, 15, 18));
-          wolf.group.rotation.y = 0.3;
+          shoot(k, [MX + 1, 1, 8.5], [MX + 3, 1.8, 10.5], [MX, 2.6, 15.6], [MX, 3.4, 15.6], seg(t, 15, 18));
+          wolf.group.rotation.y = Math.PI + 0.3;
           wolf.pose({ howl: seg(t, 15.2, 16) * (1 - seg(t, 17.4, 18)), walk: t });
         }
       } else if (t < 24) {

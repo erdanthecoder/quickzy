@@ -946,17 +946,27 @@ export function createWildRails3D(T, canvas, opts) {
       drawTrainCam(dt);
     } else {
       const tgt = v3(me.x, me.y + 1.6, me.z);
-      const dist = inside ? Math.min(cam.dist, 6) : cam.dist;
-      const pitch = inside ? Math.max(cam.pitch, 0.9) : cam.pitch;
+      // indoors: close over the shoulder at head height, not looking down from the rafters
+      const dist = inside ? Math.min(cam.dist, 3.6) : cam.dist;
+      const pitch = inside ? clamp(cam.pitch, 0.25, 0.5) : cam.pitch;
       const back = dist * Math.cos(pitch);
       const pos = tgt.clone().addScaledVector(f, -back).add(v3(0, dist * Math.sin(pitch) + 0.4, 0));
       pos.addScaledVector(v3(-f.z, 0, f.x), inside ? 0.3 : 0.9);
       const gy = floorAt(pos.x, pos.z) + 0.6;
       if (pos.y < gy) pos.y = gy;
-      camera.position.lerp(pos, Math.min(1, dt * 12));
-      if (camera.position.distanceTo(pos) > 30) camera.position.copy(pos);
+      if (inside) {   // keep the camera inside the room, under the ceiling, so walls never block it
+        for (let i = 0; i < 12 && !insideOf(inside.spot, pos.x, pos.z); i++) pos.lerp(tgt, 0.18);
+        pos.y = Math.min(pos.y, (inside.spot.hgt || 3.4) - 0.35);
+      }
+      // a soft follow: the camera eases after you and the aim point trails a little,
+      // like someone holding it, instead of being bolted to your back
+      const lookAt = tgt.clone().addScaledVector(f, inside ? 1.5 : 4);
+      const jump = camera.position.distanceTo(pos) > 30;
+      camera.position.lerp(pos, jump ? 1 : 1 - Math.exp(-dt * 7));
+      camLook.lerp(lookAt, jump || camLook.lengthSq() === 0 ? 1 : 1 - Math.exp(-dt * 10));
       if (shake > 0) camera.position.add(v3((Math.random() - 0.5) * shake * 0.4, (Math.random() - 0.5) * shake * 0.4, 0));
-      camera.lookAt(tgt.clone().addScaledVector(f, inside ? 1.5 : 4));
+      const sway = me.moving * 0.025;
+      camera.lookAt(camLook.x, camLook.y + Math.sin(me.walk * 2) * sway, camLook.z);
     }
     W3.setSky(v3(me.x, 0, me.z), flashT > 0 ? Math.max(light, flashT * 2) : light, phase, red);
     W3.stepFx(dt);
@@ -1048,9 +1058,12 @@ export function createWildRails3D(T, canvas, opts) {
     });
   }
 
+  const camLook = v3(0, 0, 0);
   function frame(t) {
-    raf = requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (t - (last || t)) / 1000);
+    const cap = window.__quickzyCapture;   // a frame-by-frame recording steps the game itself
+    if (!cap) raf = requestAnimationFrame(frame);
+    const dt = cap ? 1 / cap.fps : Math.min(0.05, (t - (last || t)) / 1000);
+    if (cap) cap.t += dt;
     last = t;
     if (!paused && !dead) step(dt);
     else if (coop && host && paused) { /* the world waits while the host shops */ }
@@ -1067,7 +1080,7 @@ export function createWildRails3D(T, canvas, opts) {
 
   return {
     three: true,
-    start() { raf = requestAnimationFrame(frame); },
+    start() { const cap = window.__quickzyCapture; if (cap) cap.step = () => frame(0); else raf = requestAnimationFrame(frame); },
     stop() {
       cancelAnimationFrame(raf); ro.disconnect();
       window.removeEventListener('keydown', down); window.removeEventListener('keyup', up);
