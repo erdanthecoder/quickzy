@@ -59,8 +59,9 @@ export function createWildRails3D(T, canvas, opts) {
   let fp = true; let fpPitch = -0.05; let ads = false;
   const vm = makeViewModel(T, 'you');
   scene.add(camera); camera.add(vm.group);
-  const FIREBOX = LOCO[0] + 1.1;   // where the furnace door is, along the train
-  const atFurnace = () => me.onTrain && me.lx > FIREBOX - 2.6 && me.lx < FIREBOX + 2.2;
+  const FIREBOX = LOCO[0] + 3.6;   // the firebox door, on the front wall of the cab
+  const CAB_END = LOCO[0] + 3.5;   // you can't walk into the boiler
+  const atFurnace = () => me.onTrain && me.lx > FIREBOX - 1.9;
   const lantern = new T.PointLight(0xffc46b, 0, 16, 1.7);
   scene.add(lantern);
 
@@ -607,7 +608,12 @@ export function createWildRails3D(T, canvas, opts) {
       if (keys.has('q') || (held.down && me.fly)) vy -= 1;
       me.y = clamp(me.y + vy * 10 * dt, 0, 60);
     } else if (me.onTrain) {
+      const lx0 = me.lx;
       me.lx += dir.x * sp * dt; me.lz += dir.z * sp * dt;
+      // the tender's gangway is narrow, the cab has walls, and the boiler is solid
+      const inTender = (x) => x > TENDER[0] && x < TENDER[1];
+      if (inTender(me.lx) && Math.abs(me.lz) > 0.42) { if (!inTender(lx0) && Math.abs(me.lz) > 0.9) me.lx = lx0; else me.lz = clamp(me.lz, -0.42, 0.42); }
+      if (me.lx > LOCO[0] - 0.1) { me.lz = clamp(me.lz, -1.22, 1.22); me.lx = Math.min(me.lx, CAB_END - 0.25); }
       const offEnd = me.lx < 0.2 || me.lx > LEN - 0.2;
       const offSide = Math.abs(me.lz) > 1.3;
       if (offEnd || offSide) {
@@ -778,6 +784,8 @@ export function createWildRails3D(T, canvas, opts) {
           z.lx += dx * k; z.lz = clamp(z.lz + dz * k, -1.3, 1.3); z.ry = Math.atan2(dx, dz); z.walk += dt * speed * 3;
         } else if (Math.random() < dt * 0.5) { z.onTrain = false; z.z = Math.sign(z.lz || 1) * 2.4; z.y = 0; }
         z.lx = clamp(z.lx, 0.3, LEN - 0.3);
+        if (z.lx > TENDER[0] && z.lx < TENDER[1]) z.lz = clamp(z.lz, -0.42, 0.42);
+        if (z.lx > LOCO[0] - 0.1) { z.lx = Math.min(z.lx, CAB_END - 0.25); z.lz = clamp(z.lz, -1.22, 1.22); }
         if (z.onTrain) { z.x = train.x + z.lx; z.z = z.lz; z.y = DECK; }
       } else {
         if (tgt && best < aggro) {

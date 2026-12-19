@@ -884,15 +884,34 @@ export function makeTrain(T, M) {
   // crates on the flat car
   add(box(1, 0.9, 1, M.wood), 1.2, DECK + 0.45, 0.8); add(box(0.8, 0.7, 0.8, M.wood), 1.2, DECK + 1.25, 0.8);
   // the tender with its coal
-  add(box(5.6, 1.7, 2.7, black), 14.4, DECK + 0.6, 0);
-  add(box(5.2, 0.5, 2.3, M.coal), 14.4, DECK + 1.6, 0);
-  for (let i = 0; i < 8; i++) add(new T.Mesh(new T.DodecahedronGeometry(0.35, 0), M.coal), 12.4 + i * 0.55, DECK + 1.9 + (i % 2) * 0.15, (i % 3 - 1) * 0.6);
+  // two coal bunkers with a gangway between them, so you can walk through to the cab
+  add(box(5.6, 0.3, 2.7, black), 14.4, DECK - 0.1, 0);
+  for (const z of [-0.92, 0.92]) {
+    add(box(5.6, 1.7, 0.86, black), 14.4, DECK + 0.6, z);
+    add(box(5.2, 0.4, 0.7, M.coal), 14.4, DECK + 1.55, z);
+    for (let i = 0; i < 6; i++) add(new T.Mesh(new T.DodecahedronGeometry(0.3, 0), M.coal), 12.3 + i * 0.8, DECK + 1.85 + (i % 2) * 0.12, z + ((i % 3) - 1) * 0.15);
+  }
   for (const x of [12.8, 16]) wheel(x, 0.45);
   // the locomotive: cab, boiler, smokestack, dome, bell and cow catcher
   add(box(13.2, 0.4, 2.6, black), 24.4, DECK - 0.3, 0);
-  add(box(3.6, 2.8, 2.9, red), 19.8, DECK + 1.4, 0);
+  // the cab: open at the back, a lower wall and windows down each side, the boiler's backhead in front
+  add(box(3.6, 0.12, 2.8, M.wood), 19.8, DECK - 0.04, 0);
+  for (const z of [-1.4, 1.4]) {
+    add(box(3.6, 1.15, 0.1, red), 19.8, DECK + 0.58, z);
+    for (const x of [18.1, 19.8, 21.5]) add(box(0.14, 1.7, 0.12, red), x, DECK + 2, z);
+    add(box(3.6, 0.2, 0.12, red), 19.8, DECK + 2.75, z);
+  }
+  add(box(0.15, 2.85, 2.9, red), 21.62, DECK + 1.4, 0);
   add(box(4, 0.25, 3.3, black), 19.8, DECK + 2.95, 0);
-  for (const z of [-1.46, 1.46]) { const wm = box(1.2, 0.9, 0.05, M.glassLit); add(wm, 19.8, DECK + 1.9, z); }
+  add(box(0.12, 1.6, 2.2, black), 21.5, DECK + 0.95, 0);
+  // the firebox door, glowing
+  const fireMat = new T.MeshBasicMaterial({ color: 0xff7a1e });
+  const fire = new T.Mesh(new T.PlaneGeometry(0.7, 0.5), fireMat); fire.rotation.y = -Math.PI / 2; add(fire, 21.42, DECK + 0.7, 0);
+  add(box(0.06, 0.08, 0.86, M.brass), 21.42, DECK + 0.99, 0);
+  add(box(0.06, 0.08, 0.86, M.brass), 21.42, DECK + 0.41, 0);
+  // gauges and the regulator lever
+  for (const z of [-0.45, 0.45]) { const gg = new T.Mesh(new T.CylinderGeometry(0.15, 0.15, 0.05, 16), M.brass); gg.rotation.z = Math.PI / 2; add(gg, 21.42, DECK + 1.95, z); }
+  const lever = box(0.08, 0.7, 0.08, M.brass); lever.position.set(21.2, DECK + 1.35, 0.85); lever.geometry.translate(0, 0.3, 0); g.add(lever);
   const boiler = new T.Mesh(new T.CylinderGeometry(1.05, 1.05, 9, 24), black);
   boiler.rotation.z = Math.PI / 2; add(boiler, 26, DECK + 1.15, 0);
   for (let i = 0; i < 4; i++) { const band = new T.Mesh(new T.CylinderGeometry(1.08, 1.08, 0.12, 24), M.brass); band.rotation.z = Math.PI / 2; add(band, 22.5 + i * 2.6, DECK + 1.15, 0); }
@@ -920,6 +939,8 @@ export function makeTrain(T, M) {
     stackTop: new T.Vector3(28.6, DECK + 4.1, 0),
     update(v, dt, night) {
       turn += v * dt;
+      fireMat.color.setHSL(0.07 + Math.random() * 0.02, 1, 0.45 + Math.random() * 0.12);
+      lever.rotation.z = -0.15 - Math.min(1, v / 40) * 0.7;
       for (const w of wheels) w.w.rotation.y = -turn / w.r;
       rods.forEach((r, i) => { r.position.y = 1.2 + Math.sin(turn / 0.85 + i * Math.PI / 2) * 0.32; r.position.x = 24.3 + Math.cos(turn / 0.85 + i * Math.PI / 2) * 0.32; });
       head.intensity = night * 260; cab.intensity = 4 + night * 14 + Math.random() * 2;
