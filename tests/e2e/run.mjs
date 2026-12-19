@@ -897,7 +897,7 @@ if (which === 'account' || which === 'all') {
   await host.click('.fc button:has-text("Try again")');
   await host.waitForSelector('.letter', { timeout: 10000 }).catch(() => fail('fake checkout: paying should show the Pro letter'));
   await host.screenshot({ path: `${SHOTS}/fake-checkout-letter.png` });
-  await host.click('.letter button:has-text("Thank you")');
+  await host.click('.letter button:has-text("Done")');
   await host.waitForSelector('button:has-text("Stop test Pro")', { timeout: 10000 }).catch(() => fail('fake checkout: test Pro should be on'));
   await host.click('button:has-text("Stop test Pro")');
   await host.waitForSelector('button:has-text("Start my free week")', { timeout: 10000 });
