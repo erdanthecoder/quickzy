@@ -1067,3 +1067,37 @@ a.app-on-card:hover { transform: translateY(-3px); box-shadow: 0 16px 34px -12px
 .wr-medal b svg { width: 58%; height: 58%; }
 .nav-wr, .streak-chip, .daily-day, .daily-flame, .pz-bake-fire, .th-loot, .cf-icon, .wl-emoji, .solo-mode-ic, .act-card-ic, .act-daily-ic, .act-ready-ic, .boss-face { display: inline-flex; align-items: center; justify-content: center; }
 .streak-chip .icon, .daily-flame .icon, .daily-day .icon, .pz-bake-fire .icon { color: #ff7a1a; }
+
+/* ---------------------------------------------------------- Wild Rails event dress
+   While the event runs the site sits under a dusk sky over a desert line:
+   mesas, telegraph poles and a steam train in silhouette along the bottom. */
+html[data-event="wild"] { background: var(--bg); }
+html[data-event="wild"] body { background: transparent; position: relative; }
+html[data-event="wild"] body::before {
+  content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(circle at 84% 12%, rgba(255, 120, 70, 0.22), transparent 22%),
+    linear-gradient(180deg, #f7e7d2 0%, #f3e9df 38%, var(--bg) 70%);
+}
+html[data-event="wild"] body::after {
+  content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: 170px; z-index: -1; pointer-events: none; opacity: 0.12; filter: sepia(1) saturate(2.2) hue-rotate(-12deg);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 190' preserveAspectRatio='none'%3E%3Cpath d='M0 120 L80 120 L95 86 L190 86 L205 120 L420 126 L470 96 L520 96 L560 128 L800 124 L840 70 L930 70 L960 124 L1200 120 V190 H0Z' fill='%233a1d12'/%3E%3Cpath d='M0 160 H1200 V190 H0Z' fill='%232a140c'/%3E%3Cg fill='%232a140c'%3E%3Crect x='140' y='100' width='4' height='60'/%3E%3Crect x='128' y='106' width='28' height='3'/%3E%3Crect x='440' y='100' width='4' height='60'/%3E%3Crect x='428' y='106' width='28' height='3'/%3E%3Crect x='740' y='100' width='4' height='60'/%3E%3Crect x='728' y='106' width='28' height='3'/%3E%3Crect x='1040' y='100' width='4' height='60'/%3E%3Crect x='1028' y='106' width='28' height='3'/%3E%3Cpath d='M600 156 h150 v-30 h-20 v-22 h-14 v22 h-36 v-16 h-50 v16 h-30 Z'/%3E%3Cpath d='M480 156 h110 v-26 h-110Z'/%3E%3Cpath d='M370 156 h100 v-26 h-100Z'/%3E%3Ccircle cx='620' cy='160' r='8'/%3E%3Ccircle cx='650' cy='160' r='8'/%3E%3Ccircle cx='700' cy='160' r='10'/%3E%3Ccircle cx='730' cy='160' r='10'/%3E%3Ccircle cx='500' cy='160' r='7'/%3E%3Ccircle cx='570' cy='160' r='7'/%3E%3Ccircle cx='390' cy='160' r='7'/%3E%3Ccircle cx='450' cy='160' r='7'/%3E%3Cpath d='M318 118 c-4 0 -4 -8 0 -8 v-14 c0 -5 8 -5 8 0 v20 h6 v-10 c0-4 6-4 6 0 v14 h-14 v34 h-6Z'/%3E%3Cpath d='M1110 122 c-4 0 -4 -8 0 -8 v-14 c0 -5 8 -5 8 0 v20 h6 v-10 c0-4 6-4 6 0 v14 h-14 v30 h-6Z'/%3E%3C/g%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
+}
+html[data-event="wild"][data-theme="dark"] body::before {
+  background:
+    radial-gradient(circle at 84% 12%, rgba(210, 60, 40, 0.28), transparent 20%),
+    linear-gradient(180deg, #24121a 0%, #1b1018 40%, var(--bg) 75%);
+}
+html[data-event="wild"][data-theme="dark"] body::after { opacity: 0.5; filter: brightness(0.6); }
+html[data-event="wild"] .logo-word em { color: #b5532e; }
+
+/* What's new: a plain list of what changed, under a Wild Rails header */
+.wn-kicker { display: block; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
+.wn-sub { margin: 0; font-weight: 700; opacity: .9; }
+.wn-list { max-height: min(48vh, 420px); overflow: auto; }
+.wn-list li small { display: block; line-height: 1.45; }
+.wn.is-wild .wn-hero { background: linear-gradient(160deg, #3b1c2a 0%, #7a2f1d 70%, #2a140c 100%); position: relative; overflow: hidden; }
+.wn.is-wild .wn-hero::after { content: ''; position: absolute; right: -30px; top: -30px; width: 130px; height: 130px; border-radius: 50%; background: radial-gradient(circle, rgba(255,110,70,.55), transparent 65%); }
+.wn.is-wild .wn-hero h2 { font-family: 'Rye', 'Rubik', serif; letter-spacing: .02em; }
+.wn.is-wild .wn-list li { background: #f7efe4; }
+:root[data-theme="dark"] .wn.is-wild .wn-list li { background: #241a1a; }

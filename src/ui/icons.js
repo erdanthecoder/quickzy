@@ -153,8 +153,9 @@ function ringPart(cx, cy, r1, r2, a0, a1) {
 
 /** The Quickzy mark (1.2): a Q whose ring is the four answer colours and
  *  whose tail is a lightning bolt, on a night-violet tile. */
-export function logoSVG(id = 'q') {
+export function logoSVG(id = 'q', theme = '') {
   const cx = 29; const cy = 28;
+  if (theme === 'wild') return wildLogoSVG(id, cx, cy);
   const cols = ['#ff4772', '#2f9bff', '#ffcd1f', '#12c9a6'];
   const ring = [180, 270, 0, 90].map((a, i) => `<path d="${ringPart(cx, cy, 9, 19.5, a + 4, a + 86)}" fill="${cols[i]}"/>`).join('');
   return `<defs><linearGradient id="${id}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a24a8"/><stop offset="1" stop-color="#17133f"/></linearGradient>`
@@ -167,10 +168,27 @@ export function logoSVG(id = 'q') {
     + `<path d="M52 7.5 l1.7 4.3 4.3 1.7 -4.3 1.7 -1.7 4.3 -1.7 -4.3 -4.3 -1.7 4.3 -1.7 Z" fill="#ffe45c"/>`;
 }
 
+/** The same Q, ring and lightning tail, dressed for Wild Rails: rust, brass and bone
+ *  on a night sky with a blood moon, and a sheriff's star for the sparkle. */
+function wildLogoSVG(id, cx, cy) {
+  const cols = ['#c2452d', '#d9923f', '#e9c46a', '#8fb3a6'];
+  const ring = [180, 270, 0, 90].map((a, i) => `<path d="${ringPart(cx, cy, 9, 19.5, a + 4, a + 86)}" fill="${cols[i]}"/>`).join('');
+  const star = Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 2.2 : 5.2; const a = -Math.PI / 2 + i * Math.PI / 5; return `${(52 + Math.cos(a) * r).toFixed(2)},${(12.5 + Math.sin(a) * r).toFixed(2)}`; }).join(' ');
+  return `<defs><linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b1c2a"/><stop offset=".65" stop-color="#7a2f1d"/><stop offset="1" stop-color="#2a140c"/></linearGradient>`
+    + `<radialGradient id="${id}b" cx=".22" cy=".2" r=".5"><stop offset="0" stop-color="#ff6a3d" stop-opacity=".85"/><stop offset="1" stop-color="#ff6a3d" stop-opacity="0"/></radialGradient></defs>`
+    + `<rect x="2" y="5" width="60" height="57" rx="17" fill="#160a06"/>`
+    + `<rect x="2" y="2" width="60" height="57" rx="17" fill="url(#${id}a)"/>`
+    + `<rect x="2" y="2" width="60" height="57" rx="17" fill="url(#${id}b)"/>`
+    + `<path d="M2 50 Q14 44 22 49 T44 47 T62 49 V42 Q62 59 45 59 H19 Q2 59 2 42 Z" fill="#1c0e08" opacity=".7"/>`
+    + ring
+    + `<path d="M36 35 L52 33 L44.5 42.5 L57 42 L35 62 L41.5 47.5 L32.5 48 Z" fill="#f1e2c2" stroke="#1c0e08" stroke-width="2.6" stroke-linejoin="round"/>`
+    + `<polygon points="${star}" fill="#e9c46a" stroke="#1c0e08" stroke-width="1"/>`;
+}
+
 export function logo() {
   const n = ++logoSeq;
   const mark = svg('svg', { viewBox: '0 0 64 64', class: 'logo-mark', 'aria-hidden': 'true' });
-  mark.innerHTML = logoSVG(`lg${n}`);
+  mark.innerHTML = logoSVG(`lg${n}`, globalThis.document?.documentElement?.dataset.event || '');
   return mark;
 }
 

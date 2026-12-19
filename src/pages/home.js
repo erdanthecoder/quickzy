@@ -108,7 +108,8 @@ export default async function Home() {
   return h('div', { class: 'page wide hx' },
     me ? dashboard() : h('section', { class: 'hx-hero' },
       floaters(),
-      newest ? h('a', { class: 'hx-news', href: '/discover' }, h('b', {}, 'New'), `${newest.name} is here`, icon('arrowRight', { size: 15 })) : null,
+      wildOpen() ? h('a', { class: 'hx-news', href: '/wildrails' }, h('b', {}, 'Event'), `Wild Rails: ${wildDaysLeft()} days left`, icon('arrowRight', { size: 15 }))
+        : newest ? h('a', { class: 'hx-news', href: '/discover' }, h('b', {}, 'New'), `${newest.name} is here`, icon('arrowRight', { size: 15 })) : null,
       h('h1', { class: 'hx-title' }, 'Turn any quiz into a ', h('span', { class: 'hx-mark' }, 'game'), ' the whole room plays.'),
       h('p', { class: 'hx-lede' }, 'Write your questions. Quickzy turns them into a race, a snowball fight or a Grand Prix on the big screen, and everyone joins from their phone with a PIN.'),
       ticket(),

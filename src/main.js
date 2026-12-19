@@ -322,6 +322,8 @@ onRoute(async (match, mod, query, keep) => {
 /* --------------------------------------------------------------- start */
 
 async function boot() {
+  // while Wild Rails runs, the whole site wears its colours (logo, background)
+  if (wildOpen()) document.documentElement.dataset.event = 'wild';
   session.setPrefs({});
   // remember who invited this visitor right away: someone who taps "Sign up"
   // before the rest of the page has loaded must still get their gift
