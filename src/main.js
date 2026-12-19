@@ -99,7 +99,7 @@ function moreMenu(path, close, { phone = false } = {}) {
   return [
     h('div', { class: 'nav-groups' },
       group('Play',
-        wildOpen() ? item('/wildrails', 'Wild Rails', h('span', { class: 'nav-wr' }, '🚂'), `Limited event, ${wildDaysLeft()} days left`) : null,
+        wildOpen() ? item('/wildrails', 'Wild Rails', h('span', { class: 'nav-wr' }, icon('train', { size: 18 })), `Limited event, ${wildDaysLeft()} days left`) : null,
         item('/activities', 'Activities', icon('bolt', { size: 18 }), '8 quick games and a daily challenge'),
         item('/languages', 'Languages of the World', icon('globe', { size: 18 }), '16 levels to play, even offline'),
         phone && signed ? item('/blooks', 'Blooks', icon('star', { size: 18 }), 'Open boxes, collect blooks') : null,
@@ -161,7 +161,7 @@ function sidebar(path) {
 /** The daily streak flame, next to your name. */
 function streakChip(profile) {
   const n = Number(profile.streak) || 0;
-  return n > 0 ? h('span', { class: 'streak-chip', title: `${n}-day streak` }, '🔥', String(n)) : null;
+  return n > 0 ? h('span', { class: 'streak-chip', title: `${n}-day streak` }, icon('flame', { size: 16 }), String(n)) : null;
 }
 
 /** (phones use the same top bar now) */

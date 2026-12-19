@@ -12,6 +12,7 @@
 import { h, fill } from '../../ui/dom.js';
 import { blook, preloadBlooks } from '../../ui/blooks.js';
 import { sfx } from '../sound.js';
+import { icon } from '../../ui/icons.js';
 
 export const MAX_WALLS = 5;
 export const WALL_COST = 2;
@@ -76,7 +77,7 @@ export function createHost({ live, P, players, dirty }) {
           p.score += PTS.splat + (q === 2 ? PTS.bull : 0); e.splats += 1;
           send(p, { k: 'splat', who: o.name, u: o.uid, g: golden, b: q === 2 });
           send(o, { k: 'splatted', who: p.name, g: golden });
-          log(`${golden ? '🌟' : '❄️'} ${p.name} SPLATTED ${o.name}!`);
+          log(`${golden ? 'Golden: ' : ''}${p.name} splatted ${o.name}!`);
         }
       }
     },
@@ -92,7 +93,7 @@ export function createHost({ live, P, players, dirty }) {
 /* ================================================================ player */
 
 const snowflakes = (n) => h('div', { class: 'sb-snow', 'aria-hidden': 'true' },
-  ...Array.from({ length: n }, (_, i) => h('i', { style: { left: `${(i * 37) % 100}%`, animationDelay: `${-((i * 1.7) % 9)}s`, animationDuration: `${6 + (i % 5)}s`, fontSize: `${8 + (i % 4) * 4}px` } }, '❄')));
+  ...Array.from({ length: n }, (_, i) => h('i', { style: { left: `${(i * 37) % 100}%`, animationDelay: `${-((i * 1.7) % 9)}s`, animationDuration: `${6 + (i % 5)}s`, fontSize: `${8 + (i % 4) * 4}px` } }, '•')));
 
 const fortBlocks = (w, cls = '') => h('span', { class: `sb-fort ${cls}` },
   ...Array.from({ length: MAX_WALLS }, (_, i) => h('i', { class: i < w ? 'is-on' : '' })));
@@ -103,15 +104,15 @@ export function mountPlayer(game) {
   let forts = [];
   let lastEv = 0;
   let useGold = false;
-  game.grantText = (g) => (g === 'gold' ? '+3 ❄️ and a GOLDEN snowball! 🌟' : `+${g} snowballs ❄️`);
+  game.grantText = (g) => (g === 'gold' ? '+3 snowballs and a golden snowball' : `+${g} snowballs`);
 
   const ballsEl = h('b');
   const goldEl = h('b');
   const myFort = h('div', { class: 'sb-me' });
   const hint = h('p', { class: 'sb-hint' });
   const targets = h('div', { class: 'sb-targets' });
-  const answer = h('button', { class: 'cf-answer sb-answer' }, h('span', {}, '❄️'), 'Answer for snowballs');
-  const build = h('button', { class: 'sb-build' }, '🧱 Build a wall', h('small', {}, `${WALL_COST} ❄️`));
+  const answer = h('button', { class: 'cf-answer sb-answer' }, h('span', {}, icon('snow', { size: 22 })), 'Answer for snowballs');
+  const build = h('button', { class: 'sb-build' }, 'Build a wall', h('small', {}, `${WALL_COST} snowballs`));
   const goldBtn = h('button', { class: 'sb-gold', hidden: true });
   const splatEl = h('div', { class: 'sb-splat', 'aria-hidden': 'true' });
   const root = h('div', { class: 'sb-root' }, snowflakes(26),
@@ -121,19 +122,19 @@ export function mountPlayer(game) {
   stage.append(root);
 
   const draw = () => {
-    ballsEl.textContent = `❄️ ${s.b}`;
-    goldEl.textContent = `🌟 ${s.g}`;
+    ballsEl.textContent = `Snowballs ${s.b}`;
+    goldEl.textContent = `Golden ${s.g}`;
     fill(myFort, h('small', {}, 'Your fort'), fortBlocks(s.w, 'is-mine'));
     build.disabled = s.b < WALL_COST || s.w >= MAX_WALLS;
-    build.firstChild.textContent = s.w >= MAX_WALLS ? '🧱 Fort is full' : '🧱 Build a wall';
+    build.firstChild.textContent = s.w >= MAX_WALLS ? 'Fort is full' : 'Build a wall';
     if (!s.g) useGold = false;
     goldBtn.hidden = !s.g;
     goldBtn.classList.toggle('is-on', useGold);
-    goldBtn.textContent = useGold ? '🌟 Golden snowball ready! Pick a target' : '🌟 Use a golden snowball';
+    goldBtn.textContent = useGold ? 'Golden snowball ready. Pick a target' : 'Use a golden snowball';
     const canThrow = s.b > 0 || (useGold && s.g > 0);
     hint.textContent = !s.b && !s.g ? 'Answer right to make snowballs!'
       : useGold ? 'A golden snowball flies over any fort. Who gets it?'
-        : 'Tap a rival to aim, tap again to throw. Hit the middle for a BULLSEYE 🎯';
+        : 'Tap a rival to aim, tap again to throw. Hit the middle for a bullseye.';
     if (aim) return;                                  // keep the swing steady while aiming
     const rivals = forts.filter((f) => f[0] !== uid);
     if (!rivals.length) { fill(targets, h('p', { class: 'sb-empty' }, 'Waiting for rivals…')); return; }
@@ -215,8 +216,8 @@ export function mountPlayer(game) {
     const ev = m && m.ev;
     if (ev && ev.n !== lastEv) {
       lastEv = ev.n;
-      if (ev.k === 'splat') { game.flash(`${ev.b ? '🎯 BULLSEYE ' : ev.g ? '🌟 GOLDEN ' : ''}SPLAT! You got ${ev.who}! +${PTS.splat + (ev.b ? PTS.bull : 0)}`, 'is-ok'); sfx('boom'); }
-      if (ev.k === 'knock') { game.flash(ev.w > 1 ? `🎯 BULLSEYE! Two walls off ${ev.who}'s fort! +${PTS.knock * ev.w}` : `Knocked a wall off ${ev.who}'s fort! +${PTS.knock}`, 'is-ok'); sfx('bump'); }
+      if (ev.k === 'splat') { game.flash(`${ev.b ? 'Bullseye! ' : ev.g ? 'Golden! ' : ''}Splat! You got ${ev.who}! +${PTS.splat + (ev.b ? PTS.bull : 0)}`, 'is-ok'); sfx('boom'); }
+      if (ev.k === 'knock') { game.flash(ev.w > 1 ? `Bullseye! Two walls off ${ev.who}'s fort! +${PTS.knock * ev.w}` : `Knocked a wall off ${ev.who}'s fort! +${PTS.knock}`, 'is-ok'); sfx('bump'); }
       if (ev.k === 'miss') { game.flash(`Missed ${ev.who}! Stop the marker in the green.`, 'is-bad'); sfx('wrong'); }
       if (ev.k === 'knocked') { game.flash(ev.w > 1 ? `${ev.who} knocked TWO walls off your fort!` : `${ev.who} hit your fort!`, 'is-bad'); sfx('bump'); }
       if (ev.k === 'splatted') {
@@ -244,7 +245,7 @@ export function mountScreen(el, { ref, live, P }) {
   const feedEl = h('div', { class: 'th-feed' });
   let forts = new Map();
   el.append(h('div', { class: 'th-screen sb-screen' }, snowflakes(40),
-    h('h2', {}, h('img', { class: 'game-logo', src: '/assets/icon.svg', alt: '' }), '❄️ Snowball Fight ⛄'), list, feedEl));
+    h('h2', {}, h('img', { class: 'game-logo', src: '/assets/icon.svg', alt: '' }), 'Snowball Fight'), list, feedEl));
   const off = live && P ? live.on(P('snap'), (v) => {
     forts = new Map(((v && v.forts) || []).map((f) => [f[0], f[3]]));
     fill(feedEl, ...((v && v.feed) || []).map((t) => h('p', {}, t)));

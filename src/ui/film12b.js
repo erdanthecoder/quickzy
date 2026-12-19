@@ -123,7 +123,7 @@ export function playStory() {
       const dust = new T.Points(dustGeo, new T.PointsMaterial({ color: 0xfff5d6, size: 0.04, transparent: true, opacity: 0.7 })); room.add(dust);
       // little pictures: Zzz, phones and clapping hands
       const emojiTex = (ch) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.font = '96px system-ui, "Apple Color Emoji", "Segoe UI Emoji"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 64, 70); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; return tx; };
-      const zzzTex = emojiTex('💤'); const phoneTex = emojiTex('📱'); const clapTex = emojiTex('👏');
+      const zzzTex = emojiTex('Zzz'); const phoneTex = emojiTex('...'); const clapTex = emojiTex('!');
       // desks with kids (blooks on little stands so they can bounce and clap)
       const kids = [];
       KIDS.slice(0, 9).forEach((id, i) => {
@@ -204,7 +204,7 @@ export function playStory() {
               const right = i === 0 && k > 0.6;
               g.fillStyle = ['#ff4772', '#2f9bff', '#ffb21f', '#12c9a6'][i]; g.globalAlpha = k > 0.6 && !right ? 0.35 : 1;
               g.fillRect(x, y, 380, 120); g.globalAlpha = 1;
-              g.fillStyle = '#fff'; g.font = '800 44px Nunito, system-ui'; g.fillText(right ? `✓ ${l}` : l, x + 190, y + 76);
+              g.fillStyle = '#fff'; g.font = '800 44px Nunito, system-ui'; g.fillText(right ? l : l, x + 190, y + 76);
             });
           }
         }
@@ -284,7 +284,7 @@ export function playStory() {
           g.fillStyle = '#6b6890'; g.font = '700 20px Nunito, system-ui'; g.fillText('7 days free, then $13.49 a year', 290, 340);
           g.fillStyle = k > 0.75 ? '#12c9a6' : '#6b4cff'; g.fillRect(290, 440, 440, 70);
           g.fillStyle = '#fff'; g.font = '800 28px Nunito, system-ui'; g.textAlign = 'center';
-          g.fillText(k > 0.75 ? '✓ Welcome to Pro!' : 'Start my free week', 510, 485);
+          g.fillText(k > 0.75 ? 'Welcome to Pro!' : 'Start my free week', 510, 485);
         } else {
           g.fillStyle = '#17133f'; g.font = '800 46px "Rubik", system-ui'; g.fillText('Unlocked for you', W / 2, 140);
           [['Presentation+', '#6b4cff', 'Slides with live polls and graphs'], ['Quizzes', '#ff4772', 'Ten game modes, homework, reports']].forEach(([t, c, sub], i) => {
@@ -292,7 +292,7 @@ export function playStory() {
             g.save(); g.translate(x + 190, 330); g.scale(0.6 + pop * 0.4, 0.6 + pop * 0.4); g.globalAlpha = pop;
             g.fillStyle = c; g.fillRect(-190, -120, 380, 240);
             g.fillStyle = '#fff'; g.font = '800 44px "Rubik", system-ui'; g.fillText(t, 0, -10);
-            g.font = '700 20px Nunito, system-ui'; g.fillText(sub, 0, 40); g.font = '800 30px Nunito, system-ui'; g.fillText('✓ Unlocked', 0, 95);
+            g.font = '700 20px Nunito, system-ui'; g.fillText(sub, 0, 40); g.font = '800 30px Nunito, system-ui'; g.fillText('Unlocked', 0, 95);
             g.restore();
           });
         }

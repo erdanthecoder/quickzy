@@ -135,7 +135,7 @@ export function soloGrandPrix({ root, qs, key, name = 'You', blookId = 'dog' }) 
             push();
             sfx(ok ? 'right' : 'wrong');
             if (r.correct && streak >= 3) confetti({ y: 0.5, count: 60, power: 700 });
-            fill(overlay, h('div', { class: 'q-card' }, verdict({ ok: r.correct, poll: r.poll, display: r.display, streak, reward: g ? `+${g}s fuel, +1 ⚡ boost` : '' })));
+            fill(overlay, h('div', { class: 'q-card' }, verdict({ ok: r.correct, poll: r.poll, display: r.display, streak, reward: g ? `+${g}s fuel, +1 boost` : '' })));
             setTimeout(close, ok ? 900 : 2200);
           } });
           fill(overlay, h('div', { class: 'q-card' }, h('p', { class: 'q-title' }, title), h('h2', { class: 'q-text-play' }, q.text), picture(q.img, { cls: 'q-pic-small' }), pad));

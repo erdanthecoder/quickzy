@@ -14,8 +14,8 @@ import { sfx } from '../game/sound.js';
 
 // a picture and a colour for each "how did you find us" answer
 const HEARD_LOOK = {
-  friend: ['👋', '#ff4772'], teacher: ['🏫', '#6b4cff'], youtube: ['▶️', '#ff3b3b'], tiktok: ['🎵', '#17133f'],
-  instagram: ['📸', '#e1306c'], search: ['🔎', '#2f9bff'], family: ['🏠', '#12c9a6'], other: ['✨', '#ff8a2a'],
+  friend: ['hand', '#ff4772'], teacher: ['school', '#6b4cff'], youtube: ['video', '#ff3b3b'], tiktok: ['music', '#17133f'],
+  instagram: ['camera', '#e1306c'], search: ['search', '#2f9bff'], family: ['home', '#12c9a6'], other: ['sparkle', '#ff8a2a'],
 };
 
 const safe = (next) => (typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/welcome') ? next : '/');
@@ -44,7 +44,7 @@ export default async function Welcome({ query }) {
       type: 'button', class: `wl-choice${answers.heard === id ? ' is-on' : ''}`,
       style: { '--c': HEARD_LOOK[id][1], animationDelay: `${i * 0.04}s` },
       onclick: () => { answers.heard = id; sfx('pick'); age(); },
-    }, h('span', { class: 'wl-emoji' }, HEARD_LOOK[id][0]), h('span', {}, label))));
+    }, h('span', { class: 'wl-emoji' }, icon(HEARD_LOOK[id][0], { size: 22 })), h('span', {}, label))));
     fill(box, ...head(1, 'How did you find out about Quickzy?', 'Tap one.'), choices);
   }
 

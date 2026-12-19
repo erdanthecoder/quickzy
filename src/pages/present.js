@@ -424,7 +424,7 @@ export async function Audience({ params }) {
       onclick: async () => { mine = v; sfx('pick'); draw(cur); await D.vote(pin, cur.i, v).catch(() => {}); } }, label);
     if (s.t === 'poll' || s.t === 'quiz') {
       fill(box, h('h2', {}, s.head), h('div', { class: 'aud-opts' }, ...s.opts.map((o, k) => voteBtn(k, o, COLS[k % 6]))),
-        mine !== null ? h('p', { class: 'aud-sent' }, cur.reveal && s.t === 'quiz' ? (mine === s.ans ? 'Correct! 🎉' : 'Not this time') : 'Sent! Look at the big screen.') : null);
+        mine !== null ? h('p', { class: 'aud-sent' }, cur.reveal && s.t === 'quiz' ? (mine === s.ans ? 'Correct!' : 'Not this time') : 'Sent! Look at the big screen.') : null);
       if (cur.reveal && s.t === 'quiz' && mine === s.ans) celebrate();
     } else if (s.t === 'guess') {
       const out = h('b', { class: 'aud-num' }, String(Math.round((s.min + s.max) / 2)));

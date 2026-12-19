@@ -462,7 +462,7 @@ a.app-on-card:hover { transform: translateY(-3px); box-shadow: 0 16px 34px -12px
 .app-on-card b { font: 800 17px var(--display); }
 .app-on-card small { color: rgba(255,255,255,.7); font-weight: 600; }
 .app-on-card.is-locked { filter: grayscale(1); opacity: .5; cursor: not-allowed; }
-.app-on-card.is-locked::after { content: '🔒'; position: absolute; right: 14px; top: 14px; font-size: 16px; }
+.app-on-card.is-locked::after { content: 'Locked'; position: absolute; right: 14px; top: 14px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
 .app-status.is-off { background: rgba(255,71,114,.18); color: #ffb3c4; }
 @media (max-width: 860px) { .app-online-grid { grid-template-columns: repeat(2, 1fr); } }
 
@@ -1054,3 +1054,16 @@ a.app-on-card:hover { transform: translateY(-3px); box-shadow: 0 16px 34px -12px
 .wr-menu .wr-how ul { padding-left: 18px; }
 .wr-menu-pack { font: 700 13px Rubik, sans-serif; color: #ffcf6b; }
 .wr-hub.is-menu .wr-moon { right: 12%; }
+
+/* icons that stand in for the old emoji */
+.icon.is-fill { fill: currentColor; }
+.solo-hearts { display: inline-flex; gap: 2px; align-items: center; color: #e2364d; }
+.solo-hearts .icon.is-empty { color: rgba(127, 127, 140, 0.55); }
+.act-medals i .icon, .act-medal-big .icon { stroke: currentColor; }
+.act-medals i { color: rgba(127, 127, 140, 0.45); }
+.act-medals i.is-on.is-bronze, .act-medal-big.is-bronze { color: #c2773b; }
+.act-medals i.is-on.is-silver, .act-medal-big.is-silver { color: #9aa4b2; }
+.act-medals i.is-on.is-gold, .act-medal-big.is-gold { color: #e0a800; }
+.wr-medal b svg { width: 58%; height: 58%; }
+.nav-wr, .streak-chip, .daily-day, .daily-flame, .pz-bake-fire, .th-loot, .cf-icon, .wl-emoji, .solo-mode-ic, .act-card-ic, .act-daily-ic, .act-ready-ic, .boss-face { display: inline-flex; align-items: center; justify-content: center; }
+.streak-chip .icon, .daily-flame .icon, .daily-day .icon, .pz-bake-fire .icon { color: #ff7a1a; }

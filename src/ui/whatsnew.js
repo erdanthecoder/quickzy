@@ -78,7 +78,7 @@ export function showWhatsNew() {
     h('p', { class: 'wn-more' }, 'Quickzy was just updated. Every change, with pictures, is in the Quickzy Archive.'),
     h('div', { class: 'row' },
       h('a', { class: 'btn grow', href: `${ARCHIVE_URL}/#v${VERSION}`, target: '_blank', rel: 'noopener', onclick: () => close() }, icon('list', { size: 16 }), "See what's new"),
-      VERSION === '1.5' ? h('a', { class: 'btn grow', href: '/wildrails', onclick: () => close() }, '🚂 Ride Wild Rails')
+      VERSION === '1.5' ? h('a', { class: 'btn grow', href: '/wildrails', onclick: () => close() }, 'Ride Wild Rails')
         : VERSION === '1.4' ? h('a', { class: 'btn grow', href: '/classes', onclick: () => close() }, icon('users', { size: 16 }), 'Open Classes')
         : h('button', { class: 'btn grow', onclick: () => { close(); playFilm(); } }, icon('play', { size: 16 }), `Watch the ${VERSION} film`),
       h('button', { class: 'btn btn-main grow', onclick: () => close() }, "Let's play")))]);

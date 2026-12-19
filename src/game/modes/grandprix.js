@@ -26,6 +26,7 @@ import { preloadBlooks, blook } from '../../ui/blooks.js';
 import { h, fill } from '../../ui/dom.js';
 import { sfx } from '../sound.js';
 import { drawLogo } from '../arcade/brand.js';
+import { icon } from '../../ui/icons.js';
 
 export const LAP = 4000;             // metres in one lap
 export const FUEL_PER_ANSWER = 10;   // seconds of racing
@@ -287,8 +288,8 @@ function cockpit(game) {
   const fuelBar = h('i'); const fuelTxt = h('small', {});
   const tyreBar = h('i'); const tyreTxt = h('small', {}); const cmpEl = h('i', { class: 'gp-cmp' }, 'M');
   const ersEl = h('div', { class: 'gp-ers' });
-  const answer = h('button', { class: 'gp-btn gp-fuel', type: 'button' }, h('span', {}, '⛽'), h('b', {}, 'Answer for fuel'), h('small', {}, `+${FUEL_PER_ANSWER}s fuel, +1 ⚡`));
-  const boost = h('button', { class: 'gp-btn gp-boost', type: 'button', disabled: true }, h('span', {}, '⚡'), h('b', {}, 'Overtake'));
+  const answer = h('button', { class: 'gp-btn gp-fuel', type: 'button' }, h('span', {}, icon('fuel', { size: 22 })), h('b', {}, 'Answer for fuel'), h('small', {}, `+${FUEL_PER_ANSWER}s fuel, +1 boost`));
+  const boost = h('button', { class: 'gp-btn gp-boost', type: 'button', disabled: true }, h('span', {}, icon('bolt', { size: 22 })), h('b', {}, 'Overtake'));
   const pit = h('button', { class: 'gp-btn gp-pit', type: 'button', disabled: true }, h('span', {}, '\u{1F527}'), h('b', {}, 'Pit stop'));
   const radio = h('div', { class: 'gp-radio', hidden: true });
   const ahead = h('div', { class: 'gp-gap is-ahead', hidden: true }); const behind = h('div', { class: 'gp-gap is-behind', hidden: true });
@@ -322,7 +323,7 @@ function mountDriver(game, holder, draw) {
   const { uid, live, P } = game;
   const hud = cockpit(game);
   holder.append(hud.el);
-  game.grantText = (g) => `+${g}s fuel, +1 ⚡ boost`;
+  game.grantText = (g) => `+${g}s fuel, +1 boost`;
   const names = new Map();
   let race = {};
   const car = { m: 0, v: 0, fuel: START_FUEL, tyre: 100, cmp: 'm', ers: 1, boost: 0, pit: 0, laps: 0, best: 0, go: 0 };
@@ -352,7 +353,7 @@ function mountDriver(game, holder, draw) {
       lastEv = ev.n;
       if (!first) {
         if (ev.k === 'lap') { sfx(ev.best ? 'checkpoint' : 'coin'); say(ev.best ? `Lap ${ev.l}: ${fmtLap(ev.t)}. Fastest lap, mega!` : `Lap ${ev.l}: ${fmtLap(ev.t)}`, ev.best ? 'is-purple' : ''); }
-        if (ev.k === 'boost') { sfx('boost'); game.flash('⚡ Overtake mode!', 'is-ok'); }
+        if (ev.k === 'boost') { sfx('boost'); game.flash('Overtake mode!', 'is-ok'); }
         if (ev.k === 'pit') { sfx('pick'); say(`Box, box! ${(TYRES[ev.c] || TYRES.m).name} tyres going on…`); }
       }
     }
@@ -463,7 +464,7 @@ function mountDriver(game, holder, draw) {
       hud.tyreTxt.textContent = `${Math.round(car.tyre)}%`;
       const ty = TYRES[car.cmp] || TYRES.m;
       hud.cmpEl.textContent = ty.name[0]; hud.cmpEl.style.setProperty('--tc', ty.colour); hud.cmpEl.title = `${ty.name} tyres`;
-      fill(hud.ersEl, h('small', {}, 'ERS'), ...Array.from({ length: MAX_ERS }, (_, i) => h('i', { class: i < car.ers ? 'is-on' : '' }, '⚡')));
+      fill(hud.ersEl, h('small', {}, 'ERS'), ...Array.from({ length: MAX_ERS }, (_, i) => h('i', { class: i < car.ers ? 'is-on' : '' }, icon('bolt', { size: 12 }))));
       hud.boost.disabled = !(car.ers > 0 && car.boost === 0 && car.pit === 0 && car.fuel > 0) || game.asking;
       hud.boost.classList.toggle('is-on', car.boost > 0);
       hud.pit.disabled = !(car.pit === 0 && car.tyre < 95) || game.asking;

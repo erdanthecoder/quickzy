@@ -49,7 +49,7 @@ export default function Languages() {
     fill(root,
       h('header', { class: 'lg-bar' },
         h('a', { class: 'lg-back', href: home(), onclick: (e) => { e.preventDefault(); navigate(home()); } }, icon('arrowLeft', { size: 18 }), 'Quickzy'),
-        h('span', { class: 'lg-total' }, '⭐ ', h('b', {}, String(total)), ` / ${LEVELS.length * 3}`)),
+        h('span', { class: 'lg-total' }, icon('star', { size: 16 }), ' ', h('b', {}, String(total)), ` / ${LEVELS.length * 3}`)),
       h('section', { class: 'lg-hero' },
         h('div', { class: 'lg-hero-flags', 'aria-hidden': 'true' }, ...['fr', 'jp', 'kg', 'br', 'in', 'kr', 'de', 'es'].map((c) => flagEl(c))),
         h('h1', {}, 'Languages of the World'),
@@ -60,7 +60,7 @@ export default function Languages() {
           h('button', { type: 'button', disabled: !open, onclick: () => { sfx('pick'); play(i); }, 'aria-label': `Level ${i + 1}: ${lv.title}${open ? '' : ' (locked)'}` },
             h('span', { class: 'lg-num' }, open ? String(i + 1) : icon('lock', { size: 18 })),
             h('span', { class: 'lg-node-text' }, h('b', {}, lv.title), h('small', {}, kindName(lv.kind))),
-            h('span', { class: 'lg-stars', 'aria-label': `${got} stars` }, ...[1, 2, 3].map((k) => h('i', { class: k <= got ? 'is-on' : '' }, '★')))));
+            h('span', { class: 'lg-stars', 'aria-label': `${got} stars` }, ...[1, 2, 3].map((k) => h('i', { class: k <= got ? 'is-on' : '' }, icon('star', { size: 22, cls: k <= got ? 'is-fill' : '' }))))));
       })));
   }
 
@@ -102,7 +102,7 @@ export default function Languages() {
     if (got === 3) confetti({ y: 0.4, count: 120, power: 900 });
     const last = i === LEVELS.length - 1;
     fill(root, h('div', { class: 'lg-end' },
-      h('div', { class: 'lg-end-stars' }, ...[1, 2, 3].map((k) => h('i', { class: k <= got ? 'is-on' : '', style: { '--k': k } }, '★'))),
+      h('div', { class: 'lg-end-stars' }, ...[1, 2, 3].map((k) => h('i', { class: k <= got ? 'is-on' : '', style: { '--k': k } }, icon('star', { size: 22, cls: k <= got ? 'is-fill' : '' })))),
       h('h1', {}, got === 3 ? 'Perfect!' : got ? 'Level complete!' : 'So close!'),
       h('p', {}, res.score !== undefined ? `You got ${res.score} right. ${got < 3 ? `${LEVELS[i].target[Math.min(2, got)]} for ${got + 1} star${got ? 's' : ''}.` : ''}` : res.mistakes ? `${res.mistakes} mistake${res.mistakes === 1 ? '' : 's'}. ${got < 3 ? 'No mistakes for three stars.' : ''}` : 'No mistakes at all!'),
       h('div', { class: 'lg-end-btns' },
@@ -238,7 +238,7 @@ function speed(stage, q, { later, finish }) {
   const scoreEl = h('b', {}, '0'); const clock = h('b', {}, String(left)); const bar = h('i');
   const box = h('div');
   const head = h('div', { class: 'lg-speed-head' },
-    h('span', {}, '✓ ', scoreEl), h('div', { class: 'lg-speed-bar' }, bar), h('span', {}, '⏱ ', clock));
+    h('span', {}, icon('check', { size: 16 }), ' ', scoreEl), h('div', { class: 'lg-speed-bar' }, bar), h('span', {}, icon('clock', { size: 16 }), ' ', clock));
   fill(stage, h('div', { class: 'lg-speed' }, head, box));
   let over = false;
   const ask = () => {

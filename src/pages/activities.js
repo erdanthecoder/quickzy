@@ -16,6 +16,9 @@ import {
   ECHO_PADS, echoPoints, clashCard, nextCard, CARD_NAMES, higherPoints, rainWord, rainPoints,
 } from '../game/activities.js';
 
+/** Three hearts: full ones for the lives left. */
+const heartRow = (lives) => h('span', { class: 'solo-hearts' }, ...[0, 1, 2].map((k) => icon('heart', { size: 18, cls: k < Math.max(0, lives) ? 'is-fill' : 'is-empty' })));
+
 const KEY = 'quickzy.acts';
 const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || '{}'); return { best: v.best || {}, daily: v.daily || {}, plays: v.plays || 0 }; } catch { return { best: {}, daily: {}, plays: 0 }; } };
 const save = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private mode */ } };
@@ -44,24 +47,24 @@ export default function Activities() {
     fill(root,
       h('header', { class: 'act-bar' },
         h('a', { class: 'lg-back', href: home(), onclick: (e) => { e.preventDefault(); navigate(home()); } }, icon('arrowLeft', { size: 18 }), 'Quickzy'),
-        h('span', { class: 'act-tally', title: 'Medals won' }, '🏅 ', h('b', {}, String(medals)), ` / ${ACTIVITIES.length * 3}`)),
+        h('span', { class: 'act-tally', title: 'Medals won' }, icon('medal', { size: 16 }), ' ', h('b', {}, String(medals)), ` / ${ACTIVITIES.length * 3}`)),
       h('section', { class: 'act-hero' },
         h('h1', {}, 'Activities'),
         h('p', {}, 'Eight quick games for your brain and your fingers. No quiz needed, and they all work with no internet.')),
       h('button', { class: `act-daily${doneToday ? ' is-done' : ''}`, type: 'button', style: { '--c': dA.col }, onclick: () => start(dA.id, true) },
-        h('span', { class: 'act-daily-ic' }, dA.emoji),
+        h('span', { class: 'act-daily-ic' }, icon(dA.emoji, { size: 28 })),
         h('span', { class: 'grow' },
-          h('small', {}, doneToday ? 'Daily challenge: done for today ✓' : 'Daily challenge'),
+          h('small', {}, doneToday ? 'Daily challenge: done for today' : 'Daily challenge'),
           h('b', {}, `${dA.name}: score ${fmt(daily.target)}`),
-          h('span', {}, streak ? `🔥 ${streak}-day streak${doneToday ? '' : '. Keep it going!'}` : 'Beat it every day to build a streak.')),
+          h('span', {}, streak ? `${streak}-day streak${doneToday ? '' : '. Keep it going!'}` : 'Beat it every day to build a streak.')),
         h('span', { class: 'act-go' }, doneToday ? 'Again' : 'Play', icon('arrowRight', { size: 16 }))),
       h('div', { class: 'act-grid' }, ...ACTIVITIES.map((a) => {
         const best = st.best[a.id] || 0; const m = medalFor(a.id, best);
         return h('button', { class: 'act-card', type: 'button', 'data-act': a.id, style: { '--c': a.col }, onclick: () => start(a.id) },
-          h('span', { class: 'act-card-ic' }, a.emoji),
+          h('span', { class: 'act-card-ic' }, icon(a.emoji, { size: 30 })),
           h('b', {}, a.name), h('small', {}, a.how),
           h('span', { class: 'act-card-foot' },
-            h('span', { class: 'act-medals' }, ...[1, 2, 3].map((k) => h('i', { class: k <= m ? 'is-on' : '' }, MEDALS[k]))),
+            h('span', { class: 'act-medals' }, ...[1, 2, 3].map((k) => h('i', { class: `is-${MEDALS[k]}${k <= m ? ' is-on' : ''}` }, icon('medal', { size: 16 })))),
             best ? h('span', { class: 'act-best' }, icon('trophy', { size: 12 }), fmt(best)) : h('span', { class: 'act-best is-new' }, 'New')));
       })));
     window.scrollTo(0, 0);
@@ -74,7 +77,7 @@ export default function Activities() {
     const a = ACTIVITIES.find((x) => x.id === id);
     const num = h('div', { class: 'act-count' }, '3');
     fill(root, h('div', { class: 'act-ready', style: { '--c': a.col } },
-      h('span', { class: 'act-ready-ic' }, a.emoji), h('h1', {}, a.name), h('p', {}, a.how), num));
+      h('span', { class: 'act-ready-ic' }, icon(a.emoji, { size: 56 })), h('h1', {}, a.name), h('p', {}, a.how), num));
     let n = 3;
     sfx('countdown');
     const t = every(() => {
@@ -93,7 +96,7 @@ export default function Activities() {
     fill(root, h('div', { class: 'act-play', style: { '--c': a.col } },
       h('div', { class: 'act-hud' },
         h('button', { class: 'btn btn-sm act-quit', type: 'button', onclick: hub }, icon('close', { size: 14 }), 'Quit'),
-        h('span', { class: 'act-hud-name' }, a.emoji, ' ', a.name),
+        h('span', { class: 'act-hud-name' }, icon(a.emoji, { size: 16 }), ' ', a.name),
         side,
         h('span', { class: 'act-score' }, icon('star', { size: 16 }), score)),
       stage));
@@ -138,14 +141,14 @@ export default function Activities() {
     if (record || dailyWon) celebrate(); else if (medal) confetti({ y: 0.5, count: 80 });
     const next = a.medals.find((m) => pts < m);
     fill(root, h('div', { class: 'act-result', style: { '--c': a.col } },
-      h('span', { class: 'act-ready-ic' }, a.emoji),
+      h('span', { class: 'act-ready-ic' }, icon(a.emoji, { size: 56 })),
       h('p', { class: 'muted', style: { margin: 0 } }, a.name),
       h('div', { class: 'big-score' }, fmt(pts)),
-      h('div', { class: 'act-medal-big' }, medal ? MEDALS[medal] : '🎯'),
+      h('div', { class: `act-medal-big is-${MEDALS[medal] || 'none'}` }, icon(medal ? 'medal' : 'target', { size: 72 })),
       h('div', { class: 'row', style: { justifyContent: 'center' } },
         record ? h('span', { class: 'pill pill-zing' }, icon('trophy', { size: 14 }), before ? 'New personal best' : 'First score') : h('span', { class: 'pill' }, `Best: ${fmt(before)}`),
         medal > oldMedal ? h('span', { class: 'pill pill-ok' }, `New ${['', 'bronze', 'silver', 'gold'][medal]} medal!`) : null,
-        dailyWon ? h('span', { class: 'pill pill-zing' }, `🔥 Daily challenge done! ${st.daily.streak}-day streak`) : null),
+        dailyWon ? h('span', { class: 'pill pill-zing' }, `Daily challenge done. ${st.daily.streak}-day streak`) : null),
       next ? h('p', { class: 'muted' }, `${fmt(next - pts)} more for ${['bronze', 'silver', 'gold'][a.medals.indexOf(next)]}.`) : h('p', { class: 'muted' }, 'Gold! You mastered this one.'),
       h('div', { class: 'row', style: { justifyContent: 'center' } },
         h('button', { class: 'btn btn-main btn-lg act-again', type: 'button', onclick: () => start(a.id, daily) }, icon('shuffle', { size: 18 }), 'Play again'),
@@ -193,7 +196,7 @@ export default function Activities() {
       api.stage.append(grid);
       const cards = deck.map((face, i) => {
         const c = h('button', { class: 'act-mem-card', type: 'button', 'data-face': face, 'aria-label': 'Card' },
-          h('span', { class: 'act-mem-back' }, '?'), h('span', { class: 'act-mem-front' }, face));
+          h('span', { class: 'act-mem-back' }, '?'), h('span', { class: 'act-mem-front' }, icon(face, { size: 34 })));
         c.addEventListener('click', () => {
           if (busy || c.classList.contains('is-up')) return;
           c.classList.add('is-up'); sfx('tap'); open.push(i);
@@ -218,7 +221,7 @@ export default function Activities() {
       const slots = h('div', { class: 'act-slots' });
       const tiles = h('div', { class: 'act-tiles' });
       const tools = h('div', { class: 'row', style: { justifyContent: 'center' } },
-        h('button', { class: 'btn btn-sm', type: 'button', onclick: () => { if (hinted) return; hinted = true; built = []; tileEls.forEach((t) => t.classList.remove('is-used')); const k = tileEls.findIndex((t) => t.textContent === cur.word[0]); use(k); } }, '💡 Hint'),
+        h('button', { class: 'btn btn-sm', type: 'button', onclick: () => { if (hinted) return; hinted = true; built = []; tileEls.forEach((t) => t.classList.remove('is-used')); const k = tileEls.findIndex((t) => t.textContent === cur.word[0]); use(k); } }, 'Hint'),
         h('button', { class: 'btn btn-sm', type: 'button', onclick: () => { sfx('wrong'); fresh(); } }, icon('skip', { size: 14 }), 'Skip'));
       api.stage.append(topic, slots, tiles, tools);
       let tileEls = [];
@@ -271,7 +274,7 @@ export default function Activities() {
           const el = free[Math.floor(Math.random() * free.length)];
           const r = Math.random();
           const kind = r < 0.22 ? 'bomb' : r < 0.3 ? 'gold' : 'star';
-          el.dataset.kind = kind; el.textContent = kind === 'bomb' ? '💣' : kind === 'gold' ? '🌟' : '⭐';
+          el.dataset.kind = kind; el.replaceChildren(icon(kind === 'bomb' ? 'bomb' : kind === 'gold' ? 'sparkle' : 'star', { size: 34 }));
           later(() => { if (el.dataset.kind === kind) { el.dataset.kind = ''; el.textContent = ''; } }, 650 + left * 700);
         }
         later(spawn, 280 + left * 420);
@@ -317,8 +320,8 @@ export default function Activities() {
         next();
       };
       const btns = h('div', { class: 'act-yesno' },
-        h('button', { class: 'act-opt act-no', type: 'button', style: { '--c': '#e21b3c' }, onclick: () => answer(false) }, '✗ No'),
-        h('button', { class: 'act-opt act-yes', type: 'button', style: { '--c': '#26890c' }, onclick: () => answer(true) }, '✓ Yes'));
+        h('button', { class: 'act-opt act-no', type: 'button', style: { '--c': '#e21b3c' }, onclick: () => answer(false) }, 'No'),
+        h('button', { class: 'act-opt act-yes', type: 'button', style: { '--c': '#26890c' }, onclick: () => answer(true) }, 'Yes'));
       api.stage.append(ask, word, btns, h('p', { class: 'muted small center' }, 'Keyboard: ← no, → yes'));
       const next = () => { card = clashCard(); word.textContent = card.word; word.style.color = card.ink; word.dataset.match = String(card.match); };
       listen(document, 'keydown', (e) => { if (e.key === 'ArrowLeft') answer(false); if (e.key === 'ArrowRight') answer(true); });
@@ -333,7 +336,7 @@ export default function Activities() {
       fill(api.side, hearts);
       const card = h('div', { class: 'act-card-big' });
       const msg = h('div', { class: 'act-topic' }, 'Higher or lower?');
-      const draw = () => { hearts.textContent = '❤️'.repeat(lives) + '🤍'.repeat(3 - lives); card.textContent = CARD_NAMES[cur]; card.dataset.v = String(cur); };
+      const draw = () => { hearts.replaceChildren(heartRow(lives)); card.textContent = CARD_NAMES[cur]; card.dataset.v = String(cur); };
       const guess = (up) => {
         const nxt = nextCard(cur);
         const ok = up ? nxt > cur : nxt < cur;
@@ -359,7 +362,7 @@ export default function Activities() {
       const input = h('input', { class: 'act-type', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'Type a word…', 'aria-label': 'Type the falling words' });
       api.stage.append(sky, input);
       const drops = [];
-      const drawHearts = () => { hearts.textContent = '❤️'.repeat(lives) + '🤍'.repeat(3 - lives); };
+      const drawHearts = () => { hearts.replaceChildren(heartRow(lives)); };
       drawHearts();
       input.addEventListener('input', () => {
         const v = input.value.trim().toLowerCase();

@@ -9,6 +9,7 @@
 import { h, fill } from '../../ui/dom.js';
 import { blook } from '../../ui/blooks.js';
 import { sfx } from '../sound.js';
+import { icon } from '../../ui/icons.js';
 
 // [name, emoji colour, base cost, candy per second]
 export const MACHINES = [
@@ -19,8 +20,8 @@ export const MACHINES = [
   ['Rainbow rocket', '#ffcd1f', 1500, 170],
 ];
 // what each machine makes, shown on the belt and its card
-const ART = ['🍭', '🍬', '🍫', '🍡', '🚀'];
-const CANDY = ['🍭', '🍬', '🍫', '🍡', '🌈'];
+const ART = ['candy', 'cube', 'gem', 'drop', 'rocket'];   // icon names
+const CANDY = ['candy', 'gem', 'cube', 'drop', 'sparkle'];
 
 export const costOf = (i, owned) => Math.round(MACHINES[i][2] * 1.18 ** owned);
 export const cashFor = (rate) => 12 + Math.round(rate * 4);
@@ -112,10 +113,10 @@ export function mountPlayer(game) {
   const hint = h('p', { class: 'cf-hint' });
   const shop = h('div', { class: 'cf-shop' });
   const belt = h('div', { class: 'cf-belt' });
-  const answer = h('button', { class: 'cf-answer' }, h('span', {}, '💵'), 'Answer for cash');
+  const answer = h('button', { class: 'cf-answer' }, h('span', {}, icon('coin', { size: 22 })), 'Answer for cash');
   const factory = h('div', { class: 'cf-factory' },
     h('div', { class: 'cf-roof' }, h('i'), h('i'), h('i')),
-    h('div', { class: 'cf-sign' }, h('img', { class: 'game-logo', src: '/assets/icon.svg', alt: '' }), h('span', {}, '🍬'), 'Candy Factory'),
+    h('div', { class: 'cf-sign' }, h('img', { class: 'game-logo', src: '/assets/icon.svg', alt: '' }), h('span', {}, icon('candy', { size: 22 })), 'Candy Factory'),
     h('div', { class: 'cf-stats' },
       h('div', {}, h('small', {}, 'Cash'), cashEl),
       h('div', {}, h('small', {}, 'Candy a second'), rateEl)),
@@ -132,14 +133,14 @@ export function mountPlayer(game) {
       if (f.j === i) {
         // jammed: tap it to fix
         const jb = h('button', { class: 'cf-machine is-jammed', style: { '--c': col } },
-          h('span', { class: 'cf-icon' }, ART[i]), h('span', { class: 'cf-owned' }, `×${own}`),
+          h('span', { class: 'cf-icon' }, icon(ART[i], { size: 26 })), h('span', { class: 'cf-owned' }, `×${own}`),
           h('b', {}, 'JAMMED!'), h('small', {}, `Tap ${f.jt} more time${f.jt === 1 ? '' : 's'} to fix`),
-          h('span', { class: 'cf-cost' }, '🔧 Fix it'));
+          h('span', { class: 'cf-cost' }, 'Fix it'));
         jb.addEventListener('click', () => { game.sendAct({ k: 'f' }); sfx('bump'); f.jt = Math.max(0, f.jt - 1); jb.classList.remove('is-hit'); void jb.offsetWidth; jb.classList.add('is-hit'); jb.querySelector('small').textContent = f.jt ? `Tap ${f.jt} more time${f.jt === 1 ? '' : 's'} to fix` : 'Fixed!'; });
         return jb;
       }
       const b = h('button', { class: `cf-machine${can ? ' is-ready' : ''}${own ? ' is-owned' : ''}`, disabled: !can, style: { '--c': col } },
-        h('span', { class: 'cf-icon' }, ART[i]),
+        h('span', { class: 'cf-icon' }, icon(ART[i], { size: 26 })),
         own ? h('span', { class: 'cf-owned' }, `×${own}`) : null,
         h('b', {}, name), h('small', {}, `+${per} candy a second`),
         h('span', { class: 'cf-cost' }, can ? 'Buy ' : '', `$${cost.toLocaleString()}`),
@@ -151,13 +152,13 @@ export function mountPlayer(game) {
     const next = MACHINES.map((m, i) => [i, costOf(i, f.m[i] || 0)]).filter(([, c]) => c > f.c).sort((a, b) => a[1] - b[1])[0];
     hint.textContent = f.j >= 0 ? `Your ${MACHINES[f.j][0]} is jammed! Tap it to fix it.`
       : !f.r && !f.m.some(Boolean) ? 'Answer right for cash, then buy your first machine!'
-      : next ? `Next: ${ART[next[0]]} ${MACHINES[next[0]][0]} in $${(next[1] - f.c).toLocaleString()} more` : 'You can buy something now!';
+      : next ? `Next: ${MACHINES[next[0]][0]} in $${(next[1] - f.c).toLocaleString()} more` : 'You can buy something now!';
     // candy on the belt: more machines, more candy (up to 10)
     const kinds = f.m.flatMap((n, i) => Array.from({ length: Math.min(n, 4) }, () => i));
     const n = Math.min(10, kinds.length);
     if (n !== shown) {
       shown = n;
-      fill(belt, ...Array.from({ length: n }, (_, k) => h('i', { style: { animationDelay: `${-(k * 4.2) / Math.max(1, n)}s` } }, CANDY[kinds[(k * 7) % kinds.length]])));
+      fill(belt, ...Array.from({ length: n }, (_, k) => h('i', { style: { animationDelay: `${-(k * 4.2) / Math.max(1, n)}s` } }, icon(CANDY[kinds[(k * 7) % kinds.length]], { size: 22 }))));
     }
     belt.classList.toggle('is-on', n > 0);
   };
@@ -176,12 +177,12 @@ export function mountPlayer(game) {
     const end = performance.now() + Math.max(0, until - live.now());
     let caught = 0;
     rushEl.hidden = false;
-    fill(rushEl, h('div', { class: 'cf-rush-head' }, h('b', {}, '✨ SUGAR RUSH! ✨'), h('small', {}, 'Tap the golden candy!')));
+    fill(rushEl, h('div', { class: 'cf-rush-head' }, h('b', {}, 'SUGAR RUSH!'), h('small', {}, 'Tap the golden candy!')));
     sfx('win');
     clearInterval(rushTimer);
     rushTimer = setInterval(() => {
       if (performance.now() > end) { clearInterval(rushTimer); setTimeout(() => { rushEl.hidden = true; fill(rushEl); }, 900); if (caught) game.flash(`Caught ${caught} golden candy!`, 'is-ok'); return; }
-      const c = h('button', { class: 'cf-gold', style: { left: `${6 + Math.random() * 82}%`, animationDuration: `${1.6 + Math.random() * 0.8}s` }, 'aria-label': 'Golden candy' }, ['🍬', '🍭', '🍫'][Math.floor(Math.random() * 3)]);
+      const c = h('button', { class: 'cf-gold', style: { left: `${6 + Math.random() * 82}%`, animationDuration: `${1.6 + Math.random() * 0.8}s` }, 'aria-label': 'Golden candy' }, icon('candy', { size: 40 }));
       c.addEventListener('pointerdown', () => { if (c.classList.contains('is-got')) return; c.classList.add('is-got'); caught += 1; game.sendAct({ k: 'g' }); sfx('coin'); setTimeout(() => c.remove(), 300); });
       c.addEventListener('animationend', () => c.remove());
       rushEl.append(c);
@@ -201,7 +202,7 @@ export function mountPlayer(game) {
 
 export function mountScreen(el, { ref }) {
   const list = h('div', { class: 'th-board' });
-  el.append(h('div', { class: 'th-screen cf-screen' }, h('h2', {}, h('img', { class: 'game-logo', src: '/assets/icon.svg', alt: '' }), '🍭 Candy Factory 🍫'), list));
+  el.append(h('div', { class: 'th-screen cf-screen' }, h('h2', {}, h('img', { class: 'game-logo', src: '/assets/icon.svg', alt: '' }), 'Candy Factory'), list));
   const timer = setInterval(() => {
     const top = ref.ranked().slice(0, 8);
     const max = Math.max(1, ...top.map((p) => p.score));

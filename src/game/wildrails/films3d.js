@@ -34,7 +34,7 @@ function film(len, label, build, fallback) {
     const canvas = h('canvas', { class: 'wrc-canvas' });
     const cap = h('div', { class: 'wrc-cap' });
     const over = h('div', { class: 'wrc3-over' });
-    const skip = h('button', { class: 'wrc-skip', type: 'button' }, 'Skip ⏭');
+    const skip = h('button', { class: 'wrc-skip', type: 'button' }, 'Skip');
     const bars = h('div', { class: 'wrc3-bars' });
     const flashEl = h('div', { class: 'wrc3-flash' });
     const el = h('div', { class: 'wrc is-3d', role: 'dialog', 'aria-label': label }, canvas, h('div', { class: 'wr-grade' }), bars, flashEl, over, cap, skip);

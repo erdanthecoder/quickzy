@@ -166,7 +166,7 @@ export function createArena(T, canvas, { W, H, walls, spawns, pickups, tv = fals
     p.shield.visible = Boolean(st.shield) && !st.dead;
     p.shield.rotation.y += 0.03;
     p.light.intensity = st.dead ? 0 : 8;
-    const want = `${st.me ? '★ ' : ''}${st.name || ''}`;
+    const want = `${st.me ? 'You: ' : ''}${st.name || ''}`;
     if (want !== p.text) {
       p.text = want;
       p.label.material.map?.dispose();

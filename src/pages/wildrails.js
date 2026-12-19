@@ -188,7 +188,7 @@ export default function WildRails() {
     const hurtEl = h('div', { class: 'wr-hurt' });
     const grade = h('div', { class: 'wr-grade' });
     const carryEl = h('div', { class: 'wr-carry', hidden: true });
-    const loading = h('div', { class: 'wr-loading' }, h('div', { class: 'wr-loading-train' }, '🚂'), h('b', {}, 'Building the line…'));
+    const loading = h('div', { class: 'wr-loading' }, h('div', { class: 'wr-loading-train' }, icon('train', { size: 54 })), h('b', {}, 'Building the line…'));
     const stage = h('div', { class: 'wr-stage' }, canvas, grade, hurtEl, cross, carryEl, hudTop, bossBar, hudLeft, hudRight, toasts, searchEl, downEl, promptEl, hudBottom, drive, pad, layer, loading);
     fill(root, stage);
 
@@ -416,7 +416,7 @@ export default function WildRails() {
           list,
           h('div', { class: 'wr-shop-foot' },
             h('button', { class: 'btn', onclick: () => { close(); exit(); } }, coop ? 'Leave the ride' : 'Save and leave'),
-            !coop || room.role === 'host' ? h('button', { class: 'btn', onclick: () => { game.restUntilMorning(); wildSfx('bell'); toast('You rested until morning. The base kept the dead away.', 'good'); } }, '🌅 Rest until morning') : null,
+            !coop || room.role === 'host' ? h('button', { class: 'btn', onclick: () => { game.restUntilMorning(); wildSfx('bell'); toast('You rested until morning. The base kept the dead away.', 'good'); } }, 'Rest until morning') : null,
             h('button', { class: 'btn btn-main', onclick: () => { close(); wildSfx('whistle'); } }, 'All aboard!')))));
     }
 
@@ -483,7 +483,7 @@ export default function WildRails() {
 
     function exit() { if (!coop) { const d = load(); d.run = JSON.parse(JSON.stringify(run)); save(d); } hub(); }
 
-    const quit = h('button', { class: 'wr-quit', title: 'Leave', onclick: () => { if (confirm(coop ? 'Leave the ride?' : 'Leave? Your run carries on from the last base you reached.')) hub(); } }, '✕');
+    const quit = h('button', { class: 'wr-quit', title: 'Leave', onclick: () => { if (confirm(coop ? 'Leave the ride?' : 'Leave? Your run carries on from the last base you reached.')) hub(); } }, icon('close', { size: 18 }));
     stage.append(quit);
   }
 
