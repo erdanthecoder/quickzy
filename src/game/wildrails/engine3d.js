@@ -16,6 +16,7 @@ import {
   zombieKind, segOf, topSpeed, burnRate, lightAt, isNight, DAY_LEN, DUSK, untilDusk, BOUNTY, haulValue,
 } from './data.js';
 import { wildSfx } from '../sound.js';
+import { makeViewModel } from './people3d.js';
 import { makeWorld, makeTrain, makeChar, placeSpot, insideOf, floorAt, stationSolids, DECK, TRAIN_LEN as LEN, LOCO, TENDER } from './world3d.js';
 import { autoQuality } from '../arcade/quality.js';
 
@@ -23,7 +24,7 @@ const PLACE = { house: 'house', church: 'church', store: 'general store', sherif
 const KINDS = Object.keys(ZOMBIES);
 const LOOTSPOT = { house: 'cupboard', store: 'till', saloon: 'cash box', bank: 'safe', sheriff: 'gun locker', church: 'altar', barn: 'crates' };
 // heavy finds can't go in your pockets: carry them to the train one at a time
-const HEAVY = { coal: 'coal sack', wood: 'bundle of firewood', chair: 'old chair', oil: 'can of lamp oil', gold: 'gold bar' };
+const HEAVY = { coal: 'coal sack', wood: 'bundle of firewood', chair: 'old chair', oil: 'can of lamp oil', gold: 'gold bar', corpse: 'body' };
 const DESERT = ['prairie', 'canyon', 'salt', 'badlands'];
 const G = 18;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -36,6 +37,8 @@ export function createWildRails3D(T, canvas, opts) {
     onHud = () => {}, onBase = () => {}, onDeath = () => {}, onToast = () => {}, onBossDown = () => {},
     onHit = () => {}, onFeed = () => {}, onLooted = () => {}, onDamage = () => {}, onRespawn = () => {},
   } = opts;
+  // the owner check is read live: sign-in can finish after the ride has started
+  const canFly = () => Boolean(typeof admin === 'function' ? admin() : admin);
   const host = role !== 'guest';
   const coop = role !== 'solo';
   const W3 = makeWorld(T, canvas, { shadows: true });
@@ -53,6 +56,14 @@ export function createWildRails3D(T, canvas, opts) {
   };
   const meChar = makeChar(T, 'you', { face });
   scene.add(meChar.group);
+  // first person, like the real thing: you see your own hands and gun, aim down the
+  // sights with the right mouse button, and carry fuel to the furnace in the cab
+  let fp = true; let fpPitch = -0.05; let ads = false;
+  const vm = makeViewModel(T, 'you');
+  scene.add(camera); camera.add(vm.group);
+  const FIREBOX = LOCO[0] + 3.6;   // the firebox door, on the front wall of the cab
+  const CAB_END = LOCO[0] + 3.5;   // you can't walk into the boiler
+  const atFurnace = () => me.onTrain && me.lx > FIREBOX - 2.2;
   const lantern = new T.PointLight(0xffc46b, 0, 16, 1.7);
   scene.add(lantern);
 
@@ -101,20 +112,31 @@ export function createWildRails3D(T, canvas, opts) {
     if (k === 'g') dynamite();
     if (k === 'x') throttle(+1);
     if (k === 'z') throttle(-1);
-    if (k === 'v' && admin) toggleFly();
+    if (k === 'v' && canFly()) toggleFly();
     if (k === 't') setTrainCam(!trainCam);
+    if (k === 'p') setView(!fp);
     if (k === ' ' && !me.fly) jump();
     // number keys: the page's hotbar handles them
   };
   const up = (e) => keys.delete(e.key.toLowerCase());
   // drag to look round; a click without a drag attacks
   let drag = null;
-  const pdown = (e) => { drag = { x: e.clientX, y: e.clientY, moved: 0, id: e.pointerId, btn: e.button }; canvas.setPointerCapture?.(e.pointerId); };
+  const locked = () => document.pointerLockElement === canvas;
+  const pdown = (e) => {
+    if (locked()) return;   // mouse buttons are read below while the mouse is locked
+    if (fp && e.pointerType === 'mouse' && !paused && !trainCam && canvas.requestPointerLock) { try { canvas.requestPointerLock(); } catch { /* not allowed here */ } return; }
+    drag = { x: e.clientX, y: e.clientY, moved: 0, id: e.pointerId, btn: e.button }; canvas.setPointerCapture?.(e.pointerId);
+  };
+  const mmove = (e) => { if (!locked()) return; cam.yaw += e.movementX * 0.0022; fpPitch = clamp(fpPitch - e.movementY * 0.0022, -1.35, 1.35); };
+  const mdown = (e) => { if (!locked()) return; if (e.button === 0) attack(); if (e.button === 2) ads = true; };
+  const mup = (e) => { if (e.button === 2) ads = false; };
+  document.addEventListener('mousemove', mmove); document.addEventListener('mousedown', mdown); document.addEventListener('mouseup', mup);
   const pmove = (e) => {
     if (!drag || drag.id !== e.pointerId) return;
     const dx = e.clientX - drag.x; const dy = e.clientY - drag.y;
     drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
-    cam.yaw += dx * 0.006; cam.pitch = clamp(cam.pitch + dy * 0.004, -0.15, 1.2);
+    cam.yaw += dx * 0.006;
+    if (fp) fpPitch = clamp(fpPitch - dy * 0.004, -1.35, 1.35); else cam.pitch = clamp(cam.pitch + dy * 0.004, -0.15, 1.2);
   };
   const pup = (e) => { if (drag && drag.id === e.pointerId) { if (drag.moved < 8 && drag.btn === 0) attack(); drag = null; } };
   const wheel = (e) => { e.preventDefault(); cam.dist = clamp(cam.dist + Math.sign(e.deltaY) * 0.8, 3.5, 22); };
@@ -156,9 +178,9 @@ export function createWildRails3D(T, canvas, opts) {
     train.throttle = v;
   }
   function feed() {
-    if (!me.onTrain) { toast('Feed the firebox from the train'); return; }
+    if (!atFurnace()) { toast('Stand at the furnace in the cab to feed it', 'bad'); return; }
     if (run.fuel >= 99) { toast('The firebox is full'); return; }
-    const id = ['coal', 'oil', 'wood', 'chair', 'scrap'].find((k) => (run.bag[k] || 0) > 0);
+    const id = ['coal', 'oil', 'wood', 'chair', 'scrap', 'corpse'].find((k) => (run.bag[k] || 0) > 0);
     if (!id) { toast('Nothing to burn. Loot houses for coal and wood', 'bad'); return; }
     run.bag[id]--;
     const n = ITEMS[id].fuel;
@@ -200,7 +222,7 @@ export function createWildRails3D(T, canvas, opts) {
     wildSfx('reload');
   }
   function toggleFly() {
-    if (!admin) return;
+    if (!canFly()) return;
     me.fly = !me.fly; me.onTrain = false; me.vy = 0;
     toast(me.fly ? 'Admin fly on: Space to rise, Q to sink' : 'Admin fly off');
   }
@@ -215,15 +237,21 @@ export function createWildRails3D(T, canvas, opts) {
     else if (id === 'wood') { for (let i = 0; i < 3; i++) add(new T.CylinderGeometry(0.12, 0.12, 0.9, 7), log, (i - 1) * 0.22, 0.13 + (i === 1 ? 0.2 : 0), 0, 0, Math.PI / 2); }
     else if (id === 'chair') { add(new T.BoxGeometry(0.5, 0.07, 0.5), log, 0, 0.45, 0); add(new T.BoxGeometry(0.5, 0.55, 0.07), log, 0, 0.75, -0.22); for (const [x, z] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) add(new T.BoxGeometry(0.06, 0.45, 0.06), log, x, 0.22, z); }
     else if (id === 'oil') { add(new T.CylinderGeometry(0.2, 0.2, 0.5, 12), new T.MeshStandardMaterial({ color: 0xb3261e, metalness: 0.5, roughness: 0.45 }), 0, 0.25, 0); add(new T.CylinderGeometry(0.05, 0.05, 0.12, 8), W3.M.brass, 0.1, 0.55, 0); }
+    else if (id === 'corpse') {
+      const rag = new T.MeshStandardMaterial({ color: 0x55503f, roughness: 1 }); const skin = new T.MeshStandardMaterial({ color: 0x7d8a66, roughness: 0.9 });
+      add(new T.CapsuleGeometry(0.17, 0.75, 4, 8), rag, 0, 0.18, 0, 0, Math.PI / 2); add(new T.SphereGeometry(0.12, 10, 8), skin, 0.62, 0.17, 0);
+      add(new T.CapsuleGeometry(0.06, 0.45, 3, 6), rag, -0.6, 0.1, 0.12, 0, Math.PI / 2); add(new T.CapsuleGeometry(0.06, 0.45, 3, 6), rag, -0.6, 0.1, -0.12, 0, Math.PI / 2);
+    }
     else { add(new T.BoxGeometry(0.5, 0.2, 0.26), W3.M.gold, 0, 0.1, 0); }
     return g;
   }
   function addDrop(id, x, z) {
     const mesh = dropMesh(id);
     const ring = new T.Mesh(new T.RingGeometry(0.45, 0.6, 24), W3.M.glow.clone()); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; mesh.add(ring);
-    mesh.position.set(x, floorAt(x, z), z);
+    const ride = me.onTrain && Math.abs(z) < 1.6 && x > train.x && x < train.x + LEN;
+    mesh.position.set(x, ride ? DECK : floorAt(x, z), z);
     scene.add(mesh);
-    drops.push({ id, x, z, mesh, t: 0 });
+    drops.push({ id, x, z, mesh, t: 0, lx: ride ? x - train.x : null });
   }
   function pickUp(d) {
     drops.splice(drops.indexOf(d), 1);
@@ -232,13 +260,14 @@ export function createWildRails3D(T, canvas, opts) {
     mesh.position.set(0, 0.95, 0.42);
     meChar.group.add(mesh);
     carry = { id: d.id, mesh };
+    vm.carry(dropMesh(d.id));
     wildSfx('swing');
   }
   function letGo(note = '') {
     if (!carry) return;
-    meChar.group.remove(carry.mesh);
+    meChar.group.remove(carry.mesh); vm.carry(null);
     const f = v3(Math.sin(me.ry), 0, Math.cos(me.ry));
-    const x = me.onTrain ? me.x : me.x + f.x * 0.8; const z = me.onTrain ? Math.sign(me.z || 1) * 2.1 : me.z + f.z * 0.8;
+    const x = me.x + f.x * 0.7; const z = me.onTrain ? clamp(me.z + f.z * 0.7, -1.1, 1.1) : me.z + f.z * 0.8;
     addDrop(carry.id, x, z);
     carry = null;
     if (note) toast(note, 'bad');
@@ -246,10 +275,21 @@ export function createWildRails3D(T, canvas, opts) {
   function stow() {
     if (!carry) return;
     const id = carry.id;
-    meChar.group.remove(carry.mesh); carry = null;
+    meChar.group.remove(carry.mesh); vm.carry(null); carry = null;
     if (id === 'gold') { run.haul.gold = (run.haul.gold || 0) + 1; wildSfx('cash'); W3.floatText(v3(me.x, me.y + 2.4, me.z), '+1 gold bar', '#ffcd1f'); }
     else { run.bag[id] = (run.bag[id] || 0) + 1; wildSfx('coal'); W3.floatText(v3(me.x, me.y + 2.4, me.z), `+1 ${ITEMS[id].name.toLowerCase()}`, '#ffcd1f'); }
     toast(id === 'gold' ? 'Gold on board. Sell it at a base.' : `Loaded. Press Fuel (C) to burn it.`, 'good');
+  }
+  // into the furnace: straight into the boiler's fuel
+  function burn() {
+    if (!carry) return;
+    const id = carry.id; const n = ITEMS[id].fuel;
+    meChar.group.remove(carry.mesh); vm.carry(null); carry = null;
+    if (host) run.fuel = Math.min(100, run.fuel + n); else onFeed(n);
+    me.swing = 0.3; wildSfx('coal');
+    const p = v3(train.x + FIREBOX, DECK + 1.1, 0);
+    for (let i = 0; i < 10; i++) W3.puff(p, { color: 0xff9d3a, size: 0.45, grow: 1.4, life: 0.7, additive: true, vel: v3((Math.random() - 0.5) * 2, 1.5 + Math.random() * 2, (Math.random() - 0.5) * 2) });
+    W3.floatText(v3(train.x + FIREBOX, DECK + 2.4, 0), `+${n} fuel`, '#ffcd1f');
   }
   const nearTrain = () => me.x > train.x - 0.5 && me.x < train.x + LEN + 0.5 && Math.abs(me.z) < 4.5;
 
@@ -295,6 +335,7 @@ export function createWildRails3D(T, canvas, opts) {
       }
       if (!by) reward(z);
       wildSfx('die');
+      if (z.kind !== 'werewolf' && !z.onTrain && !roomAt(z.x, z.z) && Math.abs(z.x - (train.x + LEN / 2)) < 60 && Math.random() < 0.55) setTimeout(() => addDrop('corpse', z.x, z.z), 1500);
     } else wildSfx('hit');
   }
   function reward(z) {
@@ -329,6 +370,7 @@ export function createWildRails3D(T, canvas, opts) {
       return;
     }
     if ((run.mag[run.weapon] || 0) <= 0) { wildSfx('click'); reload(); return; }
+    if (fp && !trainCam) { fpShot(w); return; }
     run.mag[run.weapon]--;
     shake = Math.max(shake, run.weapon === 'shotgun' ? 0.35 : 0.15);
     wildSfx(run.weapon);
@@ -350,18 +392,76 @@ export function createWildRails3D(T, canvas, opts) {
     if ((run.mag[run.weapon] || 0) <= 0 && run.ammo > 0) setTimeout(reload, 250);
   }
 
+  /** First person: a real shot along your line of sight. Bodies are upright capsules; the
+   *  top of one is the head (double damage). Aimed shots are exact; from the hip a little loose. */
+  function eye() { return v3(me.x, me.y + 1.62, me.z); }
+  function look() { return v3(Math.cos(cam.yaw) * Math.cos(fpPitch), Math.sin(fpPitch), Math.sin(cam.yaw) * Math.cos(fpPitch)); }
+  function rayHits(o, d, range, slack) {
+    const out = [];
+    for (const z of zs) {
+      if (z.state === 'dead' || z.state === 'rise' || z.state === 'grave') continue;
+      const big = z.kind === 'werewolf' ? 1.75 : z.kind === 'brute' ? 1.3 : 1;
+      const r = (z.kind === 'werewolf' ? 0.75 : z.kind === 'brute' ? 0.5 : 0.36) + slack;
+      const bottom = z.y + 0.1; const top = z.y + 1.8 * big;
+      const hx = d.x, hz = d.z; const hh = hx * hx + hz * hz || 1e-6;
+      const t = clamp(((z.x - o.x) * hx + (z.z - o.z) * hz) / hh, 0, range);
+      const px = o.x + d.x * t, py = o.y + d.y * t, pz = o.z + d.z * t;
+      if (Math.hypot(px - z.x, pz - z.z) > r || py < bottom || py > top + 0.12) continue;
+      out.push({ z, t, head: py > top - 0.3 * big, at: v3(px, py, pz) });
+    }
+    return out.sort((a, b) => a.t - b.t);
+  }
+  function fpShot(w) {
+    run.mag[run.weapon]--;
+    wildSfx(run.weapon);
+    vm.kick(run.weapon === 'shotgun' ? 1.3 : run.weapon === 'rifle' ? 1 : 0.7);
+    shake = Math.max(shake, run.weapon === 'shotgun' ? 0.25 : 0.1);
+    fpPitch = clamp(fpPitch + (run.weapon === 'shotgun' ? 0.035 : 0.02), -1.35, 1.35);   // recoil climbs a little
+    const o = eye(); const d = look();
+    const from = vm.muzzle; W3.muzzle(from);
+    const loose = ads ? 0 : 0.14;
+    const rays = w.pellets ? 7 : 1;
+    const hitBy = new Map();
+    for (let i = 0; i < rays; i++) {
+      const dir = d.clone();
+      const sp = (w.pellets ? 0.07 : 0) + (ads ? 0 : 0.012);
+      if (sp) dir.add(v3((Math.random() - 0.5) * sp, (Math.random() - 0.5) * sp, (Math.random() - 0.5) * sp)).normalize();
+      const hits = rayHits(o, dir, w.range, w.pellets ? loose * 0.5 : loose).slice(0, w.pierce || 1);
+      for (const hh of hits) { const p = hitBy.get(hh.z) || { n: 0, head: false, t: hh.t }; p.n++; p.head = p.head || hh.head; hitBy.set(hh.z, p); }
+      const end = hits.length ? hits[hits.length - 1].at : o.clone().addScaledVector(dir, w.range);
+      W3.tracer(from, end);
+    }
+    for (const [z, p] of hitBy) {
+      const base = w.pellets ? w.dmg * p.n * (1 - Math.min(0.7, p.t / (w.range * 1.6))) : w.dmg;
+      const dmg = base * (p.head ? 2 : 1);
+      if (p.head) W3.floatText(v3(z.x, z.y + 2.4, z.z), 'Headshot', '#ff6a4a');
+      hurtZombie(z, dmg, d.clone().setY(0).multiplyScalar(0.3));
+    }
+    if ((run.mag[run.weapon] || 0) <= 0 && run.ammo > 0) setTimeout(reload, 250);
+  }
+  function setView(v) {
+    fp = v; ads = false;
+    if (!fp && document.pointerLockElement === canvas) document.exitPointerLock();
+    toast(fp ? 'First person (P to switch)' : 'Third person (P to switch)');
+  }
+
   // E: whatever is closest at hand
   function prompt() {
     if (dead || me.downT > 0) return null;
     const base = BASES.find((b) => reached.has(b.km) && b.km > 0 && Math.abs(b.km * 1000 - (train.x + LEN)) < 90 && Math.abs(me.x - b.km * 1000) < 70);
     if (base && train.v < 0.5) return { what: 'shop', text: `Open the ${base.name} shop` };
     if (carry) {
-      if (me.onTrain || (nearTrain() && train.v < 7)) return { what: 'stow', text: `Load the ${HEAVY[carry.id]} onto the train` };
+      if (ITEMS[carry.id] && ITEMS[carry.id].fuel && atFurnace()) return { what: 'burn', text: `Throw the ${HEAVY[carry.id]} into the furnace` };
+      if (carry.id === 'gold' && (me.onTrain || (nearTrain() && train.v < 7))) return { what: 'stow', text: 'Stow the gold bar on the train' };
+      if (me.onTrain) return { what: 'drop', text: `Put down the ${HEAVY[carry.id]} (the furnace is in the cab, at the front)` };
+      if (nearTrain() && train.v < 7) return { what: 'board', text: `Climb aboard with the ${HEAVY[carry.id]}` };
       return { what: 'drop', text: `Put down the ${HEAVY[carry.id]}` };
     }
-    if (!me.onTrain && !me.fly) {
-      const d = drops.find((o) => Math.hypot(o.x - me.x, o.z - me.z) < 1.9);
+    if (!me.fly) {
+      const d = drops.find((o) => (o.lx !== null) === me.onTrain && Math.hypot(o.x - me.x, o.z - me.z) < 1.9);
       if (d) return { what: 'pick', drop: d, text: `Pick up the ${HEAVY[d.id]}` };
+    }
+    if (!me.onTrain && !me.fly) {
       if (me.y < floorAt(me.x, me.z) + 0.3) {
         const s = nearSites().find((p) => !p.looted && (p.spot.enter ? insideOf(p.spot, me.x, me.z) && Math.hypot(p.spot.lootX - me.x, p.spot.lootZ - me.z) < 2.4 : Math.hypot(p.spot.doorX - me.x, p.spot.doorZ - me.z) < 2.8));
         if (s) return { what: 'search', site: s, text: s.spot.enter ? `Search the ${LOOTSPOT[s.kind]}` : `Search the ${PLACE[s.kind] || s.kind}` };
@@ -379,6 +479,7 @@ export function createWildRails3D(T, canvas, opts) {
     if (p.what === 'search') { me.search = { site: p.site, t: 0, need: p.site.kind === 'church' || p.site.kind === 'graveyard' ? 2.2 : p.site.kind === 'coalpile' ? 0.6 : 1.3 }; wildSfx('door'); }
     if (p.what === 'board') board();
     if (p.what === 'stow') stow();
+    if (p.what === 'burn') burn();
     if (p.what === 'drop') letGo();
     if (p.what === 'pick') pickUp(p.drop);
     if (p.what === 'hop') { me.onTrain = false; me.z = me.lz > 0 ? 2.2 : -2.2; me.vy = 2; }
@@ -413,7 +514,7 @@ export function createWildRails3D(T, canvas, opts) {
       got.unshift(`a ${WEAPONS[s.weapon].name}!`);
     }
     wildSfx(got.some((t) => t.startsWith('$')) ? 'cash' : 'loot');
-    toast(`Found ${got.join(', ')}${heavy ? '. Carry the heavy things to the train!' : ''}`, 'good');
+    toast(`Found ${got.join(', ')}${heavy ? '. Carry fuel to the furnace in the cab, gold to the train.' : ''}`, 'good');
     W3.floatText(v3(sp.enter ? sp.lootX : sp.doorX, 2.6, sp.enter ? sp.lootZ : sp.doorZ), 'Looted!', '#ffcd1f');
   }
   function markLooted(id) {
@@ -509,7 +610,12 @@ export function createWildRails3D(T, canvas, opts) {
       if (keys.has('q') || (held.down && me.fly)) vy -= 1;
       me.y = clamp(me.y + vy * 10 * dt, 0, 60);
     } else if (me.onTrain) {
+      const lx0 = me.lx;
       me.lx += dir.x * sp * dt; me.lz += dir.z * sp * dt;
+      // the tender's gangway is narrow, the cab has walls, and the boiler is solid
+      const inTender = (x) => x > TENDER[0] && x < TENDER[1];
+      if (inTender(me.lx) && Math.abs(me.lz) > 0.42) { if (!inTender(lx0) && Math.abs(me.lz) > 0.9) me.lx = lx0; else me.lz = clamp(me.lz, -0.42, 0.42); }
+      if (me.lx > LOCO[0] - 0.1) { me.lz = clamp(me.lz, -1.22, 1.22); me.lx = Math.min(me.lx, CAB_END - 0.7); }
       const offEnd = me.lx < 0.2 || me.lx > LEN - 0.2;
       const offSide = Math.abs(me.lz) > 1.3;
       if (offEnd || offSide) {
@@ -680,6 +786,8 @@ export function createWildRails3D(T, canvas, opts) {
           z.lx += dx * k; z.lz = clamp(z.lz + dz * k, -1.3, 1.3); z.ry = Math.atan2(dx, dz); z.walk += dt * speed * 3;
         } else if (Math.random() < dt * 0.5) { z.onTrain = false; z.z = Math.sign(z.lz || 1) * 2.4; z.y = 0; }
         z.lx = clamp(z.lx, 0.3, LEN - 0.3);
+        if (z.lx > TENDER[0] && z.lx < TENDER[1]) z.lz = clamp(z.lz, -0.42, 0.42);
+        if (z.lx > LOCO[0] - 0.1) { z.lx = Math.min(z.lx, CAB_END - 0.25); z.lz = clamp(z.lz, -1.22, 1.22); }
         if (z.onTrain) { z.x = train.x + z.lx; z.z = z.lz; z.y = DECK; }
       } else {
         if (tgt && best < aggro) {
@@ -932,7 +1040,7 @@ export function createWildRails3D(T, canvas, opts) {
       if (z.state === 'dead' && z.t > 0.9) g.position.y -= (z.t - 0.9) * 1.5;
     }
     // the things lying about, tumbleweeds and dust on the wind
-    for (const d of drops) { d.t += dt; d.mesh.children[d.mesh.children.length - 1].material.opacity = 0.35 + Math.sin(d.t * 4) * 0.2; }
+    for (const d of drops) { if (d.lx !== null) { d.x = train.x + d.lx; d.mesh.position.x = d.x; } d.t += dt; d.mesh.children[d.mesh.children.length - 1].material.opacity = 0.35 + Math.sin(d.t * 4) * 0.2; }
     weather(dt, light);
     // the camera follows you from behind your shoulder
     // which room you are in, if any
@@ -942,21 +1050,45 @@ export function createWildRails3D(T, canvas, opts) {
     W3.room(inside ? { x: inside.spot.x, y: inside.spot.hgt - 0.9, z: inside.spot.z } : null, light);
     W3.stepDoors(me.x, me.z, dt);
     const f = fwd();
-    if (trainCam) {
+    const firstP = fp && !trainCam;
+    meChar.group.visible = !firstP;
+    vm.group.visible = firstP && me.downT <= 0;
+    if (firstP) {
+      const wantFov = ads ? 52 : 72;
+      if (Math.abs(camera.fov - wantFov) > 0.1) { camera.fov += (wantFov - camera.fov) * Math.min(1, dt * 14); camera.updateProjectionMatrix(); }
+      vm.hold(run.weapon === 'fists' ? (light < 0.45 ? 'lantern' : null) : run.weapon);
+      vm.update(dt, { walk: me.walk, moving: me.moving, aim: ads ? 1 : 0, swing: me.swing > 0 ? 1 - me.swing / 0.3 : 0, reload: me.reloading > 0 ? 1 : 0, run: keys.has('shift') && me.moving ? 1 : 0 });
+      const bob = Math.abs(Math.cos(me.walk)) * 0.05 * me.moving * (ads ? 0.3 : 1);
+      const e = eye(); e.y += bob - (me.downT > 0 ? 1.2 : 0);
+      camera.position.copy(e);
+      if (shake > 0) camera.position.add(v3((Math.random() - 0.5) * shake * 0.15, (Math.random() - 0.5) * shake * 0.15, 0));
+      camera.lookAt(e.clone().add(look()));
+    } else if (trainCam) {
       drawTrainCam(dt);
     } else {
+      if (camera.fov !== 60) { camera.fov = 60; camera.updateProjectionMatrix(); }
       const tgt = v3(me.x, me.y + 1.6, me.z);
-      const dist = inside ? Math.min(cam.dist, 6) : cam.dist;
-      const pitch = inside ? Math.max(cam.pitch, 0.9) : cam.pitch;
+      // indoors: close over the shoulder at head height, not looking down from the rafters
+      const dist = inside ? Math.min(cam.dist, 3.6) : cam.dist;
+      const pitch = inside ? clamp(cam.pitch, 0.25, 0.5) : cam.pitch;
       const back = dist * Math.cos(pitch);
       const pos = tgt.clone().addScaledVector(f, -back).add(v3(0, dist * Math.sin(pitch) + 0.4, 0));
       pos.addScaledVector(v3(-f.z, 0, f.x), inside ? 0.3 : 0.9);
       const gy = floorAt(pos.x, pos.z) + 0.6;
       if (pos.y < gy) pos.y = gy;
-      camera.position.lerp(pos, Math.min(1, dt * 12));
-      if (camera.position.distanceTo(pos) > 30) camera.position.copy(pos);
+      if (inside) {   // keep the camera inside the room, under the ceiling, so walls never block it
+        for (let i = 0; i < 12 && !insideOf(inside.spot, pos.x, pos.z); i++) pos.lerp(tgt, 0.18);
+        pos.y = Math.min(pos.y, (inside.spot.hgt || 3.4) - 0.35);
+      }
+      // a soft follow: the camera eases after you and the aim point trails a little,
+      // like someone holding it, instead of being bolted to your back
+      const lookAt = tgt.clone().addScaledVector(f, inside ? 1.5 : 4);
+      const jump = camera.position.distanceTo(pos) > 30;
+      camera.position.lerp(pos, jump ? 1 : 1 - Math.exp(-dt * 7));
+      camLook.lerp(lookAt, jump || camLook.lengthSq() === 0 ? 1 : 1 - Math.exp(-dt * 10));
       if (shake > 0) camera.position.add(v3((Math.random() - 0.5) * shake * 0.4, (Math.random() - 0.5) * shake * 0.4, 0));
-      camera.lookAt(tgt.clone().addScaledVector(f, inside ? 1.5 : 4));
+      const sway = me.moving * 0.025;
+      camera.lookAt(camLook.x, camLook.y + Math.sin(me.walk * 2) * sway, camLook.z);
     }
     W3.setSky(v3(me.x, 0, me.z), flashT > 0 ? Math.max(light, flashT * 2) : light, phase, red);
     W3.stepFx(dt);
@@ -1040,6 +1172,7 @@ export function createWildRails3D(T, canvas, opts) {
       m: run.m, km: run.m / 1000, hp: me.hp, fuel: run.fuel, cash: run.cash, loot: haulValue(run), ammo: run.ammo,
       mag: w.kind === 'gun' ? run.mag[run.weapon] || 0 : null, magMax: w.mag || 0, reloading: me.reloading > 0,
       weapon: run.weapon, weapons: run.weapons, bag: run.bag, speed: train.v, throttle: train.throttle,
+      fp: fp && !trainCam, ads, furnace: atFurnace(),
       onTrain: me.onTrain, night: isNight(run.time), light: lightAt(run.time), prompt: prompt(), fly: me.fly,
       next: nb ? { name: nb.name, left: Math.max(0, nb.km * 1000 - (train.x + LEN)) } : null, kills: run.kills,
       boss: boss && boss.state !== 'dead' ? { hp: Math.max(0, boss.hp), max: boss.max } : null,
@@ -1048,9 +1181,12 @@ export function createWildRails3D(T, canvas, opts) {
     });
   }
 
+  const camLook = v3(0, 0, 0);
   function frame(t) {
-    raf = requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (t - (last || t)) / 1000);
+    const cap = window.__quickzyCapture;   // a frame-by-frame recording steps the game itself
+    if (!cap) raf = requestAnimationFrame(frame);
+    const dt = cap ? 1 / cap.fps : Math.min(0.05, (t - (last || t)) / 1000);
+    if (cap) cap.t += dt;
     last = t;
     if (!paused && !dead) step(dt);
     else if (coop && host && paused) { /* the world waits while the host shops */ }
@@ -1067,19 +1203,22 @@ export function createWildRails3D(T, canvas, opts) {
 
   return {
     three: true,
-    start() { raf = requestAnimationFrame(frame); },
+    start() { const cap = window.__quickzyCapture; if (cap) cap.step = () => frame(0); else raf = requestAnimationFrame(frame); },
     stop() {
       cancelAnimationFrame(raf); ro.disconnect();
       window.removeEventListener('keydown', down); window.removeEventListener('keyup', up);
       canvas.removeEventListener('pointerdown', pdown); canvas.removeEventListener('pointermove', pmove);
       canvas.removeEventListener('pointerup', pup); canvas.removeEventListener('pointercancel', pup);
       canvas.removeEventListener('wheel', wheel); canvas.removeEventListener('contextmenu', ctx);
+      document.removeEventListener('mousemove', mmove); document.removeEventListener('mousedown', mdown); document.removeEventListener('mouseup', mup);
+      if (document.pointerLockElement === canvas) document.exitPointerLock();
       W3.dispose();
     },
-    pause(v) { paused = v; keys.clear(); Object.assign(held, { left: false, right: false, up: false, down: false, mx: 0, mz: 0 }); },
+    pause(v) { paused = v; keys.clear(); ads = false; if (v && document.pointerLockElement === canvas) document.exitPointerLock(); Object.assign(held, { left: false, right: false, up: false, down: false, mx: 0, mz: 0 }); },
     held, use, attack, jump, reload, feed, heal, dynamite, pickWeapon, setThrottle, throttle, toggleFly,
+    view: (v) => setView(v ?? !fp), get firstPerson() { return fp; }, aim(v) { ads = !!v; },
     trainCam: (v) => setTrainCam(v ?? !trainCam), get watching() { return trainCam; },
-    look(dx, dy) { cam.yaw += dx; cam.pitch = clamp(cam.pitch + dy, -0.15, 1.2); },
+    look(dx, dy) { cam.yaw += dx; if (fp) fpPitch = clamp(fpPitch - dy, -1.35, 1.35); else cam.pitch = clamp(cam.pitch + dy, -0.15, 1.2); },
     healFull() { me.hp = 100; run.hp = 100; },
     hurt: hurtMe,
     startBoss,
@@ -1091,11 +1230,43 @@ export function createWildRails3D(T, canvas, opts) {
     snapshot, applyWorld, applyEvent, setOthers, selfState, markLooted,
     get role() { return role; },
     _hurtBoss(n) { if (boss) hurtZombie(boss, n); },
+    // owner tools: travel to any base, finish the fight, full kit
+    get owner() { return canFly(); },
+    ownerGo(i) {
+      if (!canFly() || !host || !BASES[i] || i === 0) return false;
+      const km = BASES[i].km;
+      reached.clear(); for (const b of BASES) if (b.km < km) reached.add(b.km);
+      run.base = i - 1; run.m = Math.max(run.m, km * 1000 - 1);
+      train.x = km * 1000 - LEN; train.v = 0; train.throttle = 0; train.dist = km * 1000;
+      for (let k = zs.length - 1; k >= 0; k--) if (zs[k] !== boss) removeZombie(k);
+      if (carry) letGo();
+      me.fly = false; me.onTrain = true; me.lx = CAB_END - 1.2; me.lz = 0; me.y = DECK; me.vy = 0; me.x = train.x + me.lx; me.z = 0;
+      run.time = 60;   // arrive in the morning
+      return true;
+    },
+    ownerWin() {
+      if (!canFly() || !host) return false;
+      if (boss && boss.state !== 'dead') { hurtZombie(boss, boss.hp + 1); return true; }
+      return this.ownerGo(6);
+    },
+    ownerKit() {
+      if (!canFly()) return false;
+      for (const w of WEAPON_ORDER) if (!run.weapons.includes(w)) run.weapons.push(w);
+      for (const w of WEAPON_ORDER) if (WEAPONS[w].mag) run.mag[w] = WEAPONS[w].mag;
+      run.ammo = Math.max(run.ammo, 999);
+      run.bag.bandage = Math.max(run.bag.bandage || 0, 10); run.bag.dynamite = Math.max(run.bag.dynamite || 0, 10); run.bag.coal = Math.max(run.bag.coal || 0, 10);
+      run.up = { engine: 3, firebox: 3, plating: 1 };
+      run.fuel = 100; me.hp = 100; run.hp = 100;
+      run.cash = Math.max(run.cash, 5000);
+      run.weapon = 'rifle';
+      return true;
+    },
     get state() { return { run, train: { ...train }, me: { ...me }, zombies: zs.length, others: others.size, three: true }; },
     _warp(m) { for (const b of BASES) if (b.km * 1000 < m) { reached.add(b.km); run.base = BASES.indexOf(b); } train.x = m - LEN; me.onTrain = true; me.lx = 14; me.lz = 0; me.y = DECK; me.x = train.x + me.lx; run.m = Math.max(run.m, m); },
     _kill() { me.hp = 0; knockedOut(); },
     _spawn(kind = 'walker', dx = 8, dz = 3) { return addZombie(kind, me.x + dx, me.z + dz, false).id; },
     _night() { run.time = DUSK + 100; },
+    _aimAt() { const e = eye(); let best = null; for (const z of zs) if (z.hp > 0 && z.state !== 'rise') { const d = Math.hypot(z.x - e.x, z.z - e.z); if (!best || d < best.d) best = { z, d }; } if (!best) return false; const z = best.z; cam.yaw = Math.atan2(z.z - e.z, z.x - e.x); fpPitch = Math.atan2(z.y + 1.25 - e.y, best.d); return true; },
     _carry(id = 'coal') { addDrop(id, me.x + 0.5, me.z); return drops.length; },
     get carrying() { return carry ? carry.id : null; },
     _house(kind = 'house') {

@@ -32,16 +32,19 @@ const fmt = (n) => Number(n || 0).toLocaleString();
 // the arcade games you can play alone, against computer players
 export const SOLO_GAMES = MODES.filter((m) => m.kind === 'arcade');
 
-// the quiz ways to play alone: [id, emoji, name, how, colour]
+// the quiz ways to play alone: [id, icon, name, how, colour]
+/** Three hearts: full ones for the lives you have left. */
+export const heartRow = (lives) => h('span', { class: 'solo-hearts' }, ...[0, 1, 2].map((i) => icon('heart', { size: 18, cls: i < Math.max(0, lives) ? 'is-fill' : 'is-empty' })));
+
 export const SOLO_MODES = [
-  ['classic', '🎯', 'Classic', 'Every question once. Faster answers score more.', '#6b4cff'],
-  ['speed', '⚡', 'Speed Run', 'As many right answers as you can in 60 seconds.', '#ff8a2a'],
-  ['survival', '❤️', 'Survival', 'Three lives. Questions get quicker. How far can you go?', '#ff4772'],
-  ['bubble', '🫧', 'Bubble Pop', 'Answers float up as bubbles. Pop the right one!', '#2f9bff'],
-  ['boss', '🐉', 'Boss Battle', 'Beat three bosses with right answers. Fast answers hit harder!', '#8a2be2'],
-  ['tournament', '🏆', 'Tournament', 'Three games in a row against the same rivals. Most points wins the cup.', '#f5b301'],
-  ['flash', '🃏', 'Flashcards', 'Study mode: flip cards and learn the answers.', '#12c9a6'],
-  ['grandprix', '🏎️', 'Grand Prix', 'Race five computer drivers for three laps. Answer for fuel and boost!', '#e10600'],
+  ['classic', 'target', 'Classic', 'Every question once. Faster answers score more.', '#6b4cff'],
+  ['speed', 'bolt', 'Speed Run', 'As many right answers as you can in 60 seconds.', '#ff8a2a'],
+  ['survival', 'heart', 'Survival', 'Three lives. Questions get quicker. How far can you go?', '#ff4772'],
+  ['bubble', 'drop', 'Bubble Pop', 'Answers float up as bubbles. Pop the right one.', '#2f9bff'],
+  ['boss', 'skull', 'Boss Battle', 'Beat three bosses with right answers. Fast answers hit harder.', '#8a2be2'],
+  ['tournament', 'trophy', 'Tournament', 'Three games in a row against the same rivals. Most points wins the cup.', '#f5b301'],
+  ['flash', 'cards', 'Flashcards', 'Study mode: flip cards and learn the answers.', '#12c9a6'],
+  ['grandprix', 'car', 'Grand Prix', 'Race five computer drivers for three laps. Answer for fuel and boost.', '#e10600'],
 ];
 
 function shuffled(n) {
@@ -123,7 +126,7 @@ export default async function Practice({ params }) {
             return h('button', { class: `solo-mode${ok ? '' : ' is-off'}`, style: { '--c': col }, disabled: !ok,
               onclick: () => (id === 'flash' ? flashcards() : id === 'bubble' ? bubbles() : id === 'grandprix' ? grandPrix() : id === 'tournament' ? tournament() : run(id)) },
             id === 'grandprix' ? h('span', { class: 'pro-tag solo-pro' }, icon('star', { size: 12 }), 'PRO') : null,
-            h('span', { class: 'solo-mode-ic' }, emoji), h('b', {}, name), h('small', {}, ok ? text : 'Needs multiple-choice questions'),
+            h('span', { class: 'solo-mode-ic' }, icon(emoji, { size: 30 })), h('b', {}, name), h('small', {}, ok ? text : 'Needs multiple-choice questions'),
             mb ? h('span', { class: 'solo-mode-best' }, icon('trophy', { size: 12 }), fmt(mb)) : null);
           })),
           offline ? null : h('a', { class: 'btn btn-block', href: `/host/${quiz.id}` }, icon('users', { size: 18 }), 'Host it live for a group instead')))));
@@ -154,7 +157,7 @@ export default async function Practice({ params }) {
       // Speed Run: the clock never stops; Survival: questions get quicker
       if (mode === 'speed') q = { ...q, time: Math.max(2, Math.min(q.time, Math.ceil((deadline - performance.now()) / 1000))), video: null };
       if (mode === 'survival') q = { ...q, time: Math.max(6, q.time - Math.floor(n / 4) * 2), video: null };
-      const hearts = () => h('span', { class: 'solo-hearts' }, '❤️'.repeat(Math.max(0, lives)) + '🤍'.repeat(3 - Math.max(0, lives)));
+      const hearts = () => heartRow(lives);
       const badge = mode === 'speed' ? speedBadge(deadline) : mode === 'survival' ? hearts() : mode === 'boss' ? bossBadge(BOSSES[bossN], bossHp, hearts()) : null;
       const res = await ask(q, i, n, endless ? 0 : order.length, score, streak, badge);
       if (stopped) return;
@@ -176,7 +179,7 @@ export default async function Practice({ params }) {
 
   function bossBadge(b, hp, hearts) {
     return h('span', { class: 'boss-badge', style: { '--c': b.col } },
-      h('span', { class: 'boss-face' }, b.face),
+      h('span', { class: 'boss-face' }, icon(b.face, { size: 40 })),
       h('span', { class: 'boss-hp' }, h('i', { style: { width: `${Math.max(0, hp / b.hp) * 100}%` } }), h('small', {}, b.name)),
       hearts);
   }
@@ -188,18 +191,18 @@ export default async function Practice({ params }) {
       sfx(beat ? 'win' : res.correct ? 'right' : 'wrong');
       if (beat) celebrate();
       const screen = h('div', { class: `play-screen is-verdict boss-moment ${res.correct ? 'is-ok' : 'is-bad'}` },
-        h('div', { class: `boss-big${res.correct ? ' is-hit' : ' is-strike'}` }, beat ? beat.face : res.correct ? '💥' : '🔥'),
-        h('h2', {}, beat ? `${beat.name} defeated!` : res.correct ? `Hit! +${pts}` : res.timeout ? 'Too slow! The boss hits you' : 'Ouch! The boss hits you'),
+        h('div', { class: `boss-big${res.correct ? ' is-hit' : ' is-strike'}` }, icon(beat ? beat.face : res.correct ? 'boom' : 'flame', { size: 72 })),
+        h('h2', {}, beat ? `${beat.name} defeated` : res.correct ? `Hit: +${pts}` : res.timeout ? 'Too slow. The boss hits you' : 'Wrong. The boss hits you'),
         beat ? h('p', {}, `Bonus +${fmt(pts)}, and you got a heart back`) : !res.correct ? h('p', {}, 'The answer was ', h('b', {}, res.display)) : null,
-        h('p', { class: 'rank-line' }, `${fmt(score)} points, ${'❤️'.repeat(Math.max(0, lives))}${'🤍'.repeat(3 - Math.max(0, lives))}`));
+        h('p', { class: 'rank-line' }, `${fmt(score)} points, ${Math.max(0, lives)} of 3 lives left`));
       fill(root, screen);
       setTimeout(resolve, beat ? 2200 : res.correct ? 800 : 1800);
     });
   }
 
   function speedBadge(deadline) {
-    const el = h('span', { class: 'solo-speed' }, '⚡ 60');
-    const tick = () => { if (!el.isConnected && el.dataset.on) return; el.dataset.on = '1'; el.textContent = `⚡ ${Math.max(0, Math.ceil((deadline - performance.now()) / 1000))}`; requestAnimationFrame(tick); };
+    const el = h('span', { class: 'solo-speed' }, '60s');
+    const tick = () => { if (!el.isConnected && el.dataset.on) return; el.dataset.on = '1'; el.textContent = `${Math.max(0, Math.ceil((deadline - performance.now()) / 1000))}s`; requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
     return el;
   }
@@ -309,7 +312,7 @@ export default async function Practice({ params }) {
     let bubs = []; let pops = []; let qi = 0; let qStart = 0; let busy = false;
     const log = [];
     const COLS = ['#ff4772', '#2f9bff', '#ffb21f', '#12c9a6', '#a560ff', '#ff8a2a'];
-    const drawTop = () => fill(top, h('span', {}, `#${n + 1}`), h('span', { class: 'solo-hearts' }, '❤️'.repeat(lives) + '🤍'.repeat(3 - lives)), h('span', { class: 'solo-score' }, icon('star', { size: 16 }), fmt(score)));
+    const drawTop = () => fill(top, h('span', {}, `#${n + 1}`), heartRow(lives), h('span', { class: 'solo-score' }, icon('star', { size: 16 }), fmt(score)));
     const next = () => {
       if (lives <= 0 || n >= 20) { cancelAnimationFrame(raf); finish(log, score, best, 'bubble'); return; }
       qi = pool[n % pool.length];
@@ -379,7 +382,7 @@ export default async function Practice({ params }) {
       if (!deck.length) {
         sfx('win'); celebrate();
         fill(root, h('div', { class: 'page narrow stack center', style: { gap: '14px' } },
-          h('div', { class: 'big-rank' }, '🎓'), h('h1', {}, 'All cards learned!'),
+          h('div', { class: 'big-rank' }, icon('cap', { size: 64 })), h('h1', {}, 'All cards learned'),
           h('p', { class: 'muted' }, `${known} known first time, ${flips} flips`),
           h('div', { class: 'row', style: { justifyContent: 'center' } },
             h('button', { class: 'btn btn-main', onclick: () => run('classic') }, 'Test yourself now'),
@@ -391,8 +394,8 @@ export default async function Practice({ params }) {
       const card = h('button', { class: 'fc-card' },
         h('div', { class: 'fc-face fc-front' }, h('small', {}, 'Question (tap to flip)'), h('h2', {}, q.text), picture(q.img, { cls: 'q-pic-small' })),
         h('div', { class: 'fc-face fc-back' }, h('small', {}, 'Answer'), h('h2', {}, answer || '—')));
-      const again = h('button', { class: 'btn btn-lg', disabled: true }, '🔁 Study again');
-      const got = h('button', { class: 'btn btn-main btn-lg', disabled: true }, '✅ I knew it');
+      const again = h('button', { class: 'btn btn-lg', disabled: true }, 'Study again');
+      const got = h('button', { class: 'btn btn-main btn-lg', disabled: true }, 'I knew it');
       card.addEventListener('click', () => { card.classList.toggle('is-flipped'); flips += 1; sfx('pick'); again.disabled = false; got.disabled = false; });
       got.addEventListener('click', () => { deck.shift(); known += 1; sfx('coin'); show(); });
       again.addEventListener('click', () => { deck.push(deck.shift()); show(); });
@@ -408,7 +411,7 @@ export default async function Practice({ params }) {
     const pro = offline ? proNow() : await myPlan().then((p) => p.pro).catch(() => proNow());
     if (!pro) {
       fill(root, h('div', { class: 'page narrow' }, h('div', { class: 'card center stack', style: { justifyItems: 'center' } },
-        h('span', { class: 'solo-mode-ic', style: { fontSize: '48px' } }, '🏎️'),
+        h('span', { class: 'solo-mode-ic' }, icon('car', { size: 48 })),
         h('h2', {}, 'Grand Prix is a Quickzy Pro game'),
         h('p', { class: 'muted' }, proOpen() ? 'Race computer drivers in 3D with your quiz. Get Quickzy Pro to play it, solo and live.' : `Race computer drivers in 3D with your quiz. ${PRO_COMING}`),
         h('div', { class: 'row', style: { justifyContent: 'center' } },
@@ -502,7 +505,7 @@ export default async function Practice({ params }) {
     const handIn = h('div');
     if (hwId && /^[A-Za-z0-9]{6,40}$/.test(hwId)) {
       import('../services/homework.js').then((m) => m.submit(hwId, { score, right, total: marked.length }))
-        .then((ok) => fill(handIn, h('p', { class: 'pill pill-ok', style: { margin: '0 auto' } }, icon('check', { size: 14 }), ok ? 'Homework handed in!' : 'Your first try was already handed in.')))
+        .then((ok) => fill(handIn, h('p', { class: 'pill pill-ok', style: { margin: '0 auto' } }, icon('check', { size: 14 }), ok ? 'Homework handed in' : 'Your first try was already handed in.')))
         .catch(() => fill(handIn, h('p', { class: 'pill' }, 'This homework is closed.')));
     }
     const today = new Date().toISOString().slice(0, 10);
@@ -517,8 +520,8 @@ export default async function Practice({ params }) {
       if (!r) { fill(reward, h('p', { class: 'muted small' }, 'Rewards for this quiz are collected once a day. Try another quiz to earn more.')); return; }
       const info = levelInfo(progressMe().xp);
       fill(reward,
-        h('div', { class: 'row', style: { justifyContent: 'center' } }, h('span', { class: 'pill pill-zing' }, `+${r.xp} XP`), h('span', { class: 'pill pill-zing' }, `+${r.coins} coins`), r.raid ? h('span', { class: 'pill pill-zing' }, `🧟 ${r.raid} from zombies`) : null),
-        r.levelUp ? h('h2', { class: 'level-up' }, `Level ${r.levelUp}!`) : null,
+        h('div', { class: 'row', style: { justifyContent: 'center' } }, h('span', { class: 'pill pill-zing' }, `+${r.xp} XP`), h('span', { class: 'pill pill-zing' }, `+${r.coins} coins`), r.raid ? h('span', { class: 'pill pill-zing' }, `+${r.raid} from zombies`) : null),
+        r.levelUp ? h('h2', { class: 'level-up' }, `Level ${r.levelUp} reached`) : null,
         h('div', { class: 'xp-bar' }, h('i', { style: { width: `${Math.round(info.frac * 100)}%` } })));
       if (r.levelUp) { sfx('checkpoint'); celebrate(); }
     }).catch(() => {});

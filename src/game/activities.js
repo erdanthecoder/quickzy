@@ -4,17 +4,17 @@
 
 /** The activities: id, emoji, name, what you do, colour, medal scores [bronze, silver, gold]. */
 export const ACTIVITIES = [
-  { id: 'math', emoji: '➗', name: 'Math Blitz', how: 'Solve as many sums as you can in 60 seconds. Combos score more.', col: '#6b4cff', medals: [600, 1400, 2600] },
-  { id: 'memory', emoji: '🧠', name: 'Memory Match', how: 'Flip the cards and find all 8 pairs in as few moves as you can.', col: '#ff4772', medals: [300, 600, 850] },
-  { id: 'scramble', emoji: '🔤', name: 'Word Scramble', how: 'Unscramble the letters to find the word. 60 seconds.', col: '#12c9a6', medals: [400, 900, 1600] },
-  { id: 'tap', emoji: '🎯', name: 'Tap Rush', how: 'Tap the stars as they pop up. Never tap a bomb! 30 seconds.', col: '#ff8a2a', medals: [500, 1100, 1800] },
-  { id: 'echo', emoji: '🎵', name: 'Echo', how: 'Watch the colours light up, then play them back. It grows every round.', col: '#2f9bff', medals: [500, 900, 1400] },
-  { id: 'clash', emoji: '🎨', name: 'Colour Clash', how: 'Does the ink colour match the word? Your brain will argue. 45 seconds.', col: '#e83e8c', medals: [500, 1100, 1800] },
-  { id: 'higher', emoji: '🃏', name: 'Higher or Lower', how: 'Will the next card be higher or lower? Three lives.', col: '#f5b301', medals: [400, 1000, 1800] },
-  { id: 'rain', emoji: '🌧️', name: 'Word Rain', how: 'Words fall from the sky. Type them before they land.', col: '#3c8dff', medals: [400, 1000, 1800] },
+  { id: 'math', emoji: 'hash', name: 'Math Blitz', how: 'Solve as many sums as you can in 60 seconds. Combos score more.', col: '#6b4cff', medals: [600, 1400, 2600] },
+  { id: 'memory', emoji: 'brain', name: 'Memory Match', how: 'Flip the cards and find all 8 pairs in as few moves as you can.', col: '#ff4772', medals: [300, 600, 850] },
+  { id: 'scramble', emoji: 'type', name: 'Word Scramble', how: 'Unscramble the letters to find the word. 60 seconds.', col: '#12c9a6', medals: [400, 900, 1600] },
+  { id: 'tap', emoji: 'target', name: 'Tap Rush', how: 'Tap the stars as they pop up. Never tap a bomb! 30 seconds.', col: '#ff8a2a', medals: [500, 1100, 1800] },
+  { id: 'echo', emoji: 'music', name: 'Echo', how: 'Watch the colours light up, then play them back. It grows every round.', col: '#2f9bff', medals: [500, 900, 1400] },
+  { id: 'clash', emoji: 'palette', name: 'Colour Clash', how: 'Does the ink colour match the word? Your brain will argue. 45 seconds.', col: '#e83e8c', medals: [500, 1100, 1800] },
+  { id: 'higher', emoji: 'cards', name: 'Higher or Lower', how: 'Will the next card be higher or lower? Three lives.', col: '#f5b301', medals: [400, 1000, 1800] },
+  { id: 'rain', emoji: 'cloud', name: 'Word Rain', how: 'Words fall from the sky. Type them before they land.', col: '#3c8dff', medals: [400, 1000, 1800] },
 ];
 
-export const MEDALS = ['', '🥉', '🥈', '🥇'];
+export const MEDALS = ['', 'bronze', 'silver', 'gold'];
 /** 0 none, 1 bronze, 2 silver, 3 gold. */
 export function medalFor(id, score) {
   const a = ACTIVITIES.find((x) => x.id === id);
@@ -84,7 +84,8 @@ export const mathPoints = (combo) => 100 + Math.min(combo, 10) * 20;
 
 /* -------------------------------------------------------- Memory Match */
 
-export const FACES = ['🦊', '🐼', '🦉', '🐙', '🦄', '🐸', '🍕', '🚀', '🌈', '🍩', '⚽', '🎸', '🐝', '🌵', '🍉', '🎈'];
+// card faces: icon names (see ui/icons.js)
+export const FACES = ['star', 'bolt', 'heart', 'music', 'rocket', 'crown', 'gem', 'sun', 'drop', 'flame', 'coin', 'tree', 'ship', 'cube', 'snow', 'target'];
 /** 16 cards: 8 pairs, shuffled. */
 export function memoryDeck(rnd = Math.random) {
   const faces = shuffle(FACES, rnd).slice(0, 8);
@@ -169,9 +170,9 @@ export const rainPoints = (word, level) => word.length * 20 + level * 5;
 // Boss Battle: three bosses, each tougher. Right answers hit the boss
 // (harder when fast or on a streak); wrong answers let it hit you.
 export const BOSSES = [
-  { name: 'Slime King', face: '🟢', hp: 600, col: '#3ecf5a' },
-  { name: 'Stone Golem', face: '🗿', hp: 900, col: '#8d8d9a' },
-  { name: 'Shadow Dragon', face: '🐉', hp: 1300, col: '#8a2be2' },
+  { name: 'Slime King', face: 'drop', hp: 600, col: '#3ecf5a' },
+  { name: 'Stone Golem', face: 'cube', hp: 900, col: '#8d8d9a' },
+  { name: 'Shadow Dragon', face: 'flame', hp: 1300, col: '#8a2be2' },
 ];
 /** How much one answer hurts the boss: 0 when wrong. */
 export function bossHit(pts, streak) { return pts > 0 ? Math.round(pts / 4) + Math.min(streak, 6) * 15 : 0; }

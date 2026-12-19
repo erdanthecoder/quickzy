@@ -33,7 +33,7 @@ export function answerPad(q, { showText = true, onSubmit, compact = false }) {
 
   if (q.type === 'fact') {
     root.append(h('div', { class: 'pad-fact-card' }, h('span', {}, '\u{1F4A1}'), h('b', {}, 'Did you know?')),
-      h('button', { type: 'button', class: 'btn btn-main btn-xl pad-gotit', onclick: () => { sfx('pick'); send(0); } }, icon('check', { size: 22 }), 'Got it!'));
+      h('button', { type: 'button', class: 'btn btn-main btn-xl pad-gotit', onclick: () => { sfx('pick'); send(0); } }, icon('check', { size: 22 }), 'Got it'));
     return root;
   }
 
@@ -107,8 +107,8 @@ export function answerPad(q, { showText = true, onSubmit, compact = false }) {
 }
 
 /** The big "Correct / Not quite" card shown after an answer is marked. */
-const CHEERS = ['Brain power!', 'Genius!', 'Nailed it!', 'Superstar!', 'On point!', 'Big brain!', 'Legend!', 'Too easy!', 'Smart move!', 'Unstoppable!'];
-const COMFORT = ['So close!', 'Next one is yours!', 'Shake it off!', 'Keep going!', 'You will get the next one!'];
+const CHEERS = ['Correct', 'Well done', 'Right answer', 'Spot on', 'Exactly right', 'Good thinking', 'Correct again', 'Sharp', 'Precise', 'Strong answer'];
+const COMFORT = ['Not this time', 'Try the next one', 'Keep going', 'Review this one later', 'On to the next question'];
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 /** Points that count up, for a little drama. */
@@ -130,7 +130,7 @@ function countUp(el, to) {
  * place, so the card never says "+undefined" or "+0".
  */
 export function verdict({ ok, poll, pts, display, streak, fact, reward }) {
-  if (fact) return h('div', { class: 'verdict is-poll' }, icon('info', { size: 56 }), h('h2', {}, 'Got it'), h('p', { class: 'verdict-cheer' }, 'On with the video!'));
+  if (fact) return h('div', { class: 'verdict is-poll' }, icon('info', { size: 56 }), h('h2', {}, 'Got it'), h('p', { class: 'verdict-cheer' }, 'The video continues'));
   if (poll) return h('div', { class: 'verdict is-poll' }, icon('chart', { size: 56 }), h('h2', {}, 'Vote counted'), reward ? h('div', { class: 'verdict-pts is-reward' }, reward) : null);
   const n = Number(pts);
   const hasPts = Number.isFinite(n) && n > 0;
@@ -144,6 +144,6 @@ export function verdict({ ok, poll, pts, display, streak, fact, reward }) {
     h('h2', {}, ok ? 'Correct' : 'Not quite'),
     h('p', { class: 'verdict-cheer' }, ok ? pick(CHEERS) : pick(COMFORT)),
     ptsEl,
-    fire ? h('div', { class: `verdict-streak is-${fire}` }, h('span', {}, '\u{1F525}'.repeat(Math.min(fire, 3))), `${streak} in a row`, streak >= 5 ? ' \u2014 on fire!' : '') : null,
+    fire ? h('div', { class: `verdict-streak is-${fire}` }, icon('flame', { size: 18 }), `${streak} in a row`, '') : null,
     !ok && display ? h('p', {}, 'The answer was ', h('b', {}, display)) : null);
 }

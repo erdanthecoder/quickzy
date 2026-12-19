@@ -53,6 +53,44 @@ const P = {
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 11v5M12 8h.01',
   alert: 'M12 3 2 20h20L12 3ZM12 10v4M12 17h.01',
   shield: 'M12 3l7.5 3v6c0 4.5-3.2 8-7.5 9-4.3-1-7.5-4.5-7.5-9V6L12 3Z',
+  train: 'M6 4h9a3 3 0 0 1 3 3v8H4V6a2 2 0 0 1 2-2ZM4 11h14M7 15v2M15 15v2M5 20l2-3M17 20l-2-3M18 8h2v4M8 7h5',
+  flame: 'M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.4-5.4 3.6-8.3.5 1.8 1.6 3 2.8 3.6C12.2 7.4 13 5 15 3c.3 3.6 3.5 5.8 3.5 11.2 0 3.9-2.6 6.8-6.5 6.8ZM12 21c-1.6 0-2.8-1.2-2.8-2.9 0-1.8 1.4-2.8 2.8-4.6 1.4 1.8 2.8 2.8 2.8 4.6 0 1.7-1.2 2.9-2.8 2.9Z',
+  heart: 'M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z',
+  snow: 'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 6l2.5-1.5M9.5 19.5 12 18l2.5 1.5',
+  pick: 'M4 9c3-4 10-6 16-4-4 0-9 1.5-12 5M11 8l-7 12',
+  coin: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v10M14.5 9h-3.3a1.7 1.7 0 0 0 0 3.4h1.6a1.7 1.7 0 0 1 0 3.4H9.5',
+  crown: 'M4 18h16l1-10-5 4-4-6-4 6-5-4 1 10ZM5 21h14',
+  bomb: 'M10.5 21a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15 9l2-2M17 7l1.5-1.5M19.5 3.5v1M21 5h-1',
+  target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9ZM12 12h.01',
+  candy: 'M8.5 8.5a5 5 0 1 0 7 7 5 5 0 0 0-7-7ZM8.5 8.5 7 4 3 6l2.5 3.5M15.5 15.5 17 20l4-2-2.5-3.5',
+  brain: 'M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3h1V4H9ZM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3h-1V4h1Z',
+  music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+  palette: 'M12 21a9 9 0 1 1 9-9c0 2.5-2 3.5-4 3.5h-2a2 2 0 0 0-1.5 3.3A1.4 1.4 0 0 1 12 21ZM7.5 11h.01M10 7h.01M15 7.5h.01',
+  cards: 'M8 3h10v14H8zM5 6v15h10',
+  cloud: 'M7 17a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 8a4.5 4.5 0 0 1 0 9H7ZM8 20l-1 2M12 20l-1 2M16 20l-1 2',
+  medal: 'M12 21a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11ZM8.5 10.5 6 3h4l2 5M15.5 10.5 18 3h-4l-2 5',
+  wrench: 'M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5a4 4 0 0 0-2-2ZM14.5 6.5 17 4',
+  sparkle: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3ZM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z',
+  sunrise: 'M4 18h16M7 18a5 5 0 0 1 10 0M12 4v4M5 9l2 2M19 9l-2 2M9 21h6',
+  fuel: 'M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h14M7 7h6M15 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3',
+  car: 'M5 16h14l-1.5-5.5A2 2 0 0 0 15.6 9H8.4a2 2 0 0 0-1.9 1.5L5 16ZM4 16h16v3H4zM7 19v2M17 19v2',
+  cap: 'M2.5 9 12 5l9.5 4-9.5 4-9.5-4ZM6.5 11v4.5c1.5 1.6 3.4 2.5 5.5 2.5s4-.9 5.5-2.5V11M21.5 9v5',
+  refresh: 'M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5',
+  skull: 'M12 3a7.5 7.5 0 0 0-7.5 7.5c0 2.6 1.3 4.4 3 5.5V19h9v-3c1.7-1.1 3-2.9 3-5.5A7.5 7.5 0 0 0 12 3ZM9 12h.01M15 12h.01M10.5 19v2M13.5 19v2',
+  dice: 'M4 4h16v16H4zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01',
+  hand: 'M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10V4.5a1.5 1.5 0 0 1 3 0V11M14 10.5V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7c-2.5 0-4-1-5.5-3L3 15a1.5 1.5 0 0 1 2.4-1.8L8 16',
+  school: 'M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6M12 10h.01',
+  video: 'M3.5 6.5h12v11h-12zM15.5 10.5l5-3v9l-5-3',
+  sun: 'M12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9ZM12 2v2M12 20v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2 12h2M20 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',
+  gem: 'M6 3h12l3 6-9 12L3 9l3-6ZM3 9h18M9 3l3 18M15 3l-3 18',
+  ship: 'M3 16l2 4h14l2-4H3ZM12 3v13M12 4l7 9h-7M12 6l-5 7h5',
+  tree: 'M12 21v-8M12 13c-2.5 0-6-1-7-4 3 0 5 .5 7 2M12 11c0-3 1.5-6 5-7-1 3-2.5 5-5 7M12 13c2.5 0 5.5-.5 7-3-3-.5-5 .5-7 3',
+  rocket: 'M12 2.5c3 2.4 4.5 5.7 4.5 9.5l-1.5 4h-6L7.5 12c0-3.8 1.5-7.1 4.5-9.5ZM12 10h.01M9 16l-3 3 1-5M15 16l3 3-1-5M10.5 19.5h3',
+  drop: 'M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3Z',
+  cube: 'M12 2.5 20.5 7v10L12 21.5 3.5 17V7L12 2.5ZM3.5 7 12 11.5 20.5 7M12 11.5v10',
+  boom: 'M12 2l1.8 5.6 5.4-2.6-2.6 5.4L22 12l-5.4 1.6 2.6 5.4-5.4-2.6L12 22l-1.8-5.6L4.8 19l2.6-5.4L2 12l5.4-1.6L4.8 5l5.4 2.6L12 2Z',
+  web: 'M12 12 4 4M12 12l8-8M12 12v9M12 12H3M12 12h9M7 7.5c1.5 1 3 1.5 5 1.5s3.5-.5 5-1.5M5 16c2 1.5 4.5 2 7 2s5-.5 7-2',
+  mask: 'M3 9c3-2 6-2 9 0 3-2 6-2 9 0-.5 5-3 8-6 8-1.5 0-2.3-1-3-2-.7 1-1.5 2-3 2-3 0-5.5-3-6-8ZM7.5 11.5h2M14.5 11.5h2',
   google: '',
 };
 
@@ -115,8 +153,9 @@ function ringPart(cx, cy, r1, r2, a0, a1) {
 
 /** The Quickzy mark (1.2): a Q whose ring is the four answer colours and
  *  whose tail is a lightning bolt, on a night-violet tile. */
-export function logoSVG(id = 'q') {
+export function logoSVG(id = 'q', theme = '') {
   const cx = 29; const cy = 28;
+  if (theme === 'wild') return wildLogoSVG(id, cx, cy);
   const cols = ['#ff4772', '#2f9bff', '#ffcd1f', '#12c9a6'];
   const ring = [180, 270, 0, 90].map((a, i) => `<path d="${ringPart(cx, cy, 9, 19.5, a + 4, a + 86)}" fill="${cols[i]}"/>`).join('');
   return `<defs><linearGradient id="${id}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a24a8"/><stop offset="1" stop-color="#17133f"/></linearGradient>`
@@ -129,10 +168,27 @@ export function logoSVG(id = 'q') {
     + `<path d="M52 7.5 l1.7 4.3 4.3 1.7 -4.3 1.7 -1.7 4.3 -1.7 -4.3 -4.3 -1.7 4.3 -1.7 Z" fill="#ffe45c"/>`;
 }
 
+/** The same Q, ring and lightning tail, dressed for Wild Rails: rust, brass and bone
+ *  on a night sky with a blood moon, and a sheriff's star for the sparkle. */
+function wildLogoSVG(id, cx, cy) {
+  const cols = ['#c2452d', '#d9923f', '#e9c46a', '#8fb3a6'];
+  const ring = [180, 270, 0, 90].map((a, i) => `<path d="${ringPart(cx, cy, 9, 19.5, a + 4, a + 86)}" fill="${cols[i]}"/>`).join('');
+  const star = Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 2.2 : 5.2; const a = -Math.PI / 2 + i * Math.PI / 5; return `${(52 + Math.cos(a) * r).toFixed(2)},${(12.5 + Math.sin(a) * r).toFixed(2)}`; }).join(' ');
+  return `<defs><linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b1c2a"/><stop offset=".65" stop-color="#7a2f1d"/><stop offset="1" stop-color="#2a140c"/></linearGradient>`
+    + `<radialGradient id="${id}b" cx=".22" cy=".2" r=".5"><stop offset="0" stop-color="#ff6a3d" stop-opacity=".85"/><stop offset="1" stop-color="#ff6a3d" stop-opacity="0"/></radialGradient></defs>`
+    + `<rect x="2" y="5" width="60" height="57" rx="17" fill="#160a06"/>`
+    + `<rect x="2" y="2" width="60" height="57" rx="17" fill="url(#${id}a)"/>`
+    + `<rect x="2" y="2" width="60" height="57" rx="17" fill="url(#${id}b)"/>`
+    + `<path d="M2 50 Q14 44 22 49 T44 47 T62 49 V42 Q62 59 45 59 H19 Q2 59 2 42 Z" fill="#1c0e08" opacity=".7"/>`
+    + ring
+    + `<path d="M36 35 L52 33 L44.5 42.5 L57 42 L35 62 L41.5 47.5 L32.5 48 Z" fill="#f1e2c2" stroke="#1c0e08" stroke-width="2.6" stroke-linejoin="round"/>`
+    + `<polygon points="${star}" fill="#e9c46a" stroke="#1c0e08" stroke-width="1"/>`;
+}
+
 export function logo() {
   const n = ++logoSeq;
   const mark = svg('svg', { viewBox: '0 0 64 64', class: 'logo-mark', 'aria-hidden': 'true' });
-  mark.innerHTML = logoSVG(`lg${n}`);
+  mark.innerHTML = logoSVG(`lg${n}`, globalThis.document?.documentElement?.dataset.event || '');
   return mark;
 }
 

@@ -12,9 +12,6 @@ import { signedIn } from '../services/session.js';
 import { popularQuizzes, quizzesBy, badgeOf } from '../services/quizzes.js';
 import { OFFICIAL_UID } from '../config.js';
 import { quizCard, cover, authorLine } from './parts.js';
-import { ACTIVITIES, dailyFor, liveStreak, dayKey } from '../game/activities.js';
-import { LEVELS } from '../game/lang-data.js';
-import { library } from '../services/offline.js';
 
 export function joinBox() {
   const pin = h('input', {
@@ -111,7 +108,8 @@ export default async function Home() {
   return h('div', { class: 'page wide hx' },
     me ? dashboard() : h('section', { class: 'hx-hero' },
       floaters(),
-      newest ? h('a', { class: 'hx-news', href: '/discover' }, h('b', {}, 'New'), `${newest.name} is here`, icon('arrowRight', { size: 15 })) : null,
+      wildOpen() ? h('a', { class: 'hx-news', href: '/wildrails' }, h('b', {}, 'Event'), `Wild Rails: ${wildDaysLeft()} days left`, icon('arrowRight', { size: 15 }))
+        : newest ? h('a', { class: 'hx-news', href: '/discover' }, h('b', {}, 'New'), `${newest.name} is here`, icon('arrowRight', { size: 15 })) : null,
       h('h1', { class: 'hx-title' }, 'Turn any quiz into a ', h('span', { class: 'hx-mark' }, 'game'), ' the whole room plays.'),
       h('p', { class: 'hx-lede' }, 'Write your questions. Quickzy turns them into a race, a snowball fight or a Grand Prix on the big screen, and everyone joins from their phone with a PIN.'),
       ticket(),
@@ -150,9 +148,9 @@ export default async function Home() {
 
     h('section', { class: 'hx-features hx-reveal' },
       ...[
-        ['/languages', 'globe', '#16c39a', 'Languages of the World', 'Say hello in 14 languages: 16 levels of quick games. New!'],
+        ['/discover', 'compass', '#16c39a', 'A library of ready quizzes', 'Browse quizzes by subject and host one in seconds.'],
         [signedIn() || !proOpen() ? '/present' : '/pro', 'chart', '#ff5d5d', 'Slides that ask back', 'Teach with slides and drop a live question in the middle.'],
-        ['/activities', 'bolt', '#ff8a2a', 'Activities', 'Math Blitz, Memory Match, Word Rain and more, plus a daily challenge. New!'],
+        ['/homework', 'book', '#ff8a2a', 'Homework that marks itself', 'Set a quiz as homework and see every score when it is handed in.'],
         ['/teachers', 'check', '#3d8bff', 'Safe for schools', 'No ads, no chat. Players only see names and scores.'],
       ].map(([href, ic, col, t, d]) => h('a', { class: 'hx-feature', href, style: { '--c': col } },
         h('span', { class: 'hx-feature-ic' }, icon(ic, { size: 22 })), h('b', {}, t), h('p', {}, d),
@@ -235,7 +233,7 @@ function dashboard() {
           h('div', { class: 'hx-stats' },
             h('a', { class: 'hx-stat', href: '/blooks' }, h('span', {}, '\u{1FA99}'), h('b', {}, String(p.coins || 0)), h('small', {}, 'coins')),
             h('div', { class: 'hx-stat' }, h('span', {}, '\u{1F525}'), h('b', {}, String(streak)), h('small', {}, 'day streak')),
-            h('a', { class: 'hx-stat', href: '/blooks' }, h('span', {}, '⭐'), h('b', {}, String(Object.keys(p.owned || {}).length)), h('small', {}, 'blooks')))),
+            h('a', { class: 'hx-stat', href: '/blooks' }, h('span', {}, icon('star', { size: 18 })), h('b', {}, String(Object.keys(p.owned || {}).length)), h('small', {}, 'blooks')))),
         deskTiles(p),
         playToday());
     }).catch(() => {});
@@ -261,40 +259,15 @@ function deskTiles(p) {
       h('b', {}, 'Open a box'), h('p', {}, p ? `You have ${p.coins || 0} coins to spend.` : 'Spend your coins on new blooks.'),
       h('span', { class: 'hx-tile-go' }, icon('arrowRight', { size: 18 }))));
 }
-/** Something fun to do right now: the daily challenge, Languages, a surprise quiz. */
+/** The live event, when one is running. */
 function playToday() {
-  let acts = {}; let langs = [];
-  try { acts = JSON.parse(localStorage.getItem('quickzy.acts') || '{}'); } catch { /* none yet */ }
-  try { langs = JSON.parse(localStorage.getItem('quickzy.lang') || '{}').stars || []; } catch { /* none yet */ }
-  const d = dailyFor(); const a = ACTIVITIES.find((x) => x.id === d.id);
-  const done = (acts.daily || {}).last === dayKey();
-  const streak = liveStreak(acts.daily || {});
-  const stars = langs.reduce((n, x) => n + (x || 0), 0);
-  const surprise = async (e) => {
-    e.preventDefault();
-    const lib = await library().catch(() => []);
-    if (!lib.length) { navigate('/discover'); return; }
-    navigate(`/app/play/${encodeURIComponent(lib[Math.floor(Math.random() * lib.length)].quiz.id)}`);
-  };
+  if (!wildOpen()) return null;
   return h('section', { class: 'hx-today' },
-    wildOpen() ? h('a', { class: 'wr-banner', href: '/wildrails' },
-      h('span', { class: 'wr-banner-moon' }), h('span', { class: 'wr-banner-train' }, '🚂'),
+    h('a', { class: 'wr-banner', href: '/wildrails' },
+      h('span', { class: 'wr-banner-moon' }), h('span', { class: 'wr-banner-train' }, icon('train', { size: 30 })),
       h('span', { class: 'grow' }, h('small', {}, `Quickzy 1.5 event, ${wildDaysLeft()} days left`), h('b', {}, 'WILD RAILS'),
         h('span', {}, 'Ride 60 km through zombie country and defeat the Werewolf Baron. Win 1,000 coins and a badge.')),
-      h('span', { class: 'wr-banner-go' }, 'Ride', icon('arrowRight', { size: 16 }))) : null,
-    h('h2', { class: 'hm-h2' }, 'Play today'),
-    h('div', { class: 'hx-today-row' },
-      h('a', { class: `hx-today-card is-daily${done ? ' is-done' : ''}`, href: '/activities', style: { '--c': a.col } },
-        h('span', { class: 'hx-today-ic' }, a.emoji),
-        h('span', { class: 'grow' }, h('small', {}, done ? 'Daily challenge done ✓' : 'Daily challenge'), h('b', {}, `${a.name}: score ${d.target.toLocaleString()}`),
-          h('span', {}, streak ? `🔥 ${streak}-day streak` : 'Start a streak today'))),
-      h('a', { class: 'hx-today-card is-lang', href: '/languages' },
-        h('span', { class: 'hx-today-ic' }, '🌍'),
-        h('span', { class: 'grow' }, h('small', {}, 'Languages of the World'), h('b', {}, stars ? `⭐ ${stars} of ${LEVELS.length * 3} stars` : 'Say hello in 14 languages'),
-          h('span', {}, stars ? 'Keep going around the world' : '16 short levels'))),
-      h('a', { class: 'hx-today-card is-surprise', href: '/discover', onclick: surprise },
-        h('span', { class: 'hx-today-ic' }, '🎲'),
-        h('span', { class: 'grow' }, h('small', {}, 'Surprise me'), h('b', {}, 'A random quiz'), h('span', {}, 'Play it as any game, Boss Battle or Tournament')))));
+      h('span', { class: 'wr-banner-go' }, 'Ride', icon('arrowRight', { size: 16 }))));
 }
 const greet = () => { const hr = new Date().getHours(); return hr < 5 ? 'Up late?' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'; };
 

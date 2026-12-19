@@ -227,7 +227,7 @@ async function join(pin, name, viewport) {
   await p.fill('input[aria-label="Nickname"]', name);
   await p.click('button:has-text("Join")');
   await p.waitForURL(new RegExp(`/play/${pin}`));
-  await p.waitForSelector('text=You’re in!');
+  await p.waitForSelector('text=You’re in');
   return p;
 }
 
@@ -322,13 +322,13 @@ if (which === 'classic' || which === 'all') {
 
   say('feedback: rate the game at the end, and send a note');
   await ana.click('.fb-rate .fb-star >> nth=4');
-  await ana.waitForSelector('.fb-rate:has-text("Thanks for rating")');
+  await ana.waitForSelector('.fb-rate:has-text("Thanks for your rating")');
   await ben.waitForSelector('.play-screen.is-end');
   await ben.click('.fb-rate .fb-more');
   await ben.click('.modal .seg button:has-text("Something broke")');
   await ben.fill('.modal .fb-text', 'The timer froze once on my phone.');
   await ben.click('.modal button:has-text("Send")');
-  await ben.waitForSelector('.fb-rate:has-text("Thanks for rating")');
+  await ben.waitForSelector('.fb-rate:has-text("Thanks for your rating")');
   const anaScore = await host.locator('.results tbody tr:first-child td:nth-child(3)').innerText();
   console.log(`  Ana scored ${anaScore}`);
   await ana.context().close();
@@ -468,7 +468,7 @@ if (which === 'arcade' || which === 'all') {
         document.querySelector('.sb-target').click();
         return true;
       }, null, { timeout: 5000, polling: 'raf' });
-      await cara.waitForFunction(() => /SPLAT/.test(document.querySelector('.flash-msg')?.innerText || ''), null, { timeout: 8000 })
+      await cara.waitForFunction(() => /splat/i.test(document.querySelector('.flash-msg')?.innerText || ''), null, { timeout: 8000 })
         .catch(() => fail('snowball: hitting a rival with no walls should SPLAT'));
       await cara.waitForTimeout(500);
       await cara.screenshot({ path: `${SHOTS}/snowball.png` });
@@ -712,10 +712,10 @@ if (which === 'invite' || which === 'all') {
   await ppw.nth(1).fill('Friendly-Pass-7');
   await pal.check('input[type=checkbox]');
   await pal.click('button:has-text("Create account")');
-  await pal.waitForSelector('text=A gift from your friend!', { timeout: 15000 });
+  await pal.waitForSelector('text=A gift from your friend', { timeout: 15000 });
   await pal.screenshot({ path: `${SHOTS}/invite-friend.png` });
   await host.goto(`${BASE}/`);
-  await host.waitForSelector('.modal >> text=joined!', { timeout: 15000 });
+  await host.waitForSelector('.modal >> text=joined', { timeout: 15000 });
   await host.screenshot({ path: `${SHOTS}/invite-inviter.png` });
   const after = await host.evaluate(async () => { const p = await window.__quickzy.session.reloadProfile(); return { coins: p.coins || 0, buddy: Boolean(p.owned && p.owned.buddy) }; });
   if (after.coins < coins0 + 150 || !after.buddy) fail(`inviter reward missing: ${JSON.stringify(after)} from ${coins0}`);
@@ -897,7 +897,7 @@ if (which === 'account' || which === 'all') {
   await host.click('.fc button:has-text("Try again")');
   await host.waitForSelector('.letter', { timeout: 10000 }).catch(() => fail('fake checkout: paying should show the Pro letter'));
   await host.screenshot({ path: `${SHOTS}/fake-checkout-letter.png` });
-  await host.click('.letter button:has-text("Thank you")');
+  await host.click('.letter button:has-text("Done")');
   await host.waitForSelector('button:has-text("Stop test Pro")', { timeout: 10000 }).catch(() => fail('fake checkout: test Pro should be on'));
   await host.click('button:has-text("Stop test Pro")');
   await host.waitForSelector('button:has-text("Start my free week")', { timeout: 10000 });

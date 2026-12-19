@@ -7,6 +7,7 @@ import { h } from '../ui/dom.js';
 import { wildOpen } from './wildrails/data.js';
 import { wildSfx } from './sound.js';
 import { addRaidCoins, raidCoins, resetRaidCoins, RAID_CAP } from './raid-coins.js';
+import { icon } from '../ui/icons.js';
 
 const RAID_LEN = 12;
 const PER_RAID = 15;
@@ -22,7 +23,7 @@ export function mountRaids(stage, { first = 40, gap = [60, 100], max = 3, now = 
     raids++;
     wildSfx('groan');
     const card = h('div', { class: 'zr-offer' },
-      h('span', { class: 'zr-offer-ic' }, '🧟'),
+      h('span', { class: 'zr-offer-ic' }, icon('skull', { size: 28 })),
       h('span', { class: 'grow' }, h('b', {}, 'Zombies on the line!'), h('small', {}, 'Jump out and stop them for coins')),
       h('button', { class: 'zr-go', type: 'button', onclick: () => { card.remove(); fight(); } }, 'Jump out'));
     stage.append(card);
@@ -51,7 +52,7 @@ export function mountRaids(stage, { first = 40, gap = [60, 100], max = 3, now = 
       z.hp--;
       if (z.hp <= 0) {
         z.dead = true; z.dt = 0;
-        if (got < PER_RAID) { got++; addRaidCoins(1); pops.push({ x: z.x, y: H * 0.78 - z.s * 70, t: 0, text: '+1 🪙' }); }
+        if (got < PER_RAID) { got++; addRaidCoins(1); pops.push({ x: z.x, y: H * 0.78 - z.s * 70, t: 0, text: '+1 coin' }); }
         wildSfx('die');
       } else wildSfx('hit');
     };
@@ -97,7 +98,7 @@ export function mountRaids(stage, { first = 40, gap = [60, 100], max = 3, now = 
         if (p.text) { g.globalAlpha = 1 - p.t / 0.8; g.fillStyle = '#ffcd1f'; g.font = '900 22px Rubik, sans-serif'; g.textAlign = 'center'; g.fillText(p.text, p.x, p.y - p.t * 40); g.globalAlpha = 1; }
         else if (p.t < 0.1) { g.fillStyle = 'rgba(255,240,170,.9)'; g.beginPath(); g.arc(p.x, p.y, 14, 0, 7); g.fill(); }
       }
-      info.replaceChildren(h('b', {}, `🧟 ${got} stopped`), h('span', {}, `${Math.max(0, Math.ceil(RAID_LEN - t))}s`), h('small', {}, 'Tap the zombies!'));
+      info.replaceChildren(h('b', {}, `${got} stopped`), h('span', {}, `${Math.max(0, Math.ceil(RAID_LEN - t))}s`), h('small', {}, 'Tap the zombies!'));
       if (t > RAID_LEN) end();
     }
     raf = requestAnimationFrame(frame);

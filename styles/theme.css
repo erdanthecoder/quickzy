@@ -462,7 +462,7 @@ a.app-on-card:hover { transform: translateY(-3px); box-shadow: 0 16px 34px -12px
 .app-on-card b { font: 800 17px var(--display); }
 .app-on-card small { color: rgba(255,255,255,.7); font-weight: 600; }
 .app-on-card.is-locked { filter: grayscale(1); opacity: .5; cursor: not-allowed; }
-.app-on-card.is-locked::after { content: '🔒'; position: absolute; right: 14px; top: 14px; font-size: 16px; }
+.app-on-card.is-locked::after { content: 'Locked'; position: absolute; right: 14px; top: 14px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
 .app-status.is-off { background: rgba(255,71,114,.18); color: #ffb3c4; }
 @media (max-width: 860px) { .app-online-grid { grid-template-columns: repeat(2, 1fr); } }
 
@@ -1054,3 +1054,70 @@ a.app-on-card:hover { transform: translateY(-3px); box-shadow: 0 16px 34px -12px
 .wr-menu .wr-how ul { padding-left: 18px; }
 .wr-menu-pack { font: 700 13px Rubik, sans-serif; color: #ffcf6b; }
 .wr-hub.is-menu .wr-moon { right: 12%; }
+
+/* icons that stand in for the old emoji */
+.icon.is-fill { fill: currentColor; }
+.solo-hearts { display: inline-flex; gap: 2px; align-items: center; color: #e2364d; }
+.solo-hearts .icon.is-empty { color: rgba(127, 127, 140, 0.55); }
+.act-medals i .icon, .act-medal-big .icon { stroke: currentColor; }
+.act-medals i { color: rgba(127, 127, 140, 0.45); }
+.act-medals i.is-on.is-bronze, .act-medal-big.is-bronze { color: #c2773b; }
+.act-medals i.is-on.is-silver, .act-medal-big.is-silver { color: #9aa4b2; }
+.act-medals i.is-on.is-gold, .act-medal-big.is-gold { color: #e0a800; }
+.wr-medal b svg { width: 58%; height: 58%; }
+.nav-wr, .streak-chip, .daily-day, .daily-flame, .pz-bake-fire, .th-loot, .cf-icon, .wl-emoji, .solo-mode-ic, .act-card-ic, .act-daily-ic, .act-ready-ic, .boss-face { display: inline-flex; align-items: center; justify-content: center; }
+.streak-chip .icon, .daily-flame .icon, .daily-day .icon, .pz-bake-fire .icon { color: #ff7a1a; }
+
+/* ---------------------------------------------------------- Wild Rails event dress
+   While the event runs the site sits under a dusk sky over a desert line:
+   mesas, telegraph poles and a steam train in silhouette along the bottom. */
+html[data-event="wild"] { background: var(--bg); }
+html[data-event="wild"] body { background: transparent; position: relative; }
+html[data-event="wild"] body::before {
+  content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(circle at 84% 12%, rgba(255, 120, 70, 0.22), transparent 22%),
+    linear-gradient(180deg, #f7e7d2 0%, #f3e9df 38%, var(--bg) 70%);
+}
+html[data-event="wild"] body::after {
+  content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: 170px; z-index: -1; pointer-events: none; opacity: 0.12; filter: sepia(1) saturate(2.2) hue-rotate(-12deg);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 190' preserveAspectRatio='none'%3E%3Cpath d='M0 120 L80 120 L95 86 L190 86 L205 120 L420 126 L470 96 L520 96 L560 128 L800 124 L840 70 L930 70 L960 124 L1200 120 V190 H0Z' fill='%233a1d12'/%3E%3Cpath d='M0 160 H1200 V190 H0Z' fill='%232a140c'/%3E%3Cg fill='%232a140c'%3E%3Crect x='140' y='100' width='4' height='60'/%3E%3Crect x='128' y='106' width='28' height='3'/%3E%3Crect x='440' y='100' width='4' height='60'/%3E%3Crect x='428' y='106' width='28' height='3'/%3E%3Crect x='740' y='100' width='4' height='60'/%3E%3Crect x='728' y='106' width='28' height='3'/%3E%3Crect x='1040' y='100' width='4' height='60'/%3E%3Crect x='1028' y='106' width='28' height='3'/%3E%3Cpath d='M600 156 h150 v-30 h-20 v-22 h-14 v22 h-36 v-16 h-50 v16 h-30 Z'/%3E%3Cpath d='M480 156 h110 v-26 h-110Z'/%3E%3Cpath d='M370 156 h100 v-26 h-100Z'/%3E%3Ccircle cx='620' cy='160' r='8'/%3E%3Ccircle cx='650' cy='160' r='8'/%3E%3Ccircle cx='700' cy='160' r='10'/%3E%3Ccircle cx='730' cy='160' r='10'/%3E%3Ccircle cx='500' cy='160' r='7'/%3E%3Ccircle cx='570' cy='160' r='7'/%3E%3Ccircle cx='390' cy='160' r='7'/%3E%3Ccircle cx='450' cy='160' r='7'/%3E%3Cpath d='M318 118 c-4 0 -4 -8 0 -8 v-14 c0 -5 8 -5 8 0 v20 h6 v-10 c0-4 6-4 6 0 v14 h-14 v34 h-6Z'/%3E%3Cpath d='M1110 122 c-4 0 -4 -8 0 -8 v-14 c0 -5 8 -5 8 0 v20 h6 v-10 c0-4 6-4 6 0 v14 h-14 v30 h-6Z'/%3E%3C/g%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
+}
+html[data-event="wild"][data-theme="dark"] body::before {
+  background:
+    radial-gradient(circle at 84% 12%, rgba(210, 60, 40, 0.28), transparent 20%),
+    linear-gradient(180deg, #24121a 0%, #1b1018 40%, var(--bg) 75%);
+}
+html[data-event="wild"][data-theme="dark"] body::after { opacity: 0.5; filter: brightness(0.6); }
+html[data-event="wild"] .logo-word em { color: #b5532e; }
+
+/* What's new: a plain list of what changed, under a Wild Rails header */
+.wn-kicker { display: block; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
+.wn-sub { margin: 0; font-weight: 700; opacity: .9; }
+.wn-list { max-height: min(48vh, 420px); overflow: auto; }
+.wn-list li small { display: block; line-height: 1.45; }
+.wn.is-wild .wn-hero { background: linear-gradient(160deg, #3b1c2a 0%, #7a2f1d 70%, #2a140c 100%); position: relative; overflow: hidden; }
+.wn.is-wild .wn-hero::after { content: ''; position: absolute; right: -30px; top: -30px; width: 130px; height: 130px; border-radius: 50%; background: radial-gradient(circle, rgba(255,110,70,.55), transparent 65%); }
+.wn.is-wild .wn-hero h2 { font-family: 'Rye', 'Rubik', serif; letter-spacing: .02em; }
+.wn.is-wild .wn-list li { background: #f7efe4; }
+:root[data-theme="dark"] .wn.is-wild .wn-list li { background: #241a1a; }
+
+/* first person: the sight sits dead centre; it closes up when you aim */
+.wr-cross.is-fp { top: 50%; }
+.wr-cross.is-ads { transform: scale(.55); opacity: .7; }
+.wr-pad .is-aim { background: rgba(255,255,255,.18); }
+.wr-pad .is-aim.is-on { background: rgba(255,205,31,.7); color: #1b1305; }
+/* touch: the speed lever moves to the left, under the money, out of the way of the action buttons */
+@media (pointer: coarse), (max-width: 820px) {
+  .wr-stage.is-3d .wr-drive { left: 12px; right: auto; top: 132px; }
+  .wr-stage.is-3d .wr-cab { flex-direction: row-reverse; align-items: center; }
+  .wr-stage.is-3d .wr-cab-lever { flex-direction: row; }
+  .wr-stage.is-3d .wr-cab-speed b { font-size: 24px; }
+}
+.wr-mini.is-owner { background: rgba(255,205,31,.85); color: #1b1305; margin-top: 6px; }
+.wr-owner-menu { max-width: 560px; }
+.wr-owner-bases { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.wr-owner-bases .btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; height: auto; min-height: 0; white-space: normal; text-align: left; border-radius: 8px; background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.14); box-shadow: none; }
+.wr-owner-bases .btn:hover { background: rgba(255,205,31,.18); border-color: rgba(255,205,31,.6); }
+.wr-owner-menu .wr-shop-foot .btn-main { background: #ffcd1f; color: #1b1305; }
+.wr-owner-bases .btn small { opacity: .7; font-weight: 600; }

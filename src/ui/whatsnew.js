@@ -60,11 +60,14 @@ export const NEWS_14 = [
 ];
 
 export const NEWS_15 = [
-  ['play', '#a8703c', 'Wild Rails', 'A 90-day event: drive a steam train 60 km through zombie country, past 6 bases, and defeat the Werewolf Baron at Haven.'],
-  ['trophy', '#ffb21f', '1,000 coins and a badge', 'Reach Haven to win 1,000 coins, the Rail Legend blook and the Wild Rails badge on your profile.'],
-  ['star', '#e2384d', 'The Wild Rails Pack', '9 blooks for 90 days only, from Shambles the walker to the legendary Night Rider.'],
-  ['bolt', '#2f9bff', 'Zombie raids in Train Travel', 'Sometimes the dead block the line. Jump out, stop them, and earn extra coins.'],
-  ['volume', '#12c9a6', 'Films and sounds', 'An opening film, a face-off and an ending, with guns, howls, whistles and thunder.'],
+  ['train', '#b5532e', 'Wild Rails, a 90-day event', 'Drive a steam train 60 km through zombie country, past 6 bases, to the Werewolf Baron at Haven. Reach Haven for 1,000 coins, the Rail Legend blook and the Wild Rails badge.'],
+  ['user', '#7a5230', 'Real people, in 3D', 'Riders, the dead, the Baron and the King are now human figures with faces, clothes and natural movement.'],
+  ['home', '#8a6a48', 'Walk into buildings', 'Houses, saloons, banks, churches and barns have doors and rooms. Search cupboards, desks and altars for loot.'],
+  ['coin', '#c9a227', 'Sell what you find', 'Gold, watches, paintings and deeds go in your haul. Sell them at any base, and collect a bounty for every zombie.'],
+  ['users', '#2f6f8f', 'Ride with friends', 'Host a ride and share the code. Up to 6 riders on one train. Solo rides work offline.'],
+  ['camera', '#4a5a6a', 'Train camera', 'Press T to watch the train from the side, the wheels, above or across the land.'],
+  ['star', '#9a2a22', 'The Wild Rails Pack', '9 blooks for 90 days only.'],
+  ['check', '#3a7a4a', 'A cleaner Quickzy', 'No more emoji: icons are drawn to match. The home page is simpler, and the site wears the event colours while Wild Rails is on.'],
 ];
 
 export const NEWS = VERSION === '1.5' ? NEWS_15 : VERSION === '1.4' ? NEWS_14 : VERSION === '1.3' ? NEWS_13 : VERSION === '1.2' ? NEWS_12 : NEWS_11;
@@ -72,16 +75,22 @@ export const NEWS = VERSION === '1.5' ? NEWS_15 : VERSION === '1.4' ? NEWS_14 : 
 export function showWhatsNew() {
   try { localStorage.setItem(KEY, VERSION); } catch { /* private mode */ }
   sfx('reveal');
-  return modal((close) => [h('div', { class: 'wn' },
-    h('div', { class: 'wn-hero' }, logo(), h('div', {}, h('h2', {}, 'Quickzy ', h('span', { class: VERSION === '1.5' ? 'glitch' : '', 'data-text': VERSION_LABEL }, VERSION_LABEL)), h('p', { style: { margin: 0, fontWeight: 800, opacity: 0.9 } }, VERSION === '1.5' ? 'The Wild Rails update' : VERSION === '1.4' ? 'Quickzy for teachers and classes' : VERSION === '1.3' ? 'Questions in. Games out.' : 'The biggest update yet'))),
-    // the full list of changes lives in the Quickzy Archive
-    h('p', { class: 'wn-more' }, 'Quickzy was just updated. Every change, with pictures, is in the Quickzy Archive.'),
+  const wild = VERSION === '1.5';
+  const sub = wild ? 'The Wild Rails update' : VERSION === '1.4' ? 'Quickzy for teachers and classes' : VERSION === '1.3' ? 'Questions in. Games out.' : 'The biggest update yet';
+  return modal((close) => [h('div', { class: `wn${wild ? ' is-wild' : ''}` },
+    h('div', { class: 'wn-hero' }, logo(),
+      h('div', {}, h('small', { class: 'wn-kicker' }, "What's new"),
+        h('h2', {}, 'Quickzy ', h('span', { class: wild ? 'glitch' : '', 'data-text': VERSION_LABEL }, VERSION_LABEL)),
+        h('p', { class: 'wn-sub' }, sub))),
+    h('ul', { class: 'wn-list' }, ...NEWS.map(([ic, col, title, text]) => h('li', {},
+      h('span', { class: 'wn-ic', style: { background: col } }, icon(ic, { size: 18 })),
+      h('span', {}, h('b', {}, title), h('small', {}, text))))),
     h('div', { class: 'row' },
-      h('a', { class: 'btn grow', href: `${ARCHIVE_URL}/#v${VERSION}`, target: '_blank', rel: 'noopener', onclick: () => close() }, icon('list', { size: 16 }), "See what's new"),
-      VERSION === '1.5' ? h('a', { class: 'btn grow', href: '/wildrails', onclick: () => close() }, '🚂 Ride Wild Rails')
+      h('a', { class: 'btn grow', href: `${ARCHIVE_URL}/#v${VERSION}`, target: '_blank', rel: 'noopener', onclick: () => close() }, icon('list', { size: 16 }), 'Full change log'),
+      wild ? h('a', { class: 'btn grow', href: '/wildrails', onclick: () => close() }, icon('train', { size: 16 }), 'Ride Wild Rails')
         : VERSION === '1.4' ? h('a', { class: 'btn grow', href: '/classes', onclick: () => close() }, icon('users', { size: 16 }), 'Open Classes')
         : h('button', { class: 'btn grow', onclick: () => { close(); playFilm(); } }, icon('play', { size: 16 }), `Watch the ${VERSION} film`),
-      h('button', { class: 'btn btn-main grow', onclick: () => close() }, "Let's play")))]);
+      h('button', { class: 'btn btn-main grow', onclick: () => close() }, 'Continue')))]);
 }
 
 /** After an update, once per device (first-time visitors see the intro instead). */

@@ -248,7 +248,7 @@ export function drawLoco(ctx, x, y, s, { t = 0, wheel = 0, body = '#8a1f1f', blo
 function mountPlayer2D(game) {
   const { stage, uid, live, P } = game;
   const view = makeCanvas(stage);
-  const ctl = controls(stage, { joystick: true, buttons: [{ id: 'coal', label: '⛏ Get coal', className: 'is-right is-desk' }] });
+  const ctl = controls(stage, { joystick: true, buttons: [{ id: 'coal', label: 'Get coal', className: 'is-right is-desk' }] });
   const puffs = [];                  // chimney smoke, in boiler space
   game.grantText = (g) => `+${g} coal in the tender`;
 
@@ -687,7 +687,7 @@ function mountPlayer3D(game, holder, W, T) {
   const kmEl = h('b', {}); const stateEl = h('small', {});
   const aheadEl = h('div', { class: 'tr3-chip is-ahead', hidden: true }); const behindEl = h('div', { class: 'tr3-chip is-behind', hidden: true });
   const outEl = h('div', { class: 'tr3-out', hidden: true }, 'The fire is out! Answer a question for coal');
-  const camBtn = h('button', { class: 'tr3-cam', type: 'button' }, '🎥 View');
+  const camBtn = h('button', { class: 'tr3-cam', type: 'button' }, 'View');
   const gauge = h('div', { class: 'tr3-gauge' }, h('i'), h('small', {}, 'STEAM'));
   fill(holder, canvas,
     h('div', { class: 'tr3-near' }, aheadEl, behindEl), outEl, camBtn,
@@ -696,7 +696,7 @@ function mountPlayer3D(game, holder, W, T) {
       gauge,
       h('div', { class: 'tr3-plate' }, kmEl, stateEl)));
   const world = W.createWorld(T, canvas, {});
-  const ctl = controls(game.stage, { joystick: true, buttons: [{ id: 'coal', label: '⛏ Get coal', className: 'is-right is-desk' }] });
+  const ctl = controls(game.stage, { joystick: true, buttons: [{ id: 'coal', label: 'Get coal', className: 'is-right is-desk' }] });
   game.grantText = (g) => `+${g} coal in the tender`;
 
   const names = new Map();

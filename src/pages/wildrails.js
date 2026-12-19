@@ -28,7 +28,9 @@ const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}');
 const save = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private mode */ } };
 const home = () => (location.pathname.startsWith('/app') ? '/app' : '/');
 const fmt = (n) => Math.round(n || 0).toLocaleString();
-const isAdmin = () => session.me()?.uid === OWNER_UID;
+// the owner's account; automated tests on this computer can stand in for it
+const testOwner = () => { try { return navigator.webdriver && /^(localhost|127\.)/.test(location.hostname) && localStorage.getItem('quickzy.test.owner') === '1'; } catch { return false; } };
+const isAdmin = () => session.me()?.uid === OWNER_UID || testOwner();
 const myFace = () => (session.myProfile() || {}).blook || 'cowboy';
 const hasBadge = () => Boolean((session.myProfile() || {}).wildRails) || Boolean(load().badge);
 // the 3D world and films, unless Lite games is on (or 3D can't start): then the 2D ones
@@ -96,18 +98,18 @@ export default function WildRails() {
             friendBox,
             h('button', { class: 'wr-mbtn', onclick: () => watch() }, 'Watch the opening'),
             done ? h('button', { class: 'wr-mbtn', onclick: () => { clear(); playWildEnding({ face: myFace() }).then(hub); } }, 'Watch the ending') : null)
-            : h('p', { class: 'wr-over' }, 'Thanks for riding!'),
+            : h('p', { class: 'wr-over' }, 'Thanks for riding'),
           h('p', { class: 'wr-menu-prize' }, done ? wildBadge(true) : null, done ? 'You reached Haven. The badge is on your profile.' : `Reach Haven for ${fmt(FINISH_COINS)} coins, the Wild Rails badge and the Rail Legend blook.`),
           h('p', { class: 'wr-menu-stats' }, `Best ${((data.best || 0) / 1000).toFixed(1)} km`, h('span', {}, `${fmt(data.kills || 0)} zombies`), h('span', {}, `${fmt(data.wins || 0)} times at Haven`)),
           h('details', { class: 'wr-how' }, h('summary', {}, 'How to play'),
             h('ul', {},
-              h('li', {}, 'W A S D to walk, Shift to run, Space to jump. Drag to look round, scroll to zoom.'),
+              h('li', {}, 'You see through your own eyes. Click the game to take the mouse, then move it to look. W A S D to walk, Shift to run, Space to jump. P switches to a view from behind. Esc frees the mouse.'),
               h('li', {}, 'On the train: Z and X (or the lever) set the speed. It stops by itself at each base.'),
-              h('li', {}, 'Click or J to shoot where you look. R reloads. 1 to 9 pick from your hotbar: guns, fuel, bandages, dynamite.'),
-              h('li', {}, 'Walk into houses, churches, saloons and banks and press E at the cupboard, altar or safe. Carry heavy things (coal, wood, gold) back to the train.'),
-              h('li', {}, 'Keep the boiler fed with fuel (C). Night comes every 12 minutes; the clock at the top warns you.'),
+              h('li', {}, 'Left click shoots where you look; hold the right button to aim down the sights. Headshots do double damage. R reloads. 1 to 9 pick from your hotbar.'),
+              h('li', {}, 'Walk into houses, churches, saloons and banks and press E at the cupboard, altar or safe. Pick up coal, wood, chairs and even the bodies of the dead with E.'),
+              h('li', {}, 'Carry fuel to the furnace in the cab at the front of the train and press E to throw it in. Night comes every 12 minutes; the clock at the top warns you.'),
               h('li', {}, 'At each base, sell your loot and zombie bounties, then buy guns, ammo, coal and train upgrades. T shows the train camera.'),
-              isAdmin() ? h('li', {}, 'Owner only: V to fly, Space to rise, Q to sink.') : null)),
+              isAdmin() ? h('li', {}, 'Owner only: press O (or the Owner button) to jump to any base, win straight away or take the best guns. V flies: Space rises, Q sinks, V again lands.') : null)),
           h('a', { class: 'wr-menu-pack', href: '/blooks' }, 'Wild Rails Pack: open it in Blooks'))));
   }
 
@@ -146,7 +148,7 @@ export default function WildRails() {
         h('span', { class: 'wr-event' }, room.role === 'host' ? 'You are hosting' : 'Waiting for the host'),
         h('h1', { class: 'wr-title is-small' }, 'RIDE TOGETHER'),
         h('div', { class: 'wr-lobby-code' }, h('small', {}, 'Room code'), h('b', {}, room.code),
-          h('button', { class: 'btn btn-sm wr-ghost', onclick: (e) => { navigator.clipboard?.writeText(room.code); e.target.textContent = 'Copied!'; } }, 'Copy')),
+          h('button', { class: 'btn btn-sm wr-ghost', onclick: (e) => { navigator.clipboard?.writeText(room.code); e.target.textContent = 'Copied'; } }, 'Copy')),
         list, note,
         h('div', { class: 'wr-go' }, go, h('button', { class: 'btn btn-lg wr-ghost', onclick: () => hub() }, 'Leave')))));
     offs.push(room.watch(({ meta, members }) => {
@@ -188,7 +190,7 @@ export default function WildRails() {
     const hurtEl = h('div', { class: 'wr-hurt' });
     const grade = h('div', { class: 'wr-grade' });
     const carryEl = h('div', { class: 'wr-carry', hidden: true });
-    const loading = h('div', { class: 'wr-loading' }, h('div', { class: 'wr-loading-train' }, '🚂'), h('b', {}, 'Building the line…'));
+    const loading = h('div', { class: 'wr-loading' }, h('div', { class: 'wr-loading-train' }, icon('train', { size: 54 })), h('b', {}, 'Building the line…'));
     const stage = h('div', { class: 'wr-stage' }, canvas, grade, hurtEl, cross, carryEl, hudTop, bossBar, hudLeft, hudRight, toasts, searchEl, downEl, promptEl, hudBottom, drive, pad, layer, loading);
     fill(root, stage);
 
@@ -199,7 +201,7 @@ export default function WildRails() {
       b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off);
       return b;
     };
-    const tap = (label, fn, cls = '', title = '') => h('button', { class: `wr-key ${cls}`, title, onpointerdown: (e) => { e.preventDefault(); if (game) fn(); } }, label);
+    const tap = (label, fn, cls = '', title = '') => h('button', { class: `wr-key ${cls}`, title, onpointerdown: (e) => { e.preventDefault(); if (game) fn(e); } }, label);
 
     function toast(text, tone = '') {
       const t = h('div', { class: `wr-toast ${tone ? `is-${tone}` : ''}` }, text);
@@ -230,7 +232,7 @@ export default function WildRails() {
     const name = (session.myProfile() || {}).displayName || 'You';
     let link = {};
     const opts = {
-      run, admin: isAdmin(), face, name, role: room ? room.role : 'solo',
+      run, admin: isAdmin, face, name, role: room ? room.role : 'solo',
       onToast: toast,
       onHud: render,
       onBase: (i, fromButton) => arrive(i, fromButton),
@@ -241,6 +243,7 @@ export default function WildRails() {
       onLooted: (...a) => link.onLooted?.(...a),
       onDamage: (...a) => link.onDamage?.(...a),
     };
+    let aiming = false;
     makeEngine(canvas, opts).then((g) => {
       if (!alive || !stage.isConnected) { g.stop(); return; }
       game = g;
@@ -251,21 +254,27 @@ export default function WildRails() {
       }
       stage.classList.toggle('is-3d', Boolean(game.three));
       cross.hidden = !game.three;
+      cross.classList.toggle('is-fp', !!game.firstPerson);
       fill(pad, game.three
         ? h('div', { class: 'wr-pad-move' }, stick())
         : h('div', { class: 'wr-pad-move' }, hold('◀', 'left'), hold('▶', 'right')),
       h('div', { class: 'wr-pad-act' },
         tap('Jump', () => game.jump(), '', 'Jump (Space)'),
         tap('Fire', () => game.attack(), 'is-fire', 'Attack (click or J)'),
+        game.three ? tap('Aim', (e) => { aiming = !aiming; game.aim(aiming); (e && e.currentTarget || {}).classList?.toggle('is-on', aiming); }, 'is-aim', 'Aim down the sights (hold right click)') : null,
+        game.three ? tap('View', () => { game.view(!game.firstPerson); cross.classList.toggle('is-fp', !!game.firstPerson); }, '', 'First or third person (P)') : null,
         tap('E', () => game.use(), '', 'Use (E)'),
-        isAdmin() ? tap('Fly', () => game.toggleFly(), 'is-fly', 'Owner fly (V)') : null,
-        isAdmin() ? hold('▲', 'up', 'is-fly') : null,
-        isAdmin() ? hold('▼', 'down', 'is-fly') : null));
+        tap('Fly', () => game.toggleFly(), 'is-fly wr-owner', 'Owner fly (V)'),
+        hold('▲', 'up', 'is-fly wr-owner'),
+        hold('▼', 'down', 'is-fly wr-owner')));
+      const showOwner = () => pad.querySelectorAll('.wr-owner').forEach((el) => { el.hidden = !isAdmin(); });
+      showOwner();
+      offs.push(session.onSession(showOwner));
       loading.classList.add('is-out');
       setTimeout(() => loading.remove(), 500);
       game.start();
-      toast(room ? `Riding together: room ${room.code}. ${room.role === 'host' ? 'You drive!' : 'The host drives.'}` : run.base ? `Leaving ${BASES[run.base].name}. Next stop ${BASES[run.base + 1].name}!` : 'Press Full to get moving. Loot houses for coal on the way!', 'good');
-      if (game.three) setTimeout(() => toast('Drag to look round. Click to shoot where you look.'), 2600);
+      toast(room ? `Riding together: room ${room.code}. ${room.role === 'host' ? 'You drive.' : 'The host drives.'}` : run.base ? `Leaving ${BASES[run.base].name}. Next stop ${BASES[run.base + 1].name}!` : 'Press Full to get moving. Loot houses for coal on the way!', 'good');
+      if (game.three) setTimeout(() => toast('Click the game to take the mouse and look round. Left click shoots, hold right click to aim. P changes the view.'), 2600);
     });
 
     // A plain game HUD, the Roblox way: distance and the clock at the top,
@@ -279,6 +288,33 @@ export default function WildRails() {
       if (e.key.length === 1 && n >= 1 && n <= slots.length) slots[n - 1].act();
     };
     window.addEventListener('keydown', digit);
+    const ownerKey = (e) => { if (game && !e.repeat && (e.key === 'o' || e.key === 'O') && isAdmin() && game.ownerKit && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) ownerMenu(); };
+    window.addEventListener('keydown', ownerKey);
+    offs.push(() => window.removeEventListener('keydown', ownerKey));
+
+    // The owner's menu: travel to any base, win the final fight, every gun and a full kit
+    function ownerMenu() {
+      if (!game || !isAdmin() || layer.firstChild) return;
+      if (document.pointerLockElement) document.exitPointerLock();
+      game.pause(true);
+      const close = () => { fill(layer); game.pause(false); };
+      const host = !room || room.role === 'host';
+      const go = (i) => { close(); if (game.ownerGo(i)) toast(`Travelling to ${BASES[i].name}`, 'good'); };
+      fill(layer, h('div', { class: 'wr-modal', onclick: (e) => { if (e.target === e.currentTarget) close(); } },
+        h('div', { class: 'wr-shop wr-owner-menu' },
+          h('div', { class: 'wr-shop-head' }, h('div', {}, h('small', {}, 'Owner only'), h('h2', {}, 'Owner tools'))),
+          h('h3', { class: 'wr-buy-head' }, 'Go to a base'),
+          host
+            ? h('div', { class: 'wr-owner-bases' }, ...BASES.slice(1).map((b, k) => h('button', { class: 'btn', onclick: () => go(k + 1) }, h('b', {}, b.name), h('small', {}, `${b.km} km`))))
+            : h('p', { class: 'wr-shop-note' }, 'Only the host can move the train.'),
+          h('h3', { class: 'wr-buy-head' }, 'Kit'),
+          h('div', { class: 'wr-owner-bases' },
+            h('button', { class: 'btn', onclick: () => { game.ownerKit(); close(); toast('Every gun, 999 bullets, full kit and every upgrade', 'good'); } }, h('b', {}, 'Best guns and full kit'), h('small', {}, 'Rifle, shotgun, axe, 999 bullets, upgrades')),
+            h('button', { class: 'btn', onclick: () => { close(); game.toggleFly(); } }, h('b', {}, 'Fly'), h('small', {}, 'V, Space up, Q down'))),
+          h('div', { class: 'wr-shop-foot' },
+            h('button', { class: 'btn', onclick: close }, 'Close'),
+            host ? h('button', { class: 'btn btn-main', onclick: () => { close(); game.ownerWin(); toast('Straight to the end', 'good'); } }, 'Win now') : null))));
+    }
     offs.push(() => window.removeEventListener('keydown', digit));
     function hotbar(s) {
       const list = [];
@@ -297,14 +333,15 @@ export default function WildRails() {
       const left = s.next ? s.next.left : 0;
       const late = !s.night && s.dusk > 0 && s.dusk <= 60;
       const clock = s.night || !s.dusk ? 'Night' : `${Math.floor(s.dusk / 60)}:${String(s.dusk % 60).padStart(2, '0')} till dark`;
-      const topKey = [Math.floor(s.m / 10), s.next?.name, Math.round(left / 100), clock, room ? room.members.size : 0, s.trainCam].join('|');
+      const topKey = [Math.floor(s.m / 10), s.next?.name, Math.round(left / 100), clock, room ? room.members.size : 0, s.trainCam, isAdmin()].join('|');
       if (topKey !== lastTop) {
         lastTop = topKey;
         fill(hudTop,
           h('div', { class: 'wr-dist' }, `${fmt(Math.floor(s.m))} m`),
           h('div', { class: 'wr-sub' }, h('span', {}, s.next ? `${s.next.name} in ${(left / 1000).toFixed(1)} km` : 'Haven'), h('span', { class: `wr-clock${late ? ' is-late' : ''}${s.night ? ' is-night' : ''}` }, clock)),
           room ? h('div', { class: 'wr-sub' }, `Room ${room.code}: ${room.members.size} riders`) : null);
-        fill(hudRight, game.trainCam ? h('button', { class: `wr-mini${s.trainCam ? ' is-on' : ''}`, onpointerdown: (e) => { e.preventDefault(); game.trainCam(); } }, s.trainCam ? 'Back to rider (T)' : 'Train camera (T)') : null);
+        fill(hudRight, game.trainCam ? h('button', { class: `wr-mini${s.trainCam ? ' is-on' : ''}`, onpointerdown: (e) => { e.preventDefault(); game.trainCam(); } }, s.trainCam ? 'Back to rider (T)' : 'Train camera (T)') : null,
+          isAdmin() && game.ownerKit ? h('button', { class: 'wr-mini is-owner', onpointerdown: (e) => { e.preventDefault(); ownerMenu(); } }, 'Owner (O)') : null);
       }
       fill(hudLeft,
         h('div', { class: 'wr-cash' }, `$${fmt(s.cash)}`),
@@ -335,7 +372,8 @@ export default function WildRails() {
       downEl.hidden = !s.down;
       if (s.down) downEl.textContent = `You are down! Back up in ${s.down}…`;
       carryEl.hidden = !s.carry;
-      if (s.carry) carryEl.textContent = `Carrying a ${s.carry}. Take it to the train (E)`;
+      if (s.carry) carryEl.textContent = s.carry === 'gold bar' ? 'Carrying a gold bar. Stow it on the train (E)' : s.furnace ? `Throw the ${s.carry} into the furnace (E)` : `Carrying a ${s.carry}. Take it to the furnace in the cab`;
+      cross.classList.toggle('is-fp', !!s.fp); cross.classList.toggle('is-ads', !!s.ads);
       hurtEl.style.opacity = String(Math.min(1, (s.hurt || 0) * 2.2) + (s.hp < 30 ? 0.35 : 0));
     }
 
@@ -371,7 +409,7 @@ export default function WildRails() {
           rows.length
             ? h('div', { class: 'wr-sell-list' }, ...rows.map((r) => h('div', { class: `wr-sell-row${r.wanted ? ' is-wanted' : ''}` },
               h('b', {}, r.name), h('span', { class: 'wr-sell-n' }, `×${r.n}`),
-              h('small', {}, r.wanted ? `$${r.each} each. Wanted here: half as much again!` : `$${r.each} each`),
+              h('small', {}, r.wanted ? `$${r.each} each. Wanted here: pays 50% more` : `$${r.each} each`),
               h('button', { class: 'btn', onclick: () => sold(sellRow(run, r)) }, `Sell $${fmt(r.n * r.each)}`))))
             : h('p', { class: 'wr-sell-empty' }, 'Nothing to sell. Search houses for valuables and stop zombies for bounties.'));
         fill(list, ...SHOP.map((it) => {
@@ -416,8 +454,8 @@ export default function WildRails() {
           list,
           h('div', { class: 'wr-shop-foot' },
             h('button', { class: 'btn', onclick: () => { close(); exit(); } }, coop ? 'Leave the ride' : 'Save and leave'),
-            !coop || room.role === 'host' ? h('button', { class: 'btn', onclick: () => { game.restUntilMorning(); wildSfx('bell'); toast('You rested until morning. The base kept the dead away.', 'good'); } }, '🌅 Rest until morning') : null,
-            h('button', { class: 'btn btn-main', onclick: () => { close(); wildSfx('whistle'); } }, 'All aboard!')))));
+            !coop || room.role === 'host' ? h('button', { class: 'btn', onclick: () => { game.restUntilMorning(); wildSfx('bell'); toast('You rested until morning. The base kept the dead away.', 'good'); } }, 'Rest until morning') : null,
+            h('button', { class: 'btn btn-main', onclick: () => { close(); wildSfx('whistle'); } }, 'All aboard')))));
     }
 
     // Haven: the Werewolf Baron waits on the platform
@@ -461,9 +499,9 @@ export default function WildRails() {
       fill(layer, h('div', { class: 'wr-modal' }, h('div', { class: 'wr-end is-win' },
         h('div', { class: 'wr-end-sun' }),
         h('small', {}, coop ? `60 km. All 6 bases. ${room ? room.members.size : 1} riders.` : '60 km. All 6 bases.'),
-        h('h2', {}, 'You made it to Haven!'),
+        h('h2', {}, 'You made it to Haven'),
         wildBadge(),
-        h('div', { class: 'wr-end-prizes' }, blook('railking', 84), h('div', {}, h('b', {}, first ? `+${fmt(FINISH_COINS)} coins` : 'Haven again!'), h('span', {}, first ? 'and the Rail Legend blook' : 'The badge is already yours.'))),
+        h('div', { class: 'wr-end-prizes' }, blook('railking', 84), h('div', {}, h('b', {}, first ? `+${fmt(FINISH_COINS)} coins` : 'Haven again'), h('span', {}, first ? 'and the Rail Legend blook' : 'The badge is already yours.'))),
         note,
         h('div', { class: 'row', style: { justifyContent: 'center', gap: '10px' } },
           h('button', { class: 'btn btn-main', onclick: () => hub() }, 'Back to Wild Rails')))));
@@ -483,7 +521,7 @@ export default function WildRails() {
 
     function exit() { if (!coop) { const d = load(); d.run = JSON.parse(JSON.stringify(run)); save(d); } hub(); }
 
-    const quit = h('button', { class: 'wr-quit', title: 'Leave', onclick: () => { if (confirm(coop ? 'Leave the ride?' : 'Leave? Your run carries on from the last base you reached.')) hub(); } }, '✕');
+    const quit = h('button', { class: 'wr-quit', title: 'Leave', onclick: () => { if (confirm(coop ? 'Leave the ride?' : 'Leave? Your run carries on from the last base you reached.')) hub(); } }, icon('close', { size: 18 }));
     stage.append(quit);
   }
 

@@ -18,10 +18,10 @@ import { saveQuiz, loadForEditing, publishProblems, COVERS } from '../services/q
 import { pageTitle } from './parts.js';
 
 const KINDS = {
-  mc: ['Question', '❓', 'Multiple choice: one right answer'],
-  tf: ['True or false', '✅', 'Is it true?'],
-  type: ['Type the answer', '⌨️', 'Players type it'],
-  fact: ['Fact', '\u{1F4A1}', 'A fact or tip: no answer, no points'],
+  mc: ['Question', '?', 'Multiple choice: one right answer'],
+  tf: ['True or false', 'T/F', 'Is it true?'],
+  type: ['Type the answer', 'Aa', 'Players type it'],
+  fact: ['Fact', 'i', 'A fact or tip: no answer, no points'],
 };
 const uid = () => Math.random().toString(36).slice(2, 10);
 

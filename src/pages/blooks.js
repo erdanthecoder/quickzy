@@ -60,7 +60,7 @@ function boxOdds(box) {
 
 function daysLeft(ends) {
   const d = Math.ceil((ends - Date.now()) / 86400000);
-  return d <= 1 ? 'Last day!' : `${d} days left`;
+  return d <= 1 ? 'Last day' : `${d} days left`;
 }
 
 // how many of each pack you last chose to open
@@ -234,7 +234,7 @@ function packShow(box, n) {
       const pack = h('button', { type: 'button', class: 'pk-pack', 'aria-label': `Open the ${box.name}` }, boxArt(box),
         n > 1 ? h('span', { class: 'pk-stack', 'aria-hidden': 'true' }, `×${n}`) : null);
       stage.replaceChildren(h('div', { class: 'pk-halo' }), pack);
-      fill(hint, n > 1 ? `Tap to open all ${n}!` : 'Tap to open!');
+      fill(hint, n > 1 ? `Tap to open all ${n}` : 'Tap to open');
       sfx('pack-tap');
       await tapped();
       pack.classList.add('pk-rip');

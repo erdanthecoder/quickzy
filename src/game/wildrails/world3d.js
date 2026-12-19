@@ -3,8 +3,8 @@
 // x runs along the line (metres from Dusty Junction), z is sideways (the track
 // is at z = 0) and y is up. This file only builds and draws things: the land
 // and its plants, the track and telegraph poles, the steam train, houses,
-// churches and the other places to loot, the bases, and blocky characters
-// (you, other riders, the dead, the Werewolf Baron, the King). The game rules
+// churches and the other places to loot, and the bases. The people are in
+// people3d.js. The game rules
 // live in engine3d.js and the films in films3d.js.
 
 import { BASES, LANDS, SEG, segOf, makeStretch } from './data.js';
@@ -338,15 +338,17 @@ export function makeWorld(T, canvas, { shadows = true, far = 900 } = {}) {
   function floatText(p, text, color = '#ffffff') {
     const key = `${text}|${color}`;
     if (!textCache.has(key)) {
-      textCache.set(key, canvasTex(T, 256, 64, (g, w, hh) => {
+      textCache.set(key, canvasTex(T, 512, 64, (g, w, hh) => {
         g.font = '900 40px Rubik, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        const fit = Math.min(1, (w - 20) / g.measureText(text).width);   // long words shrink to fit
+        if (fit < 1) g.font = `900 ${Math.floor(40 * fit)}px Rubik, system-ui, sans-serif`;
         g.lineWidth = 7; g.strokeStyle = 'rgba(0,0,0,0.75)'; g.strokeText(text, w / 2, hh / 2);
         g.fillStyle = color; g.fillText(text, w / 2, hh / 2);
       }));
       if (textCache.size > 120) textCache.delete(textCache.keys().next().value);
     }
     const s = new T.Sprite(new T.SpriteMaterial({ map: textCache.get(key), transparent: true, depthTest: false, depthWrite: false }));
-    s.position.copy(p); s.scale.set(2.4, 0.6, 1); s.renderOrder = 20;
+    s.position.copy(p); s.scale.set(3.2, 0.4, 1); s.renderOrder = 20;
     scene.add(s);
     parts.push({ s, t: 0, life: 1.2, size: 0, grow: 0, text: true, vel: new T.Vector3(0, 1.5, 0) });
   }
@@ -406,7 +408,7 @@ export function makeWorld(T, canvas, { shadows = true, far = 900 } = {}) {
     scene.fog.near = lerp(40, 70, light); scene.fog.far = lerp(far * 0.45, far * 0.85, light);
     // the sun crosses the sky by day; the moon by night
     const ang = phase * Math.PI;
-    const dir = new T.Vector3(Math.cos(ang) * 0.8, Math.max(0.12, Math.sin(ang)) * 0.9, -0.45).normalize();
+    const dir = new T.Vector3(Math.cos(ang) * 0.8, Math.max(0.12, Math.sin(ang)) * 0.62, -0.5).normalize();
     skyU.sunDir.value.copy(dir);
     sky.position.copy(camera.position); stars.position.copy(camera.position);
     starMat.opacity = clamp(1 - light * 1.6, 0, 1);
@@ -417,11 +419,11 @@ export function makeWorld(T, canvas, { shadows = true, far = 900 } = {}) {
     const sunDir = light > 0.3 ? dir : new T.Vector3(-0.5, 0.6, -0.6).normalize();
     sun.position.copy(focus).addScaledVector(sunDir, 120);
     sun.target.position.copy(focus);
-    sun.color.set(light > 0.3 ? 0xfff0d0 : red ? 0xff8a7a : 0x9fb4ff);
+    sun.color.set(light > 0.3 ? 0xffe4bc : red ? 0xff8a7a : 0x9fb4ff);
     sun.color.lerp(tmpB.set(0xff9d5a), dusk * 0.7);
     sun.intensity = lerp(red ? 0.8 : 0.7, 2.6, light);
-    hemi.color.set(0xcfe4ff).lerp(tmpB.set(red ? 0x5a2230 : 0x2a3566), 1 - light);
-    hemi.groundColor.set(0x6b5640).lerp(tmpB.set(0x1a1c2c), 1 - light);
+    hemi.color.set(0xbcd4ee).lerp(tmpB.set(red ? 0x5a2230 : 0x2a3566), 1 - light);
+    hemi.groundColor.set(0x8a6a48).lerp(tmpB.set(0x1a1c2c), 1 - light);
     hemi.intensity = lerp(0.6, 1.05, light);
     renderer.toneMappingExposure = lerp(1.45, 1.05, light);
     if (Math.abs(light - lastLight) > 0.02) {
@@ -853,193 +855,8 @@ function makeStation(T, M, b) {
 
 /* ------------------------------------------------------------ characters */
 
-const SKIN = { human: '#e9b48a', zombie: '#7fa35a', brute: '#6b8c4a', wolf: '#4b4038', king: '#f0c19a' };
-const OUTFIT = {
-  you: ['#3a6fb0', '#2b3550', '#7a4f28'],
-  walker: ['#6d6a58', '#3c3a33', null],
-  runner: ['#8a3b2e', '#3a3130', null],
-  miner: ['#7d6a4b', '#463c30', '#c9a227'],
-  brute: ['#4c5a3c', '#2c3026', null],
-  outlaw: ['#3c3c44', '#2a2420', '#2a1d14'],
-  baron: ['#1f1b26', '#17131a', '#17131a'],
-  king: ['#8c1f2d', '#3a2a50', '#ffcd1f'],
-  rider: ['#c0603a', '#3a3a52', '#6b4a2a'],
-};
-
-function faceTex(T, kind) {
-  return canvasTex(T, 128, 128, (g, w) => {
-    const skin = kind === 'zombie' ? SKIN.zombie : kind === 'wolf' ? SKIN.wolf : SKIN.human;
-    g.fillStyle = skin; g.fillRect(0, 0, w, w);
-    if (kind === 'zombie') {
-      g.fillStyle = '#2a0f0f'; g.fillRect(28, 40, 22, 18); g.fillRect(78, 44, 22, 14);
-      g.fillStyle = '#ff3b2a'; g.fillRect(34, 46, 9, 8); g.fillRect(84, 48, 9, 7);
-      g.fillStyle = '#3b1414'; g.fillRect(36, 84, 58, 14);
-      g.fillStyle = '#e9e2c9'; for (let i = 0; i < 6; i++) g.fillRect(39 + i * 9, 84, 5, 6);
-      g.fillStyle = 'rgba(60,20,20,0.5)'; g.fillRect(90, 70, 16, 4); g.fillRect(14, 20, 6, 30);
-    } else {
-      g.fillStyle = '#1c1a22'; g.fillRect(32, 46, 16, 16); g.fillRect(80, 46, 16, 16);
-      g.fillStyle = '#fff'; g.fillRect(35, 49, 5, 5); g.fillRect(83, 49, 5, 5);
-      g.fillStyle = '#7a3b2e'; g.fillRect(44, 86, 40, 8);
-      if (kind === 'baron') { g.fillStyle = '#2a2024'; g.fillRect(34, 74, 60, 8); }
-    }
-  });
-}
-
-/**
- * A blocky person: head, body, two arms and two legs that swing.
- * kind: you | rider | walker | runner | miner | brute | outlaw | baron | king | werewolf
- * face: an <img> (a blook) for the front of the head, for players.
- */
-export function makeChar(T, kind = 'walker', { face = null, name = null } = {}) {
-  if (kind === 'werewolf') return makeWolf(T);
-  const g = new T.Group();
-  const zombie = ['walker', 'runner', 'miner', 'brute', 'outlaw'].includes(kind);
-  const [shirt, pants, hat] = OUTFIT[kind] || OUTFIT.rider;
-  const skin = new T.MeshStandardMaterial({ color: zombie ? (kind === 'brute' ? SKIN.brute : SKIN.zombie) : kind === 'king' ? SKIN.king : SKIN.human, roughness: 0.8 });
-  const shirtM = new T.MeshStandardMaterial({ color: shirt, roughness: 0.9 });
-  const pantsM = new T.MeshStandardMaterial({ color: pants, roughness: 0.9 });
-  const u = 0.36;   // one block: a person is 5 blocks tall (1.8 m)
-  const box = (w, hh, d, m) => { const mesh = new T.Mesh(new T.BoxGeometry(w * u, hh * u, d * u), m); mesh.castShadow = true; mesh.receiveShadow = true; return mesh; };
-  const body = new T.Group(); g.add(body);
-  const torso = box(2, 2, 1, shirtM); torso.position.y = 3 * u; body.add(torso);
-  if (zombie) { const rip = box(0.8, 0.7, 1.02, skin); rip.position.set(0.4 * u, 2.6 * u, 0); body.add(rip); }
-  // head, with a face on the front
-  const headMats = [skin, skin, skin, skin, skin, skin];
-  if (face) {
-    const tex = new T.Texture(face); tex.colorSpace = T.SRGBColorSpace;
-    const ready = () => { tex.needsUpdate = true; };
-    if (face.complete) ready(); else face.addEventListener('load', ready, { once: true });
-    headMats[4] = new T.MeshStandardMaterial({ map: tex, roughness: 0.8 });
-  } else headMats[4] = new T.MeshStandardMaterial({ map: faceTex(T, zombie ? 'zombie' : kind), roughness: 0.8 });
-  const head = new T.Mesh(new T.BoxGeometry(1.25 * u, 1.25 * u, 1.25 * u), headMats);
-  head.position.y = 4.62 * u; head.castShadow = true; body.add(head);
-  // hats
-  if (hat && kind === 'miner') {
-    const helm = box(1.4, 0.5, 1.4, new T.MeshStandardMaterial({ color: hat, metalness: 0.5, roughness: 0.4 })); helm.position.y = 5.4 * u; body.add(helm);
-    const lamp = box(0.4, 0.4, 0.2, new T.MeshStandardMaterial({ color: 0xfff1b0, emissive: 0xffd36b, emissiveIntensity: 2 })); lamp.position.set(0, 5.4 * u, 0.75 * u); body.add(lamp);
-  } else if (hat && kind === 'king') {
-    const crown = new T.Mesh(new T.CylinderGeometry(0.62 * u, 0.62 * u, 0.6 * u, 8, 1, true), new T.MeshStandardMaterial({ color: 0xffcd1f, metalness: 0.9, roughness: 0.25, side: T.DoubleSide }));
-    crown.position.y = 5.5 * u; body.add(crown);
-    for (let i = 0; i < 8; i++) { const p = new T.Mesh(new T.ConeGeometry(0.12 * u, 0.4 * u, 4), crown.material); p.position.set(Math.cos(i * 0.785) * 0.6 * u, 5.95 * u, Math.sin(i * 0.785) * 0.6 * u); body.add(p); }
-    const robe = new T.Mesh(new T.CylinderGeometry(1.1 * u, 1.6 * u, 3.4 * u, 10, 1, true), new T.MeshStandardMaterial({ color: 0x8c1f2d, roughness: 0.9, side: T.DoubleSide }));
-    robe.position.y = 2.2 * u; body.add(robe);
-  } else if (hat && kind === 'baron') {
-    const brim = new T.Mesh(new T.CylinderGeometry(1 * u, 1 * u, 0.12 * u, 16), new T.MeshStandardMaterial({ color: hat, roughness: 0.6 }));
-    brim.position.y = 5.28 * u; body.add(brim);
-    const top = new T.Mesh(new T.CylinderGeometry(0.62 * u, 0.62 * u, 1.3 * u, 16), brim.material); top.position.y = 5.95 * u; body.add(top);
-    const band = new T.Mesh(new T.CylinderGeometry(0.64 * u, 0.64 * u, 0.22 * u, 16), new T.MeshStandardMaterial({ color: 0x7a1d2a })); band.position.y = 5.45 * u; body.add(band);
-  } else if (hat) {
-    const brim = new T.Mesh(new T.CylinderGeometry(1.25 * u, 1.3 * u, 0.12 * u, 18), new T.MeshStandardMaterial({ color: hat, roughness: 0.8 }));
-    brim.position.y = 5.3 * u; body.add(brim);
-    const crownM = new T.Mesh(new T.CylinderGeometry(0.55 * u, 0.7 * u, 0.8 * u, 14), brim.material); crownM.position.y = 5.7 * u; body.add(crownM);
-  }
-  // limbs hang from pivots so they can swing
-  const limb = (x, y, m, len = 2) => { const p = new T.Group(); p.position.set(x * u, y * u, 0); const l = box(1, len, 1, m); l.position.y = -len / 2 * u; p.add(l); body.add(p); return p; };
-  const la = limb(-1.5, 4, zombie ? skin : shirtM); const ra = limb(1.5, 4, zombie ? skin : shirtM);
-  const hands = [la, ra].map((a) => { const hnd = box(0.9, 0.5, 0.9, skin); hnd.position.y = -2.2 * u; a.add(hnd); return hnd; });
-  const ll = limb(-0.5, 2, pantsM); const rl = limb(0.5, 2, pantsM);
-  if (kind === 'outlaw') { const scarf = box(1.3, 0.5, 0.2, new T.MeshStandardMaterial({ color: 0x8a1f1f })); scarf.position.set(0, 4.25 * u, 0.62 * u); body.add(scarf); }
-  if (kind === 'brute') g.scale.setScalar(1.35);
-  if (kind === 'runner') g.scale.set(0.9, 1, 0.9);
-  if (kind === 'baron' || kind === 'you' || kind === 'rider') {
-    const coat = box(2.1, 1.4, 1.1, new T.MeshStandardMaterial({ color: kind === 'baron' ? 0x2a2433 : 0x6b4a2a, roughness: 0.95 })); coat.position.y = 1.55 * u; body.add(coat); coat.visible = kind === 'baron';
-  }
-  // the thing in your right hand
-  const held = new T.Group(); held.position.y = -2.2 * u; ra.add(held);
-  const tools = {
-    axe: (() => { const t = new T.Group(); const hnd = box(0.2, 2.6, 0.2, new T.MeshStandardMaterial({ color: 0x6b4a2a })); hnd.position.y = 0.4 * u; hnd.rotation.x = Math.PI / 2; hnd.position.z = 0.9 * u; t.add(hnd); const blade = box(0.15, 0.9, 0.9, new T.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.9, roughness: 0.3 })); blade.position.set(0, 0.55 * u, 2 * u); t.add(blade); return t; })(),
-    revolver: (() => { const t = new T.Group(); const b = box(0.3, 0.4, 1.4, new T.MeshStandardMaterial({ color: 0x3a3a40, metalness: 0.8, roughness: 0.3 })); b.position.set(0, 0, 0.8 * u); t.add(b); return t; })(),
-    shotgun: (() => { const t = new T.Group(); const b = box(0.3, 0.35, 3, new T.MeshStandardMaterial({ color: 0x2a2a30, metalness: 0.8, roughness: 0.35 })); b.position.set(0, 0, 1.4 * u); t.add(b); const st = box(0.35, 0.5, 1.2, new T.MeshStandardMaterial({ color: 0x6b4a2a })); st.position.set(0, -0.1 * u, -0.3 * u); t.add(st); return t; })(),
-    rifle: (() => { const t = new T.Group(); const b = box(0.25, 0.3, 3.8, new T.MeshStandardMaterial({ color: 0x2a2a30, metalness: 0.8, roughness: 0.35 })); b.position.set(0, 0, 1.8 * u); t.add(b); const st = box(0.35, 0.5, 1.6, new T.MeshStandardMaterial({ color: 0x7a5232 })); st.position.set(0, -0.1 * u, -0.3 * u); t.add(st); return t; })(),
-    lantern: (() => { const t = new T.Group(); const b = box(0.5, 0.7, 0.5, new T.MeshStandardMaterial({ color: 0xfff1b0, emissive: 0xffc04d, emissiveIntensity: 2.2 })); b.position.y = -0.4 * u; t.add(b); return t; })(),
-    gold: (() => { const t = new T.Group(); const b = box(0.9, 0.5, 0.5, new T.MeshStandardMaterial({ color: 0xffc83a, emissive: 0x6b4a00, metalness: 0.9, roughness: 0.25 })); t.add(b); return t; })(),
-  };
-  for (const t of Object.values(tools)) { t.visible = false; held.add(t); }
-
-  let label = null;
-  if (name) {
-    const c = document.createElement('canvas'); c.width = 256; c.height = 64;
-    const x = c.getContext('2d'); x.font = '800 30px Rubik, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillStyle = 'rgba(0,0,0,0.5)'; const w = Math.min(250, x.measureText(name).width + 28); x.fillRect(128 - w / 2, 10, w, 44);
-    x.fillStyle = '#fff'; x.fillText(name.slice(0, 16), 128, 33);
-    const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
-    label = new T.Sprite(new T.SpriteMaterial({ map: tex, depthWrite: false, transparent: true }));
-    label.scale.set(2, 0.5, 1); label.position.y = 2.5; g.add(label);
-  }
-
-  let tool = null;
-  return {
-    group: g, kind, head, body, label,
-    hold(id) { if (tool) tools[tool].visible = false; tool = tools[id] ? id : null; if (tool) tools[tool].visible = true; },
-    /**
-     * Pose the body. walk: phase (radians), moving: 0…1, aim: 0…1 (arm forward),
-     * swing: 0…1 (an attack), reach: arms out like the dead, hurt: 0…1, fall: 0…1.
-     */
-    pose({ walk = 0, moving = 0, aim = 0, swing = 0, reach = zombie ? 1 : 0, hurt = 0, fall = 0, wave = 0, sit = 0 } = {}) {
-      const s = Math.sin(walk) * 0.75 * moving;
-      ll.rotation.x = s; rl.rotation.x = -s;
-      la.rotation.x = -s * 0.8 - reach * 1.45; ra.rotation.x = s * 0.8 - reach * 1.45;
-      la.rotation.z = 0; ra.rotation.z = 0;
-      if (aim) ra.rotation.x = lerp(ra.rotation.x, -Math.PI / 2, aim);
-      if (swing) ra.rotation.x = -Math.PI * 0.9 + swing * Math.PI * 1.1;
-      if (wave) { ra.rotation.z = 2.6 + Math.sin(wave * 10) * 0.3; ra.rotation.x = 0; }
-      if (sit) { ll.rotation.x = rl.rotation.x = -Math.PI / 2 * sit; }
-      body.position.y = Math.abs(Math.cos(walk)) * 0.06 * moving;
-      body.rotation.x = zombie ? 0.12 + Math.sin(walk * 0.5) * 0.05 * moving : 0;
-      body.rotation.z = zombie ? Math.sin(walk * 0.5) * 0.08 : 0;
-      head.rotation.z = zombie ? Math.sin(walk * 0.7) * 0.2 : 0;
-      g.rotation.x = -fall * Math.PI / 2;
-      shirtM.emissive.setRGB(hurt * 0.8, 0, 0); skin.emissive.setRGB(hurt * 0.8, 0, 0);
-    },
-    dispose() { g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); },
-  };
-}
-
-function makeWolf(T) {
-  const g = new T.Group();
-  const fur = new T.MeshStandardMaterial({ color: 0x3d3430, roughness: 1 });
-  const dark = new T.MeshStandardMaterial({ color: 0x241e1c, roughness: 1 });
-  const vest = new T.MeshStandardMaterial({ color: 0x2a2433, roughness: 0.9 });
-  const eye = new T.MeshStandardMaterial({ color: 0xff2a1a, emissive: 0xff2a1a, emissiveIntensity: 3 });
-  const claw = new T.MeshStandardMaterial({ color: 0xe8e0cc, roughness: 0.4 });
-  const u = 0.36;
-  const box = (w, hh, d, m) => { const mesh = new T.Mesh(new T.BoxGeometry(w * u, hh * u, d * u), m); mesh.castShadow = true; return mesh; };
-  const body = new T.Group(); g.add(body);
-  const torso = box(2.6, 2.6, 1.6, fur); torso.position.y = 3.3 * u; body.add(torso);
-  const chest = box(2.7, 1.4, 1.7, vest); chest.position.y = 2.6 * u; body.add(chest);
-  const ruff = box(2.9, 1, 1.9, dark); ruff.position.y = 4.4 * u; body.add(ruff);
-  const headG = new T.Group(); headG.position.set(0, 5.1 * u, 0.3 * u); body.add(headG);
-  const head = box(1.6, 1.4, 1.5, fur); headG.add(head);
-  const snout = box(0.9, 0.7, 1.1, dark); snout.position.set(0, -0.25 * u, 1.2 * u); headG.add(snout);
-  const jaw = box(0.8, 0.25, 1, claw); jaw.position.set(0, -0.62 * u, 1.15 * u); headG.add(jaw);
-  for (const x of [-0.45, 0.45]) {
-    const ear = new T.Mesh(new T.ConeGeometry(0.28 * u, 0.9 * u, 4), dark); ear.position.set(x * u, 1.05 * u, -0.1 * u); ear.castShadow = true; headG.add(ear);
-    const e = box(0.25, 0.18, 0.05, eye); e.position.set(x * u, 0.2 * u, 0.77 * u); headG.add(e);
-  }
-  const limb = (x, y, len, m) => { const p = new T.Group(); p.position.set(x * u, y * u, 0); const l = box(1.1, len, 1.1, m); l.position.y = -len / 2 * u; p.add(l); body.add(p); return p; };
-  const la = limb(-1.85, 4.3, 3, fur); const ra = limb(1.85, 4.3, 3, fur);
-  for (const a of [la, ra]) for (let i = 0; i < 3; i++) { const c = new T.Mesh(new T.ConeGeometry(0.1 * u, 0.6 * u, 4), claw); c.position.set((i - 1) * 0.3 * u, -3.2 * u, 0.3 * u); c.rotation.x = Math.PI; a.add(c); }
-  const ll = limb(-0.7, 2, 2, dark); const rl = limb(0.7, 2, 2, dark);
-  const tail = box(0.6, 0.6, 2, fur); tail.position.set(0, 2.4 * u, -1.6 * u); tail.rotation.x = 0.6; body.add(tail);
-  g.scale.setScalar(1.75);
-  return {
-    group: g, kind: 'werewolf', head: headG, body,
-    hold() {},
-    pose({ walk = 0, moving = 0, swing = 0, howl = 0, hurt = 0, fall = 0, leap = 0 } = {}) {
-      const s = Math.sin(walk) * 0.8 * moving;
-      ll.rotation.x = s; rl.rotation.x = -s;
-      la.rotation.x = -0.6 - s * 0.6 - swing * 1.8; ra.rotation.x = -0.6 + s * 0.6 - swing * 1.4;
-      la.rotation.z = -0.25 - leap * 0.8; ra.rotation.z = 0.25 + leap * 0.8;
-      body.rotation.x = 0.35 - howl * 0.6 + leap * 0.3;
-      headG.rotation.x = -howl * 0.9;
-      jaw.position.y = (-0.62 - howl * 0.35 - swing * 0.2) * u;
-      tail.rotation.y = Math.sin(walk * 0.5) * 0.4;
-      fur.emissive.setRGB(hurt * 0.7, 0, 0);
-      g.rotation.x = -fall * Math.PI / 2;
-    },
-    dispose() { g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); },
-  };
-}
+// The people (riders, the dead, the Baron, the King, the Werewolf) live in people3d.js.
+export { makeChar } from './people3d.js';
 
 /* ------------------------------------------------------------ the train */
 
@@ -1067,15 +884,35 @@ export function makeTrain(T, M) {
   // crates on the flat car
   add(box(1, 0.9, 1, M.wood), 1.2, DECK + 0.45, 0.8); add(box(0.8, 0.7, 0.8, M.wood), 1.2, DECK + 1.25, 0.8);
   // the tender with its coal
-  add(box(5.6, 1.7, 2.7, black), 14.4, DECK + 0.6, 0);
-  add(box(5.2, 0.5, 2.3, M.coal), 14.4, DECK + 1.6, 0);
-  for (let i = 0; i < 8; i++) add(new T.Mesh(new T.DodecahedronGeometry(0.35, 0), M.coal), 12.4 + i * 0.55, DECK + 1.9 + (i % 2) * 0.15, (i % 3 - 1) * 0.6);
+  // two coal bunkers with a gangway between them, so you can walk through to the cab
+  add(box(5.6, 0.3, 2.7, black), 14.4, DECK - 0.1, 0);
+  for (const z of [-0.92, 0.92]) {
+    add(box(5.6, 1.7, 0.86, black), 14.4, DECK + 0.6, z);
+    add(box(5.2, 0.4, 0.7, M.coal), 14.4, DECK + 1.55, z);
+    for (let i = 0; i < 6; i++) add(new T.Mesh(new T.DodecahedronGeometry(0.3, 0), M.coal), 12.3 + i * 0.8, DECK + 1.85 + (i % 2) * 0.12, z + ((i % 3) - 1) * 0.15);
+  }
   for (const x of [12.8, 16]) wheel(x, 0.45);
   // the locomotive: cab, boiler, smokestack, dome, bell and cow catcher
   add(box(13.2, 0.4, 2.6, black), 24.4, DECK - 0.3, 0);
-  add(box(3.6, 2.8, 2.9, red), 19.8, DECK + 1.4, 0);
+  // the cab: open at the back, a lower wall and windows down each side, the boiler's backhead in front
+  add(box(3.6, 0.12, 2.8, M.wood), 19.8, DECK - 0.04, 0);
+  for (const z of [-1.4, 1.4]) {
+    add(box(3.6, 1.15, 0.1, red), 19.8, DECK + 0.58, z);
+    for (const x of [18.1, 19.8, 21.5]) add(box(0.14, 1.7, 0.12, red), x, DECK + 2, z);
+    add(box(3.6, 0.2, 0.12, red), 19.8, DECK + 2.75, z);
+  }
+  add(box(0.15, 2.85, 2.9, red), 21.62, DECK + 1.4, 0);
   add(box(4, 0.25, 3.3, black), 19.8, DECK + 2.95, 0);
-  for (const z of [-1.46, 1.46]) { const wm = box(1.2, 0.9, 0.05, M.glassLit); add(wm, 19.8, DECK + 1.9, z); }
+  add(box(0.12, 1.9, 2.2, M.iron), 21.5, DECK + 1.05, 0);
+  // the firebox door, glowing
+  const fireMat = new T.MeshBasicMaterial({ color: 0xff7a1e });
+  const fire = new T.Mesh(new T.PlaneGeometry(0.9, 0.62), fireMat); fire.rotation.y = -Math.PI / 2; add(fire, 21.42, DECK + 0.95, 0);
+  add(box(0.06, 0.08, 1.06, M.brass), 21.42, DECK + 1.3, 0);
+  add(box(0.06, 0.08, 1.06, M.brass), 21.42, DECK + 0.6, 0);
+  const glow = new T.PointLight(0xff7a1e, 6, 4, 2); glow.position.set(21.1, DECK + 0.95, 0); g.add(glow);
+  // gauges and the regulator lever
+  for (const z of [-0.5, 0.2]) { const gg = new T.Mesh(new T.CylinderGeometry(0.15, 0.15, 0.05, 16), M.brass); gg.rotation.z = Math.PI / 2; add(gg, 21.42, DECK + 1.95, z); }
+  const lever = box(0.08, 0.7, 0.08, M.brass); lever.position.set(21.36, DECK + 1.5, 0.62); lever.geometry.translate(0, 0.3, 0); g.add(lever);
   const boiler = new T.Mesh(new T.CylinderGeometry(1.05, 1.05, 9, 24), black);
   boiler.rotation.z = Math.PI / 2; add(boiler, 26, DECK + 1.15, 0);
   for (let i = 0; i < 4; i++) { const band = new T.Mesh(new T.CylinderGeometry(1.08, 1.08, 0.12, 24), M.brass); band.rotation.z = Math.PI / 2; add(band, 22.5 + i * 2.6, DECK + 1.15, 0); }
@@ -1103,6 +940,9 @@ export function makeTrain(T, M) {
     stackTop: new T.Vector3(28.6, DECK + 4.1, 0),
     update(v, dt, night) {
       turn += v * dt;
+      fireMat.color.setHSL(0.07 + Math.random() * 0.02, 1, 0.45 + Math.random() * 0.12);
+      glow.intensity = 5 + Math.random() * 3;
+      lever.rotation.z = -0.15 - Math.min(1, v / 40) * 0.7;
       for (const w of wheels) w.w.rotation.y = -turn / w.r;
       rods.forEach((r, i) => { r.position.y = 1.2 + Math.sin(turn / 0.85 + i * Math.PI / 2) * 0.32; r.position.x = 24.3 + Math.cos(turn / 0.85 + i * Math.PI / 2) * 0.32; });
       head.intensity = night * 260; cab.intensity = 4 + night * 14 + Math.random() * 2;

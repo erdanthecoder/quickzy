@@ -13,6 +13,7 @@
 import { h, fill } from '../../ui/dom.js';
 import { blook, preloadBlooks } from '../../ui/blooks.js';
 import { sfx } from '../sound.js';
+import { icon } from '../../ui/icons.js';
 
 // [name, picture]
 export const INGREDIENTS = [
@@ -148,7 +149,7 @@ export function mountPlayer(game) {
   const ovenLabel = h('small', {}, 'The oven is empty');
   const takeBtn = h('button', { class: 'pz-take', disabled: true }, 'Take it out!');
   const ovenBox = h('div', { class: 'pz-bake' },
-    h('div', { class: 'pz-bake-door' }, ovenPie, h('span', { class: 'pz-bake-fire' }, '🔥')),
+    h('div', { class: 'pz-bake-door' }, ovenPie, h('span', { class: 'pz-bake-fire' }, icon('flame', { size: 26 }))),
     h('div', { class: 'grow' },
       h('div', { class: 'pz-bake-bar' }, h('span', { class: 'pz-zone is-good' }), h('span', { class: 'pz-zone is-perfect' }), h('span', { class: 'pz-zone is-good2' }), ovenFill),
       ovenLabel),

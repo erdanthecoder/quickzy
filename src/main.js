@@ -99,7 +99,7 @@ function moreMenu(path, close, { phone = false } = {}) {
   return [
     h('div', { class: 'nav-groups' },
       group('Play',
-        wildOpen() ? item('/wildrails', 'Wild Rails', h('span', { class: 'nav-wr' }, '🚂'), `Limited event, ${wildDaysLeft()} days left`) : null,
+        wildOpen() ? item('/wildrails', 'Wild Rails', h('span', { class: 'nav-wr' }, icon('train', { size: 18 })), `Limited event, ${wildDaysLeft()} days left`) : null,
         item('/activities', 'Activities', icon('bolt', { size: 18 }), '8 quick games and a daily challenge'),
         item('/languages', 'Languages of the World', icon('globe', { size: 18 }), '16 levels to play, even offline'),
         phone && signed ? item('/blooks', 'Blooks', icon('star', { size: 18 }), 'Open boxes, collect blooks') : null,
@@ -161,7 +161,7 @@ function sidebar(path) {
 /** The daily streak flame, next to your name. */
 function streakChip(profile) {
   const n = Number(profile.streak) || 0;
-  return n > 0 ? h('span', { class: 'streak-chip', title: `${n}-day streak` }, '🔥', String(n)) : null;
+  return n > 0 ? h('span', { class: 'streak-chip', title: `${n}-day streak` }, icon('flame', { size: 16 }), String(n)) : null;
 }
 
 /** (phones use the same top bar now) */
@@ -244,7 +244,7 @@ function drawCountdown(c) {
       clearInterval(countTimer);
       if (fired) return;
       fired = true;
-      fill(countBar, icon('star', { size: 18 }), h('b', { class: 'count-title' }, "It's here!"), h('button', { class: 'btn btn-sm btn-main', onclick: () => location.reload() }, 'Refresh to see it'));
+      fill(countBar, icon('star', { size: 18 }), h('b', { class: 'count-title' }, 'Now available'), h('button', { class: 'btn btn-sm btn-main', onclick: () => location.reload() }, 'Refresh to see it'));
       countBar.classList.add('is-done');
       import('./ui/confetti.js').then((m) => m.celebrate()).catch(() => {});
       return;
@@ -322,6 +322,8 @@ onRoute(async (match, mod, query, keep) => {
 /* --------------------------------------------------------------- start */
 
 async function boot() {
+  // while Wild Rails runs, the whole site wears its colours (logo, background)
+  if (wildOpen()) document.documentElement.dataset.event = 'wild';
   session.setPrefs({});
   // remember who invited this visitor right away: someone who taps "Sign up"
   // before the rest of the page has loaded must still get their gift

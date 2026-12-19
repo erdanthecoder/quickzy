@@ -11,6 +11,7 @@
 import { h, fill } from '../../ui/dom.js';
 import { blook, preloadBlooks } from '../../ui/blooks.js';
 import { sfx } from '../sound.js';
+import { icon } from '../../ui/icons.js';
 
 const STEAL_SHARE = [0.1, 0.25];
 export const SIZE = 6;                 // the island is SIZE × SIZE
@@ -67,7 +68,7 @@ export function createHost({ live, P, players, dirty }) {
           p.score += amt; e.found += 1;
           e.t = bury(Math.random, i); e.dug = {};
           e.summary = `${p.score} gold`;
-          log(`💰 ${p.name} dug up treasure #${e.found}!`);
+          log(`${p.name} dug up treasure #${e.found}!`);
           tell(p, { k: 'jackpot', amt, i });
           return;
         }
@@ -116,7 +117,7 @@ export function createHost({ live, P, players, dirty }) {
 
 /* ================================================================ player */
 
-const PRIZE_ART = { gold: '💰', x2: '⭐', x3: '🌟', steal: '🦹', swap: '🔄', lose: '💣', none: '🕸️', jackpot: '👑' };
+const PRIZE_ART = { gold: 'coin', x2: 'star', x3: 'sparkle', steal: 'mask', swap: 'refresh', lose: 'bomb', none: 'web', jackpot: 'crown' };
 /** Hot (close) to cold (far): the colour of a hole's number. */
 export const heat = (d) => (d <= 1 ? '#ff2e4d' : d <= 2 ? '#ff7a1a' : d <= 3 ? '#ffb21f' : d <= 5 ? '#4fb3ff' : '#2f6bff');
 
@@ -126,16 +127,16 @@ export function mountPlayer(game) {
   let lastEv = 0;
   let busy = false;
   const loot = new Map();                       // square → what a chest there held
-  game.grantText = (g) => `+${g} digs ⛏️`;
+  game.grantText = (g) => `+${g} digs`;
   const status = h('p', { class: 'th-status' });
   const digsEl = h('b');
   const foundEl = h('b');
   const grid = h('div', { class: 'th-map', style: { '--n': SIZE } });
-  const answer = h('button', { class: 'cf-answer th-answer' }, h('span', {}, '⛏️'), 'Answer for digs');
+  const answer = h('button', { class: 'cf-answer th-answer' }, h('span', {}, icon('pick', { size: 22 })), 'Answer for digs');
   const pick = h('div', { class: 'th-pick', hidden: true });
   const scene = h('div', { class: 'th-scene', 'aria-hidden': 'true' },
     h('span', { class: 'th-sun' }), h('span', { class: 'th-sea' }), h('span', { class: 'th-sand' }),
-    h('span', { class: 'th-palm is-l' }, '🌴'), h('span', { class: 'th-palm is-r' }, '🌴'), h('span', { class: 'th-ship' }, '⛵'));
+    h('span', { class: 'th-palm is-l' }, icon('tree', { size: 56 })), h('span', { class: 'th-palm is-r' }, icon('tree', { size: 56 })), h('span', { class: 'th-ship' }, icon('ship', { size: 40 })));
   stage.append(h('div', { class: 'th-root th-dig' }, scene,
     h('h2', { class: 'th-title' }, h('img', { class: 'game-logo', src: '/assets/icon.svg', alt: '' }), 'Treasure Hunt'),
     h('div', { class: 'th-hud' }, h('div', {}, h('small', {}, 'Digs'), digsEl), h('div', {}, h('small', {}, 'Treasures'), foundEl)),
@@ -143,8 +144,8 @@ export function mountPlayer(game) {
 
   const draw = () => {
     const dug = new Map(map.d);
-    digsEl.textContent = `⛏️ ${map.c}`;
-    foundEl.textContent = `👑 ${map.f}`;
+    digsEl.textContent = `Digs ${map.c}`;
+    foundEl.textContent = `Found ${map.f}`;
     status.textContent = busy ? 'Digging…'
       : !map.c ? 'Answer right for 2 digs.'
         : !dug.size ? 'Dig anywhere! Each hole tells you how many steps away the treasure is.'
@@ -155,7 +156,7 @@ export function mountPlayer(game) {
       if (d !== undefined) {
         const l = loot.get(i);
         return h('span', { class: 'th-tile is-dug', style: { '--h': heat(d) }, title: `${d} steps away` },
-          h('b', {}, String(d)), l ? h('i', { class: 'th-loot' }, PRIZE_ART[l] || '') : null);
+          h('b', {}, String(d)), l ? h('i', { class: 'th-loot' }, PRIZE_ART[l] ? icon(PRIZE_ART[l], { size: 16 }) : '') : null);
       }
       const b = h('button', { class: 'th-tile', disabled: !map.c || busy, 'aria-label': `Dig row ${Math.floor(i / SIZE) + 1}, column ${(i % SIZE) + 1}` });
       b.addEventListener('click', () => {
@@ -202,14 +203,14 @@ export function mountPlayer(game) {
     busy = false;
     if (ev.k === 'jackpot') {
       loot.clear();
-      game.flash(`👑 TREASURE! +${ev.amt} gold. A new one is buried…`, 'is-ok'); sfx('win');
-      const boom = h('div', { class: 'th-jackpot', 'aria-hidden': 'true' }, h('span', {}, '👑'), h('b', {}, `+${ev.amt}`));
+      game.flash(`Treasure! +${ev.amt} gold. A new one is buried…`, 'is-ok'); sfx('win');
+      const boom = h('div', { class: 'th-jackpot', 'aria-hidden': 'true' }, h('span', {}, icon('crown', { size: 64 })), h('b', {}, `+${ev.amt}`));
       stage.append(boom); setTimeout(() => boom.remove(), 1800);
       draw(); return;
     }
     if (ev.k === 'clue') {
       sfx(ev.d <= 1 ? 'reveal' : 'pick');
-      if (ev.d <= 1) game.flash('Red hot! It is right next to this hole 🔥', 'is-ok');
+      if (ev.d <= 1) game.flash('Red hot! It is right next to this hole.', 'is-ok');
       draw(); return;
     }
     if (Number.isInteger(ev.i)) loot.set(ev.i, ev.k);
@@ -229,7 +230,7 @@ export function mountPlayer(game) {
 export function mountScreen(el, { ref, live, P }) {
   const list = h('div', { class: 'th-board' });
   const feedEl = h('div', { class: 'th-feed' });
-  el.append(h('div', { class: 'th-screen' }, h('h2', {}, h('img', { class: 'game-logo', src: '/assets/icon.svg', alt: '' }), '🏴‍☠️ Treasure Hunt 💰'), list, feedEl));
+  el.append(h('div', { class: 'th-screen' }, h('h2', {}, h('img', { class: 'game-logo', src: '/assets/icon.svg', alt: '' }), 'Treasure Hunt'), list, feedEl));
   const off = live && P ? live.on(P('snap'), (s) => fill(feedEl, ...((s && s.feed) || []).map((t) => h('p', {}, t)))) : () => {};
   const timer = setInterval(() => {
     const top = ref.ranked().slice(0, 8);

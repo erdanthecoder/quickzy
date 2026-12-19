@@ -6,6 +6,7 @@ import * as session from './session.js';
 import { h } from '../ui/dom.js';
 import { modal } from '../ui/kit.js';
 import { sfx } from '../game/sound.js';
+import { icon } from '../ui/icons.js';
 
 const dayOf = (t = Date.now()) => new Date(t - new Date(t).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 export const rewardFor = (streak) => Math.min(100, 10 + streak * 5);
@@ -32,7 +33,7 @@ export function showDaily({ streak, reward }) {
     const after = h('div', { class: 'daily-after', hidden: true },
       h('div', { class: 'daily-coins' }, `+${reward}`),
       h('p', {}, 'coins'),
-      h('button', { class: 'btn btn-main btn-block', onclick: () => close() }, streak >= 2 ? 'Keep the streak going!' : 'See you tomorrow!'));
+      h('button', { class: 'btn btn-main btn-block', onclick: () => close() }, streak >= 2 ? 'Continue' : 'Continue'));
     chest.addEventListener('click', () => {
       if (chest.classList.contains('is-open')) return;
       chest.classList.add('is-open');
@@ -43,11 +44,11 @@ export function showDaily({ streak, reward }) {
     const days = h('div', { class: 'daily-days' }, ...Array.from({ length: 7 }, (_, i) => {
       const n = i + 1;
       const on = n <= ((streak - 1) % 7) + 1;
-      return h('span', { class: `daily-day${on ? ' is-on' : ''}${n === ((streak - 1) % 7) + 1 ? ' is-today' : ''}` }, h('small', {}, `Day ${n}`), on ? '🔥' : '');
+      return h('span', { class: `daily-day${on ? ' is-on' : ''}${n === ((streak - 1) % 7) + 1 ? ' is-today' : ''}` }, h('small', {}, `Day ${n}`), on ? icon('flame', { size: 16 }) : '');
     }));
     return [h('div', { class: 'stack center daily', style: { gap: '12px', textAlign: 'center' } },
-      h('span', { class: 'daily-flame' }, '🔥'),
-      h('h2', {}, streak === 1 ? 'Day 1: your streak starts!' : `${streak}-day streak!`),
+      h('span', { class: 'daily-flame' }, icon('flame', { size: 30 })),
+      h('h2', {}, streak === 1 ? 'Day 1 of your streak' : `${streak}-day streak`),
       h('p', { class: 'muted', style: { margin: 0 } }, 'Come back every day: the chest grows the longer your streak.'),
       days, chest, after)];
   });

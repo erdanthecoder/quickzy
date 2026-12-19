@@ -26,7 +26,7 @@ function runFilm(len, label, render) {
   return new Promise((resolve) => {
     const canvas = h('canvas', { class: 'wrc-canvas' });
     const cap = h('div', { class: 'wrc-cap' });
-    const skip = h('button', { class: 'wrc-skip', type: 'button' }, 'Skip ⏭');
+    const skip = h('button', { class: 'wrc-skip', type: 'button' }, 'Skip');
     const el = h('div', { class: 'wrc', role: 'dialog', 'aria-label': label }, canvas, cap, skip);
     document.body.append(el);
     const g = canvas.getContext('2d');
@@ -317,7 +317,7 @@ function badgeArt(k, x, y, r, spin) {
   for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; const rr = i % 2 ? r * 0.86 : r; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
   g.fill();
   g.fillStyle = '#2a0d12'; g.beginPath(); g.arc(0, 0, r * 0.7, 0, 7); g.fill();
-  g.fillStyle = '#ffcd1f'; g.font = `900 ${Math.round(r * 0.62)}px sans-serif`; g.textAlign = 'center'; g.fillText('🚂', 0, r * 0.22);
+  g.fillStyle = '#ffcd1f'; g.font = `900 ${Math.round(r * 0.62)}px sans-serif`; g.textAlign = 'center'; g.fillText('WR', 0, r * 0.22);
   g.font = `900 ${Math.round(r * 0.2)}px Rubik, sans-serif`; g.fillText('WILD RAILS', 0, -r * 0.4);
   g.restore();
 }
