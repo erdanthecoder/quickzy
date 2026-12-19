@@ -101,13 +101,13 @@ export default function WildRails() {
           h('p', { class: 'wr-menu-stats' }, `Best ${((data.best || 0) / 1000).toFixed(1)} km`, h('span', {}, `${fmt(data.kills || 0)} zombies`), h('span', {}, `${fmt(data.wins || 0)} times at Haven`)),
           h('details', { class: 'wr-how' }, h('summary', {}, 'How to play'),
             h('ul', {},
-              h('li', {}, 'W A S D to walk, Shift to run, Space to jump. Drag to look round, scroll to zoom.'),
+              h('li', {}, 'You see through your own eyes. Click the game to take the mouse, then move it to look. W A S D to walk, Shift to run, Space to jump. P switches to a view from behind. Esc frees the mouse.'),
               h('li', {}, 'On the train: Z and X (or the lever) set the speed. It stops by itself at each base.'),
-              h('li', {}, 'Click or J to shoot where you look. R reloads. 1 to 9 pick from your hotbar: guns, fuel, bandages, dynamite.'),
-              h('li', {}, 'Walk into houses, churches, saloons and banks and press E at the cupboard, altar or safe. Carry heavy things (coal, wood, gold) back to the train.'),
-              h('li', {}, 'Keep the boiler fed with fuel (C). Night comes every 12 minutes; the clock at the top warns you.'),
+              h('li', {}, 'Left click shoots where you look; hold the right button to aim down the sights. Headshots do double damage. R reloads. 1 to 9 pick from your hotbar.'),
+              h('li', {}, 'Walk into houses, churches, saloons and banks and press E at the cupboard, altar or safe. Pick up coal, wood, chairs and even the bodies of the dead with E.'),
+              h('li', {}, 'Carry fuel to the furnace in the cab at the front of the train and press E to throw it in. Night comes every 12 minutes; the clock at the top warns you.'),
               h('li', {}, 'At each base, sell your loot and zombie bounties, then buy guns, ammo, coal and train upgrades. T shows the train camera.'),
-              isAdmin() ? h('li', {}, 'Owner only: V to fly, Space to rise, Q to sink.') : null)),
+              isAdmin() ? h('li', {}, 'Owner only: press V (or the Fly button) to fly. Space rises, Q sinks, V again lands.') : null)),
           h('a', { class: 'wr-menu-pack', href: '/blooks' }, 'Wild Rails Pack: open it in Blooks'))));
   }
 
@@ -251,6 +251,7 @@ export default function WildRails() {
       }
       stage.classList.toggle('is-3d', Boolean(game.three));
       cross.hidden = !game.three;
+      cross.classList.toggle('is-fp', !!game.firstPerson);
       fill(pad, game.three
         ? h('div', { class: 'wr-pad-move' }, stick())
         : h('div', { class: 'wr-pad-move' }, hold('◀', 'left'), hold('▶', 'right')),
@@ -265,7 +266,7 @@ export default function WildRails() {
       setTimeout(() => loading.remove(), 500);
       game.start();
       toast(room ? `Riding together: room ${room.code}. ${room.role === 'host' ? 'You drive!' : 'The host drives.'}` : run.base ? `Leaving ${BASES[run.base].name}. Next stop ${BASES[run.base + 1].name}!` : 'Press Full to get moving. Loot houses for coal on the way!', 'good');
-      if (game.three) setTimeout(() => toast('Drag to look round. Click to shoot where you look.'), 2600);
+      if (game.three) setTimeout(() => toast('Click the game to take the mouse and look round. Left click shoots, hold right click to aim. P changes the view.'), 2600);
     });
 
     // A plain game HUD, the Roblox way: distance and the clock at the top,
@@ -335,7 +336,8 @@ export default function WildRails() {
       downEl.hidden = !s.down;
       if (s.down) downEl.textContent = `You are down! Back up in ${s.down}…`;
       carryEl.hidden = !s.carry;
-      if (s.carry) carryEl.textContent = `Carrying a ${s.carry}. Take it to the train (E)`;
+      if (s.carry) carryEl.textContent = s.carry === 'gold bar' ? 'Carrying a gold bar. Stow it on the train (E)' : s.furnace ? `Throw the ${s.carry} into the furnace (E)` : `Carrying a ${s.carry}. Take it to the furnace in the cab`;
+      cross.classList.toggle('is-fp', !!s.fp); cross.classList.toggle('is-ads', !!s.ads);
       hurtEl.style.opacity = String(Math.min(1, (s.hurt || 0) * 2.2) + (s.hp < 30 ? 0.35 : 0));
     }
 

@@ -458,3 +458,66 @@ function makeWolf(T) {
     dispose() { mat.dispose(); eyeMat.dispose(); },
   };
 }
+
+/* ------------------------------------------------------------ first person */
+
+/**
+ * Your own arms and whatever you hold, seen from your eyes. Add `group` to the
+ * camera (which looks down -z). update() sways it as you walk, raises the gun
+ * to your eye when you aim, kicks it back when you fire, dips it to reload,
+ * swings a blow, and shows both hands round a heavy thing you carry.
+ */
+export function makeViewModel(T, kind = 'you') {
+  SHARED ||= new Map();
+  if (!SHARED.has(kind)) SHARED.set(kind, buildPerson(T, kind));
+  const P = SHARED.get(kind);
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+  const g = new T.Group();
+  const rig = new T.Group(); g.add(rig);
+  const arm = (x, y, z) => { const p = new T.Group(); p.position.set(x, y, z); const m = new T.Mesh(P.fore, mat); m.scale.set(0.8, 1, 0.8); p.add(m); p.rotation.x = Math.PI / 2; rig.add(p); return p; };
+  const R = arm(0.17, -0.16, -0.08); const L = arm(-0.2, -0.2, -0.06);
+  const held = new T.Group(); held.position.set(0.17, -0.16, -0.36); held.rotation.y = Math.PI; rig.add(held);
+  const T0 = tools(T);
+  for (const t of Object.values(T0)) { t.visible = false; held.add(t); t.scale.setScalar(1.15); }
+  const carryAt = new T.Group(); carryAt.position.set(0, -0.5, -0.95); carryAt.scale.setScalar(0.62); g.add(carryAt);
+  let tool = null; let carried = null;
+  const st = { ads: 0, kick: 0, sw: 0, rl: 0, bob: 0, carry: 0 };
+  // where the sights sit when aimed: the gun's line runs through the middle of the screen
+  const tmpV = new T.Vector3(); const DOWN = new T.Vector3(0, -1, 0);
+  const AIM = { revolver: [-0.17, 0.115, -0.04], rifle: [-0.17, 0.1, -0.2], shotgun: [-0.17, 0.1, -0.18] };
+  return {
+    group: g,
+    hold(id) { if (tool) T0[tool].visible = false; tool = T0[id] ? id : null; if (tool) T0[tool].visible = true; },
+    carry(mesh) { if (carried) carryAt.remove(carried); carried = mesh || null; if (carried) { carried.position.set(0, 0, 0); carried.rotation.set(0, 0.3, 0); carryAt.add(carried); } },
+    get muzzle() { const p = new T.Vector3(0, 0.02, -(tool === 'rifle' ? 0.95 : tool === 'shotgun' ? 0.8 : 0.24)); held.localToWorld(p); return p; },
+    kick(n = 1) { st.kick = Math.min(1.4, st.kick + n); },
+    update(dt, { walk = 0, moving = 0, aim = 0, swing = 0, reload = 0, run = 0 } = {}) {
+      const k = 1 - Math.exp(-dt * 14);
+      st.ads += ((tool && AIM[tool] ? aim : 0) - st.ads) * k;
+      st.carry += ((carried ? 1 : 0) - st.carry) * k;
+      st.kick *= Math.exp(-dt * 12);
+      st.rl += (reload - st.rl) * k;
+      const m = moving * (1 - st.ads * 0.8);
+      const bx = Math.sin(walk) * 0.014 * m * (1 + run * 0.8); const by = -Math.abs(Math.cos(walk)) * 0.016 * m * (1 + run * 0.8);
+      const a = AIM[tool] || [0, 0, 0];
+      rig.position.set(bx + a[0] * st.ads, by + a[1] * st.ads - st.carry * 0.5 - st.rl * 0.08, a[2] * st.ads + st.kick * 0.05);
+      rig.rotation.set(st.kick * 0.12 - st.rl * 0.5 + run * 0.15 * (1 - st.ads), run * 0.25 * (1 - st.ads), st.rl * 0.3);
+      // the left hand: on the barrel for long guns, up for a punch, out of sight otherwise
+      const long = tool === 'rifle' || tool === 'shotgun';
+      L.visible = !carried && (long || !tool || tool === 'revolver');
+      L.position.set(long ? 0.04 : tool === 'revolver' ? 0.12 : -0.2, long ? -0.24 : -0.26, long ? -0.1 : 0.0);
+      L.rotation.set(Math.PI / 2 - (long ? 0.15 : 0.1), long ? -0.5 : tool === 'revolver' ? -0.6 : 0.1, 0);
+      // the right forearm runs from the hand back and down to an elbow off the bottom right,
+      // so even with the sights at your eye the arm never fills the screen
+      const dir = tmpV.set(lerp(-0.18, -0.55, st.ads), lerp(0.28, 0.6, st.ads), -1).normalize();
+      R.quaternion.setFromUnitVectors(DOWN, dir);
+      R.position.copy(held.position).addScaledVector(dir, -0.27);
+      if (swing) R.rotateX(-1.2 + swing * 2.2);
+      held.rotation.set(swing && tool === 'axe' ? -1.2 + swing * 2.2 : 0, Math.PI, 0);
+      R.visible = !carried; held.visible = !carried;
+      // a heavy thing in both hands
+      carryAt.position.set(Math.sin(walk) * 0.02 * moving, -0.5 + Math.abs(Math.cos(walk)) * -0.02 * moving, -0.95);
+    },
+    dispose() { mat.dispose(); },
+  };
+}

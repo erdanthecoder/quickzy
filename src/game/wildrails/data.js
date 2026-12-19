@@ -76,6 +76,7 @@ export const ITEMS = {
   candle: { name: 'Brass candlestick', value: 30 },
   dynamite: { name: 'Dynamite', boom: 1 },
   scrap: { name: 'Scrap wood', fuel: 7, emoji: 'wood' },
+  corpse: { name: 'Body', fuel: 10, emoji: 'wood' },   // the dead burn too
   ring: { name: 'Gold ring', value: 55 },
   whiskey: { name: 'Old bottle', value: 15 },
   painting: { name: 'Old painting', value: 60 },

@@ -1101,3 +1101,7 @@ html[data-event="wild"] .logo-word em { color: #b5532e; }
 .wn.is-wild .wn-hero h2 { font-family: 'Rye', 'Rubik', serif; letter-spacing: .02em; }
 .wn.is-wild .wn-list li { background: #f7efe4; }
 :root[data-theme="dark"] .wn.is-wild .wn-list li { background: #241a1a; }
+
+/* first person: the sight sits dead centre; it closes up when you aim */
+.wr-cross.is-fp { top: 50%; }
+.wr-cross.is-ads { transform: scale(.55); opacity: .7; }
